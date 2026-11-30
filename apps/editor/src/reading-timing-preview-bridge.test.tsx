@@ -1,0 +1,21 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { applyWebPlayerAppearance, createProjectTemplate, defaultWebPlayerSkin, DEFAULT_WEB_PLAYER_APPEARANCE, type WebReadingObject } from "@world-studio/project-domain";
+import { PlayerSkinPreview } from "./player-skin-preview";
+import type { ReadingTimingStageBinding } from "./ReadingTimingStageCanvas";
+vi.mock("virtual:world-player-export", () => ({ default: { javascript: "", css: "" } }));
+it("updates timing and sample in the existing frame, sends the newest draft on readiness and rejects other frames and tokens", async () => {
+  const base = createProjectTemplate("快速文字预览", "reading-timing-bridge"), object: WebReadingObject = { reveal: { effect: "custom", interval: 40, duration: 500 } }, project = applyWebPlayerAppearance(base, { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin: { ...defaultWebPlayerSkin(), readingObjects: { text: object } } });
+  const binding: ReadingTimingStageBinding = { baseProject: project, text: "自选的编排示例", value: { object, sample: 0, replay: 0 }, groups: [], picking: false, onSelect: vi.fn(), onEndPicking: vi.fn() };
+  const props = { project, reader: null, surface: "reading" as const, setSurface: vi.fn(), readingObject: { target: "text" as const, state: "normal" as const } };
+  const view = render(<PlayerSkinPreview {...props} readingTiming={binding} />), frame = await screen.findByTitle<HTMLIFrameElement>("游戏界面真实预览"), original = frame.srcdoc;
+  const payload = JSON.parse(new DOMParser().parseFromString(original, "text/html").querySelector("#world-project")!.textContent!); expect(JSON.stringify(payload.project.scripts)).toContain(binding.text); expect(payload.editorPreview.readingTimingPreview.sample).toBe(0);
+  const send = vi.spyOn(frame.contentWindow!, "postMessage"), ready = { kind: "world-reading-timing-ready", token: payload.editorPreview.layoutVariablePreviewToken, projectId: payload.project.manifest.projectId };
+  fireEvent(window, new MessageEvent("message", { source: window, data: ready })); fireEvent(window, new MessageEvent("message", { source: frame.contentWindow, data: { ...ready, token: "stale" } })); expect(send).not.toHaveBeenCalled();
+  const nextObject = { ...object, reveal: { ...object.reveal!, duration: 750 } }, candidate = applyWebPlayerAppearance(project, { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin: { ...defaultWebPlayerSkin(), readingObjects: { text: nextObject } } });
+  view.rerender(<PlayerSkinPreview {...props} project={candidate} readingTiming={{ ...binding, value: { object: nextObject, sample: 2800, replay: 0 } }} />); expect(send).not.toHaveBeenCalled();
+  fireEvent(window, new MessageEvent("message", { source: frame.contentWindow, data: ready })); expect(send.mock.lastCall![0]).toMatchObject({ kind: "world-reading-timing-set", value: { sample: 2800, object: nextObject } });
+  const revision = send.mock.lastCall![0].revision;
+  view.rerender(<PlayerSkinPreview {...props} project={candidate} readingTiming={{ ...binding, picking: true, value: { object: nextObject, sample: 2900, replay: 0 } }} />); await waitFor(() => expect(send.mock.lastCall![0].value.sample).toBe(2900)); expect(send.mock.lastCall![0].revision).toBeGreaterThan(revision); expect(frame).toHaveAttribute("inert");
+  await new Promise(resolve => setTimeout(resolve, 450)); expect(screen.getByTitle("游戏界面真实预览")).toBe(frame); expect(frame.srcdoc).toBe(original);
+});

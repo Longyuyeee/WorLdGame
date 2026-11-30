@@ -1,0 +1,8 @@
+import {groupTrackPieceContributions,groupTrackPieceEditability} from './group-track-piece-editing';
+import {groupTrackPieceName} from './group-track-recipe-stack';
+import type {GroupTrackRecipeStack} from './group-track-recipe-stack-settings';
+const names={x:'横移',y:'纵移',rotation:'旋转',scale:'缩放'};
+export function GroupTrackPieceContributions({stack,segment,selected,onSelect}:{stack:GroupTrackRecipeStack;segment:number;selected:string;onSelect:(id:string)=>void}) {
+ const rows=groupTrackPieceContributions(stack,segment),label=(id:string)=>{const index=stack.pieces.findIndex(p=>p.id===id);return `片段${index+1} · ${groupTrackPieceName(stack.pieces[index]!)}`;};
+ return <section className='group-piece-contributions' aria-label='当前反应段轨道来源'><h4>第{segment+1}段 · 谁在控制每条轨道</h4><p>数值、时间和缓动可以来自不同片段。点击来源即可回到对应片段；后续仍在处理的轨道需到最后一个片段直接编辑。</p><table><thead><tr><th>轨道</th><th>姿态数值</th><th>节点时间</th><th>缓动</th></tr></thead><tbody>{rows.map(row=><tr key={row.axis}><th>{names[row.axis]}</th>{(['value','timing','easing'] as const).map((kind,i)=><td key={kind}>{row[kind]?<button type='button' aria-label={`查看${names[row.axis]}${['姿态','时间','缓动'][i]}来源`} aria-pressed={row[kind]===selected} onClick={()=>onSelect(row[kind]!)}>{label(row[kind]!)}</button>:<span>原反应／静止</span>}</td>)}</tr>)}</tbody></table><ul>{rows.filter(row=>stack.pieces.find(p=>p.id===selected)?.settings.axes.includes(row.axis)).map(row=>{const status=groupTrackPieceEditability(stack,selected,row.axis);return <li key={row.axis}><strong>{names[row.axis]}</strong> · {status.allowed?'可在当前片段编辑':status.reason}{!status.allowed && status.owner && <button type='button' aria-label={`转到${names[row.axis]}后续处理片段`} onClick={()=>onSelect(status.owner!)}>前往{label(status.owner)}</button>}</li>;})}</ul></section>;
+}

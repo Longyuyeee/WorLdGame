@@ -1,0 +1,19 @@
+import {STORY_AXIS_POSE_LIMITS} from '@world-studio/story-language';
+import {transformPhasePointPoses} from './character-phase-point-pose';
+import {useLayoutEffect,useState} from 'react';
+import {CharacterPhasePointRangeEditor} from './CharacterPhasePointRangeEditor';
+import type {StoryMotion,StoryMotionTimedAxis} from '@world-studio/story-language';
+import type {EditableCharacterPhase} from './character-phase-starts';
+import {useMotionViewState} from './motion-editing-view';
+import {deletePhasePointSelection,phasePointGroupLimits,transformPhasePoints} from './character-phase-point-selection';
+import {CharacterPhasePointFragmentWorkbench} from './CharacterPhasePointFragmentWorkbench';
+interface Props {motion:StoryMotion;phase:EditableCharacterPhase;axis:StoryMotionTimedAxis;indices:readonly number[];head:number;disabled:boolean;onChange:(m:StoryMotion,clear?:boolean)=>void;onError:(text:string)=>void;onPending:(v:boolean)=>void;onPreview?:((m:StoryMotion|null,label?:string)=>void)|undefined;}
+export function CharacterPhasePointGroupTools(props:Props){
+ const {motion,phase,axis,indices,disabled,onChange,onError,onPending}=props,[time,setTime]=useMotionViewState('phase-point/group-time','10'),[amount,setAmount]=useMotionViewState('phase-point/group-amount','5'),[poseAmount,setPoseAmount]=useMotionViewState(`phase-point/group-pose/${axis}`,String(STORY_AXIS_POSE_LIMITS[axis].step)),[groupOpen,setGroupOpen]=useMotionViewState('phase-point/group-open',false),[fragmentPending,setFragmentPending]=useState(false),[rangePending,setRangePending]=useState(false),pending=fragmentPending||rangePending;
+ useLayoutEffect(()=>onPending(pending),[pending,onPending]);useLayoutEffect(()=>()=>onPending(false),[onPending]);
+ let limits:ReturnType<typeof phasePointGroupLimits>|null=null;try{if(indices.length)limits=phasePointGroupLimits(motion,phase,axis,indices);}catch{/* A structural edit can retire the session selection. */}
+ const act=(fn:()=>void)=>{try{fn();onError('');}catch(error){onError((error as Error).message);}},n=(value:string)=>value.trim()===''?NaN:Number(value);
+ return <section className='phase-axis-point-group' aria-label='变化点选区与复用'><details className='phase-point-group-transform' open={groupOpen} onToggle={e=>setGroupOpen(e.currentTarget.open)}><summary>整组平移与比例调整 · {indices.length}点</summary><fieldset className='phase-axis-fields' disabled={disabled||pending||!indices.length}><legend>整组调整 · {indices.length}点</legend><div className='phase-axis-field-grid'><label>平移（ms）<input aria-label='变化点选区平移毫秒' type='number' value={time} onChange={e=>setTime(e.target.value)}/></label><label>比例增减（%）<input aria-label='变化点选区比例增减' type='number' value={amount} onChange={e=>setAmount(e.target.value)}/></label></div><div className='phase-axis-actions'><button type='button' onClick={()=>act(()=>onChange(transformPhasePoints(motion,phase,axis,indices,n(time),n(amount))))}>更新整组选点</button><button type='button' onClick={()=>act(()=>onChange(deletePhasePointSelection(motion,phase,axis,indices),true))}>删除选中内部点</button></div><small>{limits?`可平移${Number(limits.minTime.toFixed(2))}至${Number(limits.maxTime.toFixed(2))}ms，比例可增减${limits.minValue}至${limits.maxValue}%。`:''}所有选中点一起变化，其他点与窗口保持；越界整组拒绝，每次更新记一步。</small><div className='phase-axis-field-grid'><label>实际数值增减（{STORY_AXIS_POSE_LIMITS[axis].unit}）<input aria-label='变化点选区实际数值增减' type='number' step={STORY_AXIS_POSE_LIMITS[axis].step} value={poseAmount} onChange={e=>setPoseAmount(e.target.value)}/></label><button type='button' onClick={()=>act(()=>onChange(transformPhasePointPoses(motion,phase,axis,indices,0,n(poseAmount))))}>更新整组实际数值</button></div><small>仅增减选中点的实际数值，写为独立点；时间、比例参考、其他点和阶段幅度保持。</small></fieldset><CharacterPhasePointRangeEditor {...props} disabled={disabled||fragmentPending} onPending={setRangePending}/></details>
+  <CharacterPhasePointFragmentWorkbench {...props} disabled={disabled||rangePending} onPending={setFragmentPending}/>
+ </section>;
+}

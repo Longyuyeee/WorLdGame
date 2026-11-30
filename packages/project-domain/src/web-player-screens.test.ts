@@ -20,3 +20,23 @@ it("rejects invalid page geometry, unknown styling, missing panels and unusable 
     { ...screens, ending: { ...screens.ending, returnLabel: " " } }
   ]) expect(isWebPlayerSkin({ ...skin, screens: invalid })).toBe(false);
 });
+
+it("roundtrips native object customization without enabling free layout", () => {
+  const project = createProjectTemplate("History", "018f08d8-71a1-7bc2-a627-2f4a843ee199");
+  const screens = defaultWebPlayerScreens();
+  const skin = {
+    ...defaultWebPlayerSkin(),
+    screens: {
+      ...screens,
+      nativeObjectCustomization: { defaultLayoutSurfaces: ["history", "preferences"] as const, preserveBuiltinPanels: true },
+      objects: { history: { heading: { part: "text" as const, label: "剧情历史标题", common: { normal: { color: "#cc7fa5" } } } } },
+    },
+  };
+  const restored = loadProject(saveProject(applyWebPlayerAppearance(project, { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin })));
+  expect(readWebPlayerAppearance(restored)?.skin).toEqual(skin);
+  for (const defaultLayoutSurfaces of [["history", "history"], ["title"], "history"]) {
+    expect(isWebPlayerSkin({
+      ...skin, screens: { ...skin.screens, nativeObjectCustomization: { defaultLayoutSurfaces, preserveBuiltinPanels: true } },
+    })).toBe(false);
+  }
+});

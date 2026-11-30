@@ -1,0 +1,55 @@
+.character-playback-controls { display:grid;gap:6px;min-width:0;padding:10px;border:1px solid #7798d455;border-radius:12px;background:var(--wg-color-bg-surface-1,#fff); }
+.character-playback-controls>header { display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px; }
+.character-playback-controls>header>span { font-size:11px;color:var(--wg-color-text-secondary); }
+.motion-workspace .character-playback-controls .character-playback-time { display:flex;flex-direction:row;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.motion-workspace .character-playback-controls .character-playback-time input { width:76px;min-height:28px;padding:3px 5px;font-size:11px; }
+.motion-workspace .character-playback-controls>input[type=range] { width:100%;height:22px;min-height:22px;padding:0;accent-color:#7960c3; }
+.character-playback-controls>div,.character-playback-controls>footer { display:flex;flex-wrap:wrap;align-items:center;gap:6px; }
+.motion-workspace .character-playback-controls button { min-height:32px;padding:5px 8px;font-size:11px; }
+.motion-workspace .character-playback-controls label { display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;font-size:11px; }
+.motion-workspace .character-playback-controls select { width:auto;min-height:30px;padding:2px 6px; }
+.motion-workspace .character-playback-controls input[type=checkbox],.motion-workspace .reaction-preview-follow input[type=checkbox] { width:18px;height:18px;min-height:18px;padding:0;flex-shrink:0; }
+.character-playback-controls small { font-size:10px;color:var(--wg-color-text-secondary); }
+.motion-workspace .character-playback-controls>div>label { display:flex!important;flex-direction:row!important;width:auto;min-width:0; }
+.motion-workspace .reaction-preview-follow { display:flex;flex-direction:row;align-items:center;gap:8px;font-size:11px;line-height:1.6; }
+.reaction-solo-preview-note { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:#7960c312;font-size:11px;line-height:1.6; }
+.reaction-solo-preview-note button { flex-shrink:0;font-size:11px; }
+.character-group-performance:has(.character-playback-controls) .group-performance-results { display:none; }
+.character-group-performance:has(.character-playback-controls) .motion-application-summary { display:none; }
+.character-group-performance:has(.character-playback-controls) .motion-application-summary>:not(strong) { display:none; }
+.character-group-performance:not(.motion-workspace--stage-edit):has(.character-playback-controls) .skin-preview>.skin-preview-content { grid-template-rows:auto auto minmax(0,1fr); }
+.character-group-performance .skin-preview-content>.character-playback-controls { grid-column:1/-1;grid-row:2; }
+.character-group-performance:not(.motion-workspace--stage-edit):has(.character-playback-controls) .skin-preview-content>.skin-preview-holder { grid-row:3; }
+.character-group-performance:not(.motion-workspace--stage-edit):has(.character-playback-controls):has(.character-stage-path-tools) .skin-preview>.skin-preview-content { grid-template-rows:auto auto auto minmax(0,1fr); }
+.character-group-performance:not(.motion-workspace--stage-edit):has(.character-playback-controls) .skin-preview-content>.character-stage-path-tools { grid-row:3; }
+.character-group-performance:not(.motion-workspace--stage-edit):has(.character-playback-controls):has(.character-stage-path-tools) .skin-preview-content>.skin-preview-holder { grid-row:4; }
+.motion-workspace .character-playback-controls .character-pose-landmarks { display:flex!important;flex-direction:row!important;gap:6px; }
+.character-pose-edit-note { display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;margin:0;line-height:1.5; }
+.character-pose-edit-note button { min-height:28px;flex-shrink:0;font-size:10px; }
+.stage-pose-reference { fill:#39b9b30a;stroke:#299f99;stroke-width:1;stroke-dasharray:4 3;pointer-events:none; }
+.character-group-performance.motion-workspace--stage-edit.motion-workspace--pose-edit .reaction-solo-preview-note { display:none; }
+.character-group-performance.motion-workspace--stage-edit.motion-workspace--pose-edit .skin-preview>.skin-preview-content { grid-template-rows:auto auto auto auto auto minmax(0,1fr);gap:5px; }
+.character-group-performance.motion-workspace--stage-edit.motion-workspace--pose-edit .skin-preview-content>.character-playback-controls { grid-row:2; }
+.character-group-performance.motion-workspace--stage-edit.motion-workspace--pose-edit .skin-preview-content>.character-stage-path-tools { grid-row:3;grid-column:1;padding:3px; }
+.character-group-performance.motion-workspace--stage-edit.motion-workspace--pose-edit .character-stage-path-tools small { display:none; }
+.character-group-performance.motion-workspace--stage-edit.motion-workspace--pose-edit .skin-preview-content>.stage-path-snap-settings { grid-row:3;grid-column:2;justify-content:flex-end; }
+.character-group-performance.motion-workspace--stage-edit.motion-workspace--pose-edit .skin-preview-content>.character-pose-edit-note { grid-row:4;grid-column:1/-1; }
+.character-group-performance.motion-workspace--stage-edit.motion-workspace--pose-edit .skin-preview-content>.stage-canvas-navigation { grid-row:5;grid-column:1/-1; }
+.character-group-performance.motion-workspace--stage-edit.motion-workspace--pose-edit .skin-preview-content>.skin-preview-holder { grid-row:6; }
+.motion-workspace--pose-edit [data-pose-helpers="false"]>.stage-path-snap-settings>label:not(:first-child),
+.motion-workspace--pose-edit [data-pose-helpers="false"]>.stage-path-snap-settings>span { display:none; }
+.motion-workspace--pose-edit .stage-shape-settings>label:first-child { display:flex!important;flex-direction:row!important;align-items:center;gap:5px;white-space:nowrap;font-size:10px; }
+.motion-workspace--pose-edit .stage-path-snap-settings select { min-height:30px;max-width:170px;padding:3px 6px; }
+.character-playback-controls>header { flex-wrap:wrap; }
+.character-playback-controls>header>.character-pose-landmarks { font-size:10px; }
+.character-playback-controls>header>.character-pose-landmarks select { max-width:180px; }
+.motion-workspace--pose-edit .character-playback-controls>small { display:none; }
+.character-group-performance.motion-workspace--pose-edit .motion-workspace-header p,
+.character-group-performance.motion-workspace--pose-edit .motion-workspace-header .motion-eyebrow { display:none; }
+/* A single-object pose editor also has transport and stage tools. Keep a usable
+   canvas when the dialog is short instead of letting flex shrink its holder to 0. */
+.motion-workspace.motion-workspace--pose-edit:not(.character-group-performance) .reaction-solo-preview-note { display:none; }
+.motion-workspace.motion-workspace--pose-edit:not(.character-group-performance) .skin-preview-content { overflow-y:auto; }
+.motion-workspace.motion-workspace--pose-edit:not(.character-group-performance) .skin-preview-content>:not(.skin-preview-holder) { flex-shrink:0; }
+.motion-workspace.motion-workspace--pose-edit:not(.character-group-performance) .skin-preview-holder { flex:0 0 260px;min-height:260px; }
+.motion-workspace.motion-workspace--pose-edit:not(.character-group-performance) .character-stage-path-tools small { display:none; }

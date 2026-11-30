@@ -1,3 +1,4 @@
+import {stageParticleBurstTextureIds} from "@world-studio/story-core";
 import { semanticHash, webProjectSourceForRuntime, type CanonicalProject } from "@world-studio/project-domain";
 import type { RouteGraphV1 } from "@world-studio/route-graph";
 import { inspectDirectiveArguments } from "@world-studio/story-language";
@@ -43,10 +44,10 @@ export function createRouteReview(project: CanonicalProject, graph: RouteGraphV1
     const resources = statements.flatMap(statement => {
       if (statement.kind !== "direction" || typeof statement.summary !== "string" || typeof statement.id !== "string") return [];
       const inspected = inspectDirectiveArguments(statement.summary);
-      return ["asset", "transitionAsset"].flatMap(parameter => {
+      return [...(!inspected.duplicateKeys.includes("effectParticleBursts")?stageParticleBurstTextureIds(inspected.parameters.effectParticleBursts).map(assetId=>({assetId,statementId:statement.id as string,parameter:"effectParticleBursts",registered:registered.has(assetId)})):[]),...["asset", "transitionAsset", "effectTextureAssetId"].flatMap(parameter => {
         const assetId = inspected.parameters[parameter];
         return !assetId || inspected.duplicateKeys.includes(parameter) ? [] : [{ assetId, statementId: statement.id as string, parameter, registered: registered.has(assetId) }];
-      });
+      })];
     });
     const textCharacters = statements.reduce((sum, statement) => sum + ((statement.kind === "dialogue" || statement.kind === "narration") && typeof statement.text === "string" ? Array.from(statement.text).filter(c => !/\s/u.test(c)).length : 0), 0);
     const textRows = byScene.get(scene.id) ?? [];

@@ -1,0 +1,93 @@
+.app-shell .scene-voice-markers-dialog[open] {
+  --voice-mark: #286ea8;
+  --voice-line: color-mix(in srgb, var(--voice-mark) 11%, var(--wg-color-bg-surface-1, white));
+  display: flex;
+  flex-direction: column;
+  width: min(990px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 16px;
+  overflow: hidden;
+  color: var(--wg-color-text-primary);
+  background: var(--wg-color-bg-surface-2, #f8fafc);
+}
+.app-shell .scene-voice-markers-dialog > header,
+.app-shell .scene-voice-markers-dialog .scene-voice-marks-footer {
+  flex: 0 0 auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  background: var(--wg-color-bg-surface-1, white);
+}
+.scene-voice-markers-dialog > header { border-block-end: 1px solid var(--wg-color-border-subtle); }
+.scene-voice-markers-dialog > header > div { min-width: 0; overflow-wrap: anywhere; }
+.app-shell .scene-voice-markers-dialog > .writer-dialog-body { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+.scene-voice-marks-body { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); overflow-y: auto; min-height: 0; padding: 14px; gap: 12px; }
+.scene-voice-marks-card { display: grid; align-content: start; gap: 10px; padding: 13px; min-width: 0; border: 1px solid var(--wg-color-border-subtle); border-radius: 12px; background: var(--wg-color-bg-surface-1, white); }
+.scene-voice-marks-card h3 { margin: 0; font-size: .96rem; }
+.scene-voice-marks-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; align-items: center; }
+.scene-voice-marks-wave { height: 114px; position: relative; border-radius: 8px; background: var(--voice-line); isolation: isolate; }
+.scene-voice-marks-wave .scene-audio-wave-bars { inset: 6px 3px; gap: 1px; }
+.scene-voice-marks-wave .scene-audio-wave-bars i { background: #648fb5; }
+.scene-voice-marks-cursor { position: absolute; inset-block: 0; border-inline-start: 2px solid #c46a12; transform: translateX(-1px); pointer-events: none; }
+.app-shell .scene-voice-markers-dialog input[type="range"] {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: ew-resize;
+}
+.scene-voice-marks-wave input[type="range"]::-webkit-slider-thumb { appearance: none; width: 1px; height: 1px; background: transparent; }
+.scene-voice-marks-wave input[type="range"]::-moz-range-thumb { width: 1px; height: 1px; background: transparent; border: 0; }
+.app-shell .scene-voice-markers-dialog .scene-voice-marks-wave > button.scene-voice-marks-pin {
+  position: absolute;
+  inset-block-start: 0;
+  transform: translateX(-50%);
+  min-height: 25px;
+  height: 25px;
+  min-width: 23px;
+  padding: 2px 4px;
+  border: 1px solid var(--voice-mark);
+  background: var(--wg-color-bg-surface-1, white);
+  color: var(--wg-color-text-primary);
+}
+.app-shell .scene-voice-markers-dialog .scene-voice-marks-wave > button.scene-voice-marks-pin[aria-pressed="true"] { background: var(--voice-mark); color: white; z-index: 1; }
+.scene-voice-marks-pin::after { content: ''; position: absolute; top: 100%; height: 89px; left: 50%; border-inline-start: 1px solid var(--voice-mark); pointer-events: none; }
+.scene-voice-marks-ruler { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.scene-voice-marks-ruler output { text-align: center; font-size: .82em; }
+.scene-voice-marks-list { display: grid; gap: 5px; max-height: 138px; overflow-y: auto; padding: 3px; margin: -3px; }
+.app-shell .scene-voice-markers-dialog .scene-voice-marks-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: start;
+  min-width: 0;
+}
+.scene-voice-marks-list button span { overflow-wrap: anywhere; }
+.scene-voice-marks-list button small { flex-shrink: 0; }
+.app-shell .scene-voice-markers-dialog .scene-voice-marks-list button[aria-pressed="true"] { background: var(--voice-line); border-color: var(--voice-mark); color: var(--wg-color-text-primary); }
+.scene-voice-marks-line { padding: 7px 9px; border-inline-start: 3px solid var(--voice-mark); background: var(--voice-line); overflow-wrap: anywhere; }
+.scene-voice-marks-inputs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.app-shell .scene-voice-markers-dialog label { display: grid; gap: 4px; margin: 0; min-width: 0; }
+.app-shell .scene-voice-markers-dialog :is(input:not([type="range"]), select) { width: 100%; min-width: 0; min-height: 34px; }
+.scene-voice-marks-error { color: var(--wg-color-text-error, #a54b3c); }
+.app-shell .scene-voice-markers-dialog .scene-voice-marks-footer { display: flex; flex-wrap: nowrap; border-block-start: 1px solid var(--wg-color-border-subtle); }
+.app-shell .scene-voice-markers-dialog .scene-voice-marks-footer small { display: block; }
+.scene-voice-marks-footer > :last-child { margin-inline-start: auto; }
+@media (max-width: 690px) {
+  .scene-voice-marks-body { grid-template-columns: minmax(0,1fr); padding: 9px; gap: 8px; }
+  .scene-voice-marks-card { padding: 10px; gap: 8px; }
+  .scene-voice-marks-wave { height: 94px; }
+  .scene-voice-marks-pin::after { height: 69px; }
+  .app-shell .scene-voice-markers-dialog > header,
+  .app-shell .scene-voice-markers-dialog .scene-voice-marks-footer { padding: 9px 11px; }
+}

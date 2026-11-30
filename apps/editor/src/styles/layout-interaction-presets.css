@@ -1,0 +1,57 @@
+.layout-interaction-preset-dialog { box-sizing: border-box; width: min(1240px, calc(100vw - 40px)); max-width: none; height: min(860px, calc(100dvh - 40px)); max-height: calc(100dvh - 40px); margin: auto; padding: 0; border: 1px solid var(--wg-color-border-subtle, #ddd7e8); border-radius: 20px; background: var(--wg-color-bg-surface-1, #fff); color: var(--wg-color-text-primary, #252234); box-shadow: 0 24px 90px #17102744; }
+.layout-interaction-preset-dialog[open] { display: flex; flex-direction: column; }
+.layout-interaction-preset-dialog::backdrop { background: #17102788; backdrop-filter: blur(5px); }
+.layout-interaction-preset-dialog > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; padding: 20px; border-bottom: 1px solid var(--wg-color-border-subtle, #ddd7e8); flex-shrink: 0; }
+.layout-interaction-preset-dialog header small { color: var(--studio-violet, #8061be); letter-spacing: .14em; font-size: 10px; }
+.layout-interaction-preset-dialog h2 { margin: 6px 0; font-size: 21px; }
+.layout-interaction-preset-dialog :is(h3,h4,p) { margin: 0; }
+.layout-interaction-preset-dialog :is(p,small,li) { line-height: 1.7; overflow-wrap: anywhere; }
+.layout-interaction-preset-dialog p { font-size: 12px; }
+.layout-interaction-preset-dialog small { font-size: 11px; }
+.skin-editor .layout-interaction-preset-dialog button { min-height: 44px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--wg-color-border-subtle, #ddd7e8); background: var(--wg-color-bg-surface-1, #fff); color: inherit; font-size: 12px; white-space: normal; cursor: pointer; }
+.skin-editor .layout-interaction-preset-dialog button[aria-pressed="true"] { background: #8061be14; border-color: var(--studio-violet, #8061be); }
+.skin-editor .layout-interaction-preset-dialog button:disabled { opacity: .45; cursor: default; }
+.skin-editor .layout-interaction-preset-dialog label { display: grid; gap: 7px; margin: 0; font-size: 12px; min-width: 0; }
+.layout-interaction-preset-dialog :is(input,select) { min-width: 0; width: 100%; min-height: 44px; box-sizing: border-box; }
+.interaction-preset-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+.interaction-preset-body > aside { min-width: 0; overflow: auto; overscroll-behavior: contain; border-right: 1px solid var(--wg-color-border-subtle, #ddd7e8); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.interaction-preset-body aside nav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.interaction-preset-body aside ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.interaction-preset-body aside li button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 10px; text-align: left; width: 100%; }
+.interaction-preset-body aside li button span { grid-row: 1 / 3; align-self: center; border-radius: 9px; background: #8061be18; color: var(--studio-violet, #8061be); padding: 6px 10px; font-size: 18px; }
+.interaction-preset-body > main { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 18px; display: grid; align-content: start; gap: 14px; }
+.interaction-preset-tasks { display: flex; flex-wrap: wrap; gap: 8px; }
+.interaction-preset-tasks > button { flex: 1 1 120px; }
+.interaction-preset-heading { display: grid; gap: 6px; }
+.interaction-preset-heading small { color: var(--studio-violet, #8061be); }
+.interaction-preset-workspace { display: grid; grid-template-columns: minmax(250px, .9fr) minmax(0, 1.1fr); gap: 16px; align-items: start; min-width: 0; }
+.interaction-preset-inspector, .interaction-preset-preview, .interaction-preset-capture, .interaction-preset-locations { display: grid; gap: 12px; min-width: 0; }
+.interaction-preset-inspector { padding: 12px; border: 1px solid var(--wg-color-border-subtle, #ddd7e8); border-radius: 12px; }
+.interaction-preset-preview { position: sticky; top: 0; }
+.interaction-preset-preview .skin-preview { min-width: 0; padding: 12px; }
+.interaction-preset-preview .skin-preview-content { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px; }
+.interaction-preset-preview .skin-preview-content > header { grid-column: 2; grid-row: 1; }
+.interaction-preset-preview .skin-preview-content > header > div { display: none; }
+.interaction-preset-preview .skin-preview-tools { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.interaction-preset-preview .skin-preview-tools > span { width: 100%; }
+.interaction-preset-preview .skin-preview-tools select { width: auto; flex: 1 1 80px; }
+.interaction-preset-preview .skin-preview-holder { grid-column: 1 / -1; min-width: 0; width: 100%; }
+.interaction-preset-preview .skin-preview-note { display: none; }
+.interaction-preset-summary { margin: 0; padding-left: 22px; display: grid; gap: 7px; font-size: 12px; }
+.interaction-preset-locations ul { display: grid; gap: 10px; padding: 0; list-style: none; }
+.interaction-preset-locations li { display: grid; gap: 6px; border-radius: 9px; padding: 12px; background: #8061be0c; font-size: 12px; }
+.interaction-preset-feedback { padding: 8px 20px; background: #8061be14; }
+.layout-interaction-preset-dialog > footer { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--wg-color-border-subtle, #ddd7e8); flex-shrink: 0; }
+.layout-interaction-preset-dialog footer small { flex: 1; }
+@media(max-width: 1020px) { .interaction-preset-workspace { grid-template-columns: minmax(0, 1fr); } .interaction-preset-preview { position: static; } }
+@media(max-width: 620px) {
+  .layout-interaction-preset-dialog { width: calc(100vw - 20px); height: calc(100dvh - 24px); max-height: calc(100dvh - 24px); border-radius: 14px; }
+  .layout-interaction-preset-dialog > header { padding: 14px; gap: 8px; }
+  .layout-interaction-preset-dialog h2 { font-size: 18px; }
+  .interaction-preset-body { display: block; overflow: auto; }
+  .interaction-preset-body > aside { overflow: visible; padding: 14px; border-right: 0; border-bottom: 1px solid var(--wg-color-border-subtle, #ddd7e8); }
+  .interaction-preset-body aside ul { max-height: 150px; overflow: auto; }
+  .interaction-preset-body > main { overflow: visible; padding: 14px; }
+  .layout-interaction-preset-dialog > footer { flex-wrap: wrap; padding: 12px; }
+  .layout-interaction-preset-dialog footer small { flex: 1 1 100%; }
+}

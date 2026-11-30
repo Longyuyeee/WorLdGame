@@ -13,7 +13,7 @@ it('keeps publication/offline tools in an initially hidden home, not in the view
   expect(doc.getElementById('world-publication-home')?.hidden).toBe(true);
   expect(doc.getElementById('world-publication-tools')?.parentElement?.id).toBe('world-publication-home');
   expect(doc.getElementById('world-publication-version')?.textContent).toBe('版本 1.8.0');
-  expect(doc.querySelector('#offline-panel summary')?.textContent).toBe('离线与安装 · 尚未下载');
+  expect(doc.querySelector('#offline-panel summary')?.textContent).toBe('版本与离线 · 尚未下载');
   expect(doc.querySelector('#offline-panel summary #offline-status')).toBeNull();
   expect(doc.getElementById('offline-status')?.textContent).toBe('尚未下载离线内容');
   expect(html).not.toContain('--player-viewport-offset:');

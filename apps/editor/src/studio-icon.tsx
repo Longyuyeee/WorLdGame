@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 
-export type StudioIconName = "story" | "assets" | "audio" | "appearance" | "checks" | "publish" | "plus" | "folder" | "import" | "sparkles" | "search" | "arrow" | "chevron" | "back" | "characters" | "variables" | "write" | "director" | "route" | "script" | "settings";
+export type StudioIconName = "meter" | "story" | "assets" | "audio" | "appearance" | "checks" | "publish" | "plus" | "folder" | "import" | "sparkles" | "search" | "arrow" | "chevron" | "back" | "characters" | "variables" | "write" | "director" | "route" | "script" | "settings" | "history" | "more" | "trash";
 const PATHS: Record<StudioIconName, string> = {
+  meter: "M3 8h18v8H3z M6 11h3v2H6z M12 11h3v2h-3z",
   audio: "M9 18V5l10-2v13 M9 7l10-2 M9 18c0 3-6 3-6 0s6-3 6 0 M19 16c0 3-6 3-6 0s6-3 6 0",
   story: "M3 5h6a3 3 0 0 1 3 3v12a4 4 0 0 0-4-2H3z M21 5h-6a3 3 0 0 0-3 3v12a4 4 0 0 1 4-2h5z M6 9h3 M15 9h3 M6 12h3 M15 12h3",
   assets: "M4 4h16v16H4z M4 16l5-5 4 4 3-3 4 5 M8 8h.01",
@@ -22,7 +23,10 @@ const PATHS: Record<StudioIconName, string> = {
   director: "M3 8h18v13H3z M3 8l-1-4 18-3 1 4z M7 3l3 4 M14 2l3 4 M10 12l5 3-5 3z",
   route: "M5 7v6a4 4 0 0 0 4 4h8 M17 5H9a4 4 0 0 0-4 4 M14 2l3 3-3 3 M14 14l3 3-3 3 M5 3v1",
   script: "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16",
-  settings: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z"
+  settings: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z",
+  history: "M3 12a9 9 0 1 1 2 6 M3 5v7h7 M12 7v5l3 2",
+  more: "M5 12h1 M11.5 12h1 M18 12h1",
+  trash: "M3 6h18 M5 6l1 14h12l1-14 M9 6V3h6v3 M10 10v6 M14 10v6",
 };
 export function StudioIcon({ name, className = "", style }: { readonly name: StudioIconName; readonly className?: string; readonly style?: CSSProperties }) {
   return <svg className={`studio-icon ${className}`} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>;

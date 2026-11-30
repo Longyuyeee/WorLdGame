@@ -4,14 +4,27 @@ import type { AssetLibraryReader } from "./asset-library-card";
 import { browserBlobDigest } from "./browser-blob-digest";
 import { inspectAssetBytes, mediaInspectionToJson } from "./media-inspection-client";
 import { exportPlayerSkinPreset, importPlayerSkinPreset } from "./player-skin-preset";
-import { WEB_PLAYER_SKIN_MAX_ASSETS, remapWebPlayerSkinReferences, webPlayerSkinImageReferences } from "@world-studio/project-domain";
+import { WEB_PLAYER_SKIN_MAX_ASSETS, remapWebPlayerSkinReferences, webPlayerSkinImageReferences, webPlayerSkinFontReferences } from "@world-studio/project-domain";
+import { readingChoiceSignature } from './choice-option-effects';
+import { portableSkinCombos, type SkinComboRecipe } from "./skin-recipe-format";
+import { readReadingBatchRecipes, resolveReadingBatchRecipe, writeReadingBatchRecipes, type ReadingBatchRecipe } from "./reading-batch-recipes";
 
 export const SKIN_BUNDLE_MAX_BYTES = 64 * 1024 * 1024 + 512 * 1024;
 const descriptorPath = "skin.json", blobPath = (digest: string) => `blobs/${digest.slice(7)}`;
 export interface SkinBundleAsset { readonly assetId: string; readonly displayName: string; readonly kind: "font" | "cg"; readonly source: { readonly digest: string; readonly byteLength: number; readonly mimeType: string } }
-export interface SkinBundle { readonly name: string; readonly appearance: WebPlayerAppearance & { readonly skin: WebPlayerSkin }; readonly assets: readonly SkinBundleAsset[]; readonly blobs: ReadonlyMap<string, Uint8Array>; readonly publicCredits: string; readonly records: readonly WebAssetSourceRecord[] }
+export interface SkinBundle {
+  readonly name: string; readonly appearance: WebPlayerAppearance & { readonly skin: WebPlayerSkin }; readonly assets: readonly SkinBundleAsset[];
+  readonly blobs: ReadonlyMap<string, Uint8Array>; readonly publicCredits: string; readonly records: readonly WebAssetSourceRecord[];
+  readonly configuration?: string; readonly combinations?: readonly SkinComboRecipe[];
+}
 export type SkinAssetChoice = { readonly mode: "package" } | { readonly mode: "existing"; readonly assetId: string } | { readonly mode: "file"; readonly bytes: Uint8Array; readonly mimeType: string; readonly name: string } | { readonly mode: "fallback" };
 export interface SkinImportPlan {
+  readonly contentKind?: "component" | "composition" | "native-group" | "layout-group" | "reading-group" | "reading-toolbar" | "button-look" | "reading-text-presets";
+  readonly baseChoiceBranches?: string;
+  readonly baseReadingScenes?: Readonly<Record<string, string>>;
+  readonly baseVariables?: string;
+  readonly readingBatchRecipeImport?: { readonly base: string; readonly recipes: readonly ReadingBatchRecipe[] };
+  readonly createdVariables?: readonly JsonObject[];
   readonly baseProjectId: string; readonly baseAssets: string; readonly baseAppearance: string;
   readonly appearance: WebPlayerAppearance; readonly inputs: readonly AssetImportInput[]; readonly mappings: ReadonlyMap<string, string>;
   readonly records: readonly WebAssetSourceRecord[]; readonly publicCredits: string;
@@ -35,6 +48,41 @@ export function skinBundleAssets(project: CanonicalProject, appearance: WebPlaye
   return assets;
 }
 export async function exportSkinBundle(project: CanonicalProject, appearance: WebPlayerAppearance, name: string, reader: AssetLibraryReader | null, publicCredits: string, includePrivateSources: boolean, signal?: AbortSignal): Promise<Uint8Array> {
+  return exportProjectBinaryZip(await skinBundleFiles(project, appearance, name, reader, publicCredits, includePrivateSources, signal));
+}
+export async function exportSkinBundleWithCombination(bundle: SkinBundle, recipe: SkinComboRecipe, signal?: AbortSignal): Promise<Uint8Array> {
+  if (!bundle.configuration) throw Error("请从完整的风格包打开组合再导出。");
+  const combinations = portableSkinCombos([recipe], bundle);
+  const files: Record<string, Uint8Array> = {};
+  for (const asset of bundle.assets) {
+    signal?.throwIfAborted();
+    const bytes = bundle.blobs.get(asset.source.digest);
+    if (!bytes || bytes.byteLength !== asset.source.byteLength || await browserBlobDigest(bytes) !== asset.source.digest) {
+      throw Error(`包内素材「${asset.displayName}」缺失或损坏，请选择完整的原风格包后重新导出。`);
+    }
+    files[blobPath(asset.source.digest)] = bytes;
+  }
+  signal?.throwIfAborted();
+  const records = bundle.assets.map(asset => ({ ...newWebAssetSourceRecord(asset.assetId, asset.source.digest),
+    credit: bundle.records.find(row => row.assetId === asset.assetId)?.credit ?? "" }));
+  files[descriptorPath] = new TextEncoder().encode(JSON.stringify({ format: "world-player-skin-bundle", schemaVersion: 1,
+    configuration: bundle.configuration, assets: bundle.assets, publicCredits: bundle.publicCredits, sources: { schemaVersion: 1, records }, combinations }));
+  if (files[descriptorPath].byteLength > 512 * 1024) throw Error("皮肤说明与组合合计过大，请减少组合中的选区后重试。");
+  const bytes = exportProjectBinaryZip(files);
+  if (bytes.byteLength > SKIN_BUNDLE_MAX_BYTES) throw Error("组合风格包超过文件大小上限。");
+  return bytes;
+}
+
+export function downloadSkinBundle(bytes: Uint8Array, name: string, extension = "worldskin.zip") {
+  const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/zip" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${name.replace(/[<>:"/\\|?*]/g, "-").trim() || "我的游戏皮肤"}.${extension}`;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/** Shared verified resources; component bundles write their own descriptor instead of a whole skin. */
+export async function skinBundleFiles(project: CanonicalProject, appearance: WebPlayerAppearance, name: string, reader: AssetLibraryReader | null, publicCredits: string, includePrivateSources: boolean, signal?: AbortSignal): Promise<Record<string, Uint8Array>> {
   const assets = skinBundleAssets(project, appearance), files: Record<string, Uint8Array> = {};
   const book = readWebAssetSources(project);
   const records = assets.map(asset => {
@@ -50,7 +98,7 @@ export async function exportSkinBundle(project: CanonicalProject, appearance: We
   signal?.throwIfAborted();
   files[descriptorPath] = new TextEncoder().encode(JSON.stringify({ format: "world-player-skin-bundle", schemaVersion: 1, configuration: exportPlayerSkinPreset(project, appearance, name), assets, publicCredits, sources: { schemaVersion: 1, records } }));
   if (files[descriptorPath].byteLength > 512 * 1024) throw Error("皮肤说明过大，请精简来源记录。");
-  return exportProjectBinaryZip(files);
+  return files;
 }
 export async function readSkinBundle(bytes: Uint8Array, signal?: AbortSignal): Promise<SkinBundle> {
   if (bytes.byteLength > SKIN_BUNDLE_MAX_BYTES) throw Error("皮肤包最大 64 MB 素材加 512 KB 说明。");
@@ -58,20 +106,24 @@ export async function readSkinBundle(bytes: Uint8Array, signal?: AbortSignal): P
   let files: Record<string, Uint8Array>;
   try { files = importProjectBinaryZip(bytes, { maxEntries: WEB_PLAYER_SKIN_MAX_ASSETS + 1, maxEntryBytes: 32 * 1024 * 1024, maxTotalBytes: SKIN_BUNDLE_MAX_BYTES }); }
   catch (e) { throw Error(e instanceof ProjectArchiveError && e.code === "UNSUPPORTED_COMPRESSION" ? "请选择本应用导出的 .worldskin.zip；重新压缩的 ZIP 暂不支持，请保留原包。" : "皮肤包目录或内容校验失败，未载入工程。请重新选择完整的皮肤包。"); }
+  return readSkinBundleFiles(files, signal);
+}
+export async function readSkinBundleFiles(files: Record<string, Uint8Array>, signal?: AbortSignal): Promise<SkinBundle> {
   if (!files[descriptorPath] || files[descriptorPath].byteLength > 512 * 1024) throw Error("缺少有效的皮肤说明 skin.json。");
   let value: unknown; try { value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(files[descriptorPath])); } catch { throw Error("皮肤说明不是有效的 UTF-8 JSON。"); }
-  if (!exact(value, ["format", "schemaVersion", "configuration", "assets", "publicCredits", "sources"]) || value.format !== "world-player-skin-bundle" || value.schemaVersion !== 1 || typeof value.configuration !== "string" || !Array.isArray(value.assets) || value.assets.length > WEB_PLAYER_SKIN_MAX_ASSETS || typeof value.publicCredits !== "string" || value.publicCredits.length > 12000) throw Error("皮肤包格式或版本无效。");
+  const hasCombinations = object(value) && Object.hasOwn(value, "combinations");
+  if (!exact(value, ["format", "schemaVersion", "configuration", "assets", "publicCredits", "sources", ...(hasCombinations ? ["combinations"] : [])]) || value.format !== "world-player-skin-bundle" || value.schemaVersion !== 1 || typeof value.configuration !== "string" || !Array.isArray(value.assets) || value.assets.length > WEB_PLAYER_SKIN_MAX_ASSETS || typeof value.publicCredits !== "string" || value.publicCredits.length > 12000) throw Error("皮肤包格式或版本无效。");
   // Validate the existing portable configuration contract before using its references.
   importPlayerSkinPreset(value.configuration, createProjectTemplate("Skin validation", "018f08d8-71a1-7bc2-a627-2f4a843ee155"), DEFAULT_WEB_PLAYER_APPEARANCE);
   const config = JSON.parse(value.configuration) as { name: string; appearance: WebPlayerAppearance & { skin: WebPlayerSkin }; assets: { assetId: string; digest: string }[] };
   const appearance = { ...DEFAULT_WEB_PLAYER_APPEARANCE, ...config.appearance };
   const ids = referenceIds(appearance), seen = new Set<string>(), blobs = new Map<string, Uint8Array>();
   const assets = value.assets.map((row): SkinBundleAsset => {
-    if (!exact(row, ["assetId", "displayName", "kind", "source"]) || typeof row.assetId !== "string" || !ids.includes(row.assetId) || seen.has(row.assetId) || typeof row.displayName !== "string" || !row.displayName.trim() || row.displayName.length > 200 || !["font", "cg"].includes(String(row.kind)) || !exact(row.source, ["digest", "byteLength", "mimeType"])) throw Error("皮肤素材列表无效或重复。");
+    if (!exact(row, ["assetId", "displayName", "kind", "source"]) || typeof row.assetId !== "string" || !ids.includes(row.assetId) || seen.has(row.assetId) || typeof row.displayName !== "string" || !row.displayName.trim() || row.displayName.length > 200 || typeof row.kind !== "string" || !["font", "cg"].includes(row.kind) || !exact(row.source, ["digest", "byteLength", "mimeType"])) throw Error("皮肤素材列表无效或重复。");
     const s = row.source;
     if (config.assets.find(asset => asset.assetId === row.assetId)?.digest !== s.digest) throw Error("配置与皮肤素材摘要不一致。");
     if (typeof s.digest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(s.digest) || typeof s.byteLength !== "number" || !Number.isSafeInteger(s.byteLength) || s.byteLength <= 0 || s.byteLength > (row.kind === "font" ? 32 : 8) * 1024 * 1024 || typeof s.mimeType !== "string" || !(row.kind === "font" ? ["font/woff", "font/woff2", "font/ttf", "font/otf"] : ["image/png", "image/jpeg", "image/webp"]).includes(s.mimeType)) throw Error("皮肤素材大小或类型不受支持。");
-    if (Object.values(appearance.skin.fonts).some(font => font === `asset:${row.assetId}`) && row.kind !== "font" || [appearance.coverAssetId, ...webPlayerSkinImageReferences(appearance.skin)].includes(row.assetId) && row.kind !== "cg") throw Error("图片与字体用途不匹配。");
+    if (webPlayerSkinFontReferences(appearance.skin).includes(row.assetId) && row.kind !== "font" || [appearance.coverAssetId, ...webPlayerSkinImageReferences(appearance.skin)].includes(row.assetId) && row.kind !== "cg") throw Error("图片与字体用途不匹配。");
     seen.add(row.assetId); return row as unknown as SkinBundleAsset;
   });
   if (seen.size !== ids.length || assets.reduce((sum, a) => sum + a.source.byteLength, 0) > 64 * 1024 * 1024 || Object.keys(files).some(key => key !== descriptorPath && !assets.some(asset => blobPath(asset.source.digest) === key))) throw Error("皮肤包包含未声明的文件或缺少素材说明。");
@@ -84,9 +136,24 @@ export async function readSkinBundle(bytes: Uint8Array, signal?: AbortSignal): P
   const records = parseWebAssetSources(value.sources).records;
   if (records.length > WEB_PLAYER_SKIN_MAX_ASSETS || records.some(row => !assets.some(asset => asset.assetId === row.assetId && asset.source.digest === row.digest))) throw Error("皮肤来源记录与素材不符。");
   signal?.throwIfAborted();
-  return { name: config.name, appearance, assets, blobs, records, publicCredits: value.publicCredits };
+  const combinations = hasCombinations ? portableSkinCombos(value.combinations, { appearance, assets }) : undefined;
+  return { name: config.name, appearance, assets, blobs, records, publicCredits: value.publicCredits, configuration: value.configuration,
+    ...(combinations ? { combinations } : {}) };
 }
 export function skinAssetCandidates(project: CanonicalProject, asset: SkinBundleAsset): readonly JsonObject[] { return asset.kind === "font" ? webPlayerFontAssets(project) : webPlayerCoverAssets(project); }
+export function skinAssetChoiceStatus(asset: SkinBundleAsset, choice: SkinAssetChoice | undefined, candidates: readonly JsonObject[]): string {
+  switch (choice?.mode) {
+    case "existing": {
+      const selected = candidates.find(row => String(row.assetId ?? row.id) === choice.assetId);
+      if (!selected) return "待对应素材";
+      return (selected.source as JsonObject | undefined)?.digest === asset.source.digest ? "与工程素材指纹一致" : "已选择工程素材";
+    }
+    case "package": return "使用随包文件";
+    case "file": return "已选替代文件";
+    case "fallback": return "使用回退";
+    default: return "待对应素材";
+  }
+}
 export function defaultSkinChoices(bundle: SkinBundle, project: CanonicalProject): Readonly<Record<string, SkinAssetChoice>> {
   return Object.fromEntries(bundle.assets.flatMap((asset): [string, SkinAssetChoice][] => {
     const existing = skinAssetCandidates(project, asset).find(row => (row.source as JsonObject)?.digest === asset.source.digest);
@@ -116,8 +183,30 @@ function mappedPortraits(bundle: SkinBundle, project: CanonicalProject, choices:
   return { ...bundle.appearance, skin: { ...bundle.appearance.skin, template: { ...template, portrait: { ...template.portrait, bindings } } } };
 }
 /** Apply only style/provenance deltas to the current project; never replace its plot or credits. */
-export function applySkinImportPlan(project: CanonicalProject, plan: Pick<SkinImportPlan, "appearance" | "records" | "publicCredits">): CanonicalProject {
-  let next = applyWebPlayerAppearance(project, plan.appearance);
+export function applySkinImportPlan(project: CanonicalProject, plan: Pick<SkinImportPlan, "appearance" | "records" | "publicCredits" | "contentKind" | "baseVariables" | "createdVariables" | "baseChoiceBranches" | "baseReadingScenes" | "readingBatchRecipeImport">): CanonicalProject {
+  let base=project;
+  if (Object.entries(plan.baseReadingScenes ?? {}).some(([id, snapshot]) => (JSON.stringify(project.scripts[id]) ?? "") !== snapshot)) {
+    throw Error("取用对象所在的场景已有变化，请重新检查并预览。");
+  }
+  if(plan.contentKind==='reading-group' && plan.baseChoiceBranches!==undefined && plan.baseChoiceBranches!==readingChoiceSignature(project))throw Error('作品分支或选项已变化，请重新对应并预览阅读组合。');
+  if(plan.contentKind==='native-group'&&plan.baseVariables!==JSON.stringify(project.variables))throw Error('作品变量已变化，请重新对应并预览内部组合。');
+  if(plan.contentKind==='layout-group'&&plan.baseVariables!==JSON.stringify(project.variables))throw Error('作品变量已变化，请重新对应并预览自由组合。');
+  if(plan.contentKind==='component'&&plan.baseVariables!==undefined&&plan.baseVariables!==JSON.stringify(project.variables))throw Error('作品变量已变化，请重新对应并预览组件。');
+  if(plan.contentKind==='composition'){
+    if(plan.baseVariables!==JSON.stringify(project.variables))throw Error('作品变量已变化，请重新配置并预览组合。');
+    const ids=new Set(project.variables.variables.map(v=>v.id));
+    for(const v of plan.createdVariables??[]){if(typeof v.id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u.test(v.id)||ids.has(v.id)||typeof v.name!=='string'||!v.name.trim()||v.name.length>100||!['boolean','number','string'].includes(String(v.type))||typeof v.defaultValue!==v.type||v.type==='number'&&!Number.isFinite(v.defaultValue)||!['story','chapter','scene','meta'].includes(String(v.scope)))throw Error('组合的新变量参数无效，请重新配置。');ids.add(v.id);}
+    base={...project,variables:{...project.variables,variables:[...project.variables.variables,...(plan.createdVariables??[])]}};
+  }
+  let next = applyWebPlayerAppearance(base, plan.appearance);
+  if (plan.readingBatchRecipeImport) {
+    const { base, recipes } = plan.readingBatchRecipeImport;
+    const library = readReadingBatchRecipes(project);
+    if (JSON.stringify(library) !== base) throw Error("批量方案库已变化，请重新生成入库预览。");
+    next = writeReadingBatchRecipes(next, [...library, ...recipes]);
+    const presets = plan.appearance.skin?.readingEffectPresets?.filter(row => row.kind === "text") ?? [];
+    if (recipes.some(recipe => resolveReadingBatchRecipe(presets, recipe).issues.length)) throw Error("批量方案的来源预设仍有缺失，请重新选择。");
+  }
   const credits = readWebCredits(next), additions = plan.publicCredits.trim();
   if (additions && !includesWebAssetCredit(credits.acknowledgements, additions)) next = applyWebCredits(next, { ...credits, acknowledgements: [credits.acknowledgements, additions].filter(Boolean).join("\n\n") });
   const book = readWebAssetSources(next), existing = new Set(book.records.map(row => row.assetId));
@@ -125,7 +214,12 @@ export function applySkinImportPlan(project: CanonicalProject, plan: Pick<SkinIm
   return next;
 }
 export async function prepareSkinImport(bundle: SkinBundle, project: CanonicalProject, choices: Readonly<Record<string, SkinAssetChoice>>, reader: AssetLibraryReader | null, signal?: AbortSignal, portraitChoices: Readonly<Record<string, string>> = defaultSkinPortraitChoices(bundle, project)): Promise<SkinImportPlan> {
-  const appearance = mappedPortraits(bundle, project, choices, portraitChoices), required = new Set(referenceIds(appearance));
+  return prepareSkinCandidate(bundle, project, mappedPortraits(bundle, project, choices, portraitChoices), choices, reader, signal);
+}
+
+/** Verify the resources of an already assembled appearance. Only bundle identifiers are remapped. */
+export async function prepareSkinCandidate(bundle: Pick<SkinBundle, "assets" | "blobs" | "records" | "publicCredits">, project: CanonicalProject, appearance: SkinBundle["appearance"], choices: Readonly<Record<string, SkinAssetChoice>>, reader: AssetLibraryReader | null, signal?: AbortSignal): Promise<SkinImportPlan> {
+  const required = new Set(referenceIds(appearance));
   const inputs: AssetImportInput[] = [], mapping = new Map<string, string>(), verified = new Map<BlobDigest, Uint8Array>(), records: WebAssetSourceRecord[] = [];
   const ids = new Set(project.assets.assets.map(row => String(row.assetId ?? row.id)));
   let previewProject = project;

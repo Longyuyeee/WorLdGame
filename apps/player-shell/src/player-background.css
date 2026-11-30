@@ -1,0 +1,5 @@
+.player-background-stack,.player-background-layer,.player-background-color { position:absolute; inset:0; pointer-events:none; }
+.player-background-stack { overflow:hidden; }
+.player-background-layer { will-change:opacity,transform,clip-path; }
+.player-background-artwork { position:absolute; inset:0; transform-origin:50% 50%; }
+.player-background-artwork > .player-stage-background { animation:none; }

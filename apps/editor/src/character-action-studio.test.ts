@@ -1,0 +1,31 @@
+import {expect,it} from 'vitest';
+import type {StoryMotion} from '@world-studio/story-language';
+import {actionStudioEditable,actionStudioSignature,actionStudioSteps,changeActionStudioStructure,startActionStudioReaction,writeActionStudioClip} from './character-action-studio';
+import {actionStudioPhaseMode,actionStudioPhasePreview,actionStudioSetPhaseMode,writeActionStudioPhase} from './character-action-studio';
+const base:StoryMotion={kind:'nod',duration:1000,strength:1,easing:'linear',repeat:3};
+const composed:StoryMotion={kind:'breathe',duration:2000,strength:1,easing:'ease-in-out',repeat:1,loop:true,handoff:'phases',phaseModes:{entrance:'replace',idle:'replace',reaction:'replace',exit:'keep'},composition:{entrance:{...base,kind:'fade-in',repeat:1},reaction:base,reactionTail:[{clip:{...base,kind:'shake',duration:700},delay:187}],sequence:'after-entry',entranceDelay:20,idleDelay:200,reactionDelay:100}};
+it('opens standalone reactions without normalizing authored data and edits their clip in place',()=>{
+ const before=structuredClone(base),steps=actionStudioSteps(base);expect(steps).toHaveLength(1);expect(writeActionStudioClip(base,0,steps[0]!.clip)).toBe(base);const next=writeActionStudioClip(base,0,{...steps[0]!.clip,duration:720});expect(next).toEqual({...base,duration:720});expect(next.composition).toBeUndefined();expect(base).toEqual(before);
+});
+it('changes exactly the selected reaction and preserves entry, idle, exit, gaps and other clips',()=>{
+ const before=structuredClone(composed),steps=actionStudioSteps(composed),next=writeActionStudioClip(composed,1,{...steps[1]!.clip,repeat:2});expect(next).toEqual({...composed,composition:{...composed.composition!,reactionTail:[{...composed.composition!.reactionTail![0]!,clip:{...steps[1]!.clip,repeat:2}}]}});expect(composed).toEqual(before);expect(()=>writeActionStudioClip(composed,1,{...base,duration:0})).toThrow();expect(()=>writeActionStudioClip(composed,5,base)).toThrow('有效');
+});
+it('reorders clips with positional gaps, deep duplicates, validates capacity and rejects removing the last clip atomically',()=>{
+ const moved=changeActionStudioStructure(composed,1,'up');expect(moved.order).toEqual([1,0]);expect(moved.motion.composition!.reactionTail![0]!.delay).toBe(187);expect(actionStudioSteps(moved.motion)[0]!.clip.kind).toBe('shake');const copy=changeActionStudioStructure(composed,0,'duplicate');expect(copy.order).toEqual([0,-1,1]);expect(actionStudioSteps(copy.motion)[1]!.clip).toEqual(base);expect(actionStudioSteps(copy.motion)[1]!.clip).not.toBe(base);
+ const append=changeActionStudioStructure(base,0,'append');expect(append.order).toEqual([0,-1]);expect(actionStudioSteps(append.motion)[0]!.clip).toEqual(base);expect(changeActionStudioStructure(copy.motion,1,'remove').order).toEqual([0,2]);expect(()=>changeActionStudioStructure(base,0,'remove')).toThrow('至少');
+ const full={...composed,composition:{...composed.composition!,reactionTail:Array.from({length:5},()=>({clip:base,delay:100}))}};expect(()=>changeActionStudioStructure(full,0,'append')).toThrow('6段');
+});
+it('requires explicit activation for kept or cancelled reactions and preserves all other phase choices',()=>{
+ const kept={...composed,phaseModes:{...composed.phaseModes!,reaction:'keep' as const}};expect(actionStudioEditable(kept)).toBe(false);expect(()=>writeActionStudioClip(kept,0,base)).toThrow('替换');expect(()=>changeActionStudioStructure(kept,0,'duplicate')).toThrow('替换');expect(startActionStudioReaction(kept).phaseModes).toEqual({...kept.phaseModes,reaction:'replace'});expect(actionStudioSignature(kept)).not.toBe(actionStudioSignature(composed));
+ const empty:StoryMotion={kind:'breathe',duration:1800,strength:1,easing:'linear',repeat:1,loop:true},added=startActionStudioReaction(empty);expect(added.kind).toBe('breathe');expect(added.duration).toBe(1800);expect(added.loop).toBe(true);expect(added.phaseModes!.idle).toBe('replace');expect(actionStudioSteps(added)).toHaveLength(1);
+});
+it('reads all phases without mutation, adopts a parked candidate into only its phase and retains cancelled drafts',()=>{
+ const before=structuredClone(composed),candidate={...composed,composition:{...composed.composition!,entrance:{...composed.composition!.entrance!,duration:1100},entranceDelay:65}},newer={...composed,duration:3100,composition:{...composed.composition!,reactionDelay:230}},next=writeActionStudioPhase(newer,'entrance',candidate);
+ expect(actionStudioPhaseMode(composed,'exit')).toBe('keep');expect(next.duration).toBe(3100);expect(next.composition!.reactionDelay).toBe(230);expect(next.composition!.entrance!.duration).toBe(1100);expect(next.composition!.entranceDelay).toBe(65);expect(next.phaseModes).toEqual(composed.phaseModes);expect(composed).toEqual(before);
+ const cancelled=actionStudioSetPhaseMode(next,'entrance','cancel');expect(cancelled.composition!.entrance).toEqual(next.composition!.entrance);expect(actionStudioSetPhaseMode(cancelled,'entrance','replace').composition!.entrance).toEqual(next.composition!.entrance);expect(()=>writeActionStudioPhase(newer,'entrance',{...candidate,composition:{...candidate.composition!,entrance:{...candidate.composition!.entrance!,duration:0}}})).toThrow();
+});
+it('previews actual phase channels in isolation and presents one idle cycle without altering authored timing or loops',()=>{
+ const entrance=actionStudioPhasePreview(composed,'entrance');expect(entrance.composition!.entrance).toEqual(composed.composition!.entrance);expect(entrance.composition!.reaction).toBeUndefined();expect(entrance.composition!.entranceDelay).toBeUndefined();
+ const idle=actionStudioPhasePreview(composed,'idle');expect(idle.kind).toBe('breathe');expect(idle.loop).toBeUndefined();expect(idle.repeat).toBe(1);expect(idle.composition).toBeUndefined();
+ const exitSource=actionStudioSetPhaseMode(composed,'exit','replace'),exit=actionStudioPhasePreview(exitSource,'exit');expect(exit.composition!.exitAfter).toBe('at-time');expect(exit.composition!.exitDelay).toBe(0);expect(exit.composition!.entrance).toBeUndefined();expect(composed.loop).toBe(true);expect(()=>actionStudioPhasePreview({...composed,handoff:'keep'},'entrance')).toThrow();expect(actionStudioPhasePreview({...composed,handoff:'keep'},'entrance',composed)).toEqual(entrance);
+});

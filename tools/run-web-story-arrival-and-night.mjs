@@ -37,7 +37,7 @@ async function continueEditor() {
 }
 async function runSceneTo(id) {
   if (await button(page, '打开预览').count()) await button(page, '打开预览').click();
-  const options = page.locator('.preview-run-options'); if (!await options.evaluate(el => el.open)) await options.locator('summary').click();
+  await page.getByRole('button', { name: '选择试玩起点', exact: true }).click();
   await button(page, '从当前场景运行').click();
   for (let step = 0; step < 100 && await page.getByTestId('preview-step').getAttribute('data-statement-id') !== id; step++) await continueEditor();
   assert.equal(await page.getByTestId('preview-step').getAttribute('data-statement-id'), id);

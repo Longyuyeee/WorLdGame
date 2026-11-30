@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { campusStoryProject, type StoryProject } from "@world-studio/story-core";
@@ -16,7 +17,7 @@ describe("canonical project content save bridge", () => {
     render(<App initialProject={canonical} onProjectChange={onProjectChange} onProjectSave={onProjectSave} />);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "保存到本机" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+    chooseEditorControl("tab", "脚本");
     const editor = screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement;
     fireEvent.change(editor, { target: { value: editor.value.replace("声音像是从很多年前传过来的。", "声音从保存后的工程里传来。") } });
     fireEvent.blur(editor);

@@ -137,6 +137,22 @@ it('requires acknowledgement again for the actual waiting release, activates onl
   const link = await screen.findByRole('link', { name: '在新窗口打开新版' }); expect(link).toHaveAttribute('target', '_blank'); expect(new URL(link.getAttribute('href')!).searchParams.get('world-release')).toBe(info.releaseId); expect(active.messages).not.toContain('ACTIVATE');
 });
 
+it('blocks repeated confirmation throughout an installing download and unlocks only after it finishes', async () => {
+  const { registration, update } = client(); await screen.findByRole('button', { name: '检查更新' });
+  const next = new Worker();
+  update.mockImplementationOnce(async () => { registration.installing = next; registration.dispatchEvent(new Event('updatefound')); });
+  clickUpdate(); await screen.findByRole('button', { name: '取消下载' });
+  const confirm = screen.getByRole('button', { name: '正在下载，请稍候…' });
+  expect(confirm).toBeDisabled();
+  fireEvent.click(document.getElementById('offline-update-ack')!);
+  fireEvent.click(document.getElementById('offline-update-ack')!);
+  fireEvent.click(confirm);
+  expect(update).toHaveBeenCalledOnce(); expect(confirm).toBeDisabled();
+  registration.installing = null; registration.waiting = next; next.change('installed');
+  await screen.findByRole('button', { name: '启用已下载新版（本版仍保留）' });
+  expect(document.getElementById('offline-cancel')).not.toBeVisible();
+});
+
 it.each([true, false])('ignores an old active worker STATUS after controller replacement (old replies first: %s)', async oldFirst => {
   const { active, registration, serviceWorker } = client(); let oldReply: ((value: unknown) => void) | undefined, newReply: ((value: unknown) => void) | undefined;
   active.handle = (_message, reply) => { oldReply = reply; }; await waitFor(() => expect(oldReply).toBeDefined());
@@ -169,7 +185,10 @@ it('does not submit duplicate cleanup while waiting and refreshes only after a c
   const { active } = client(); await screen.findByRole('button', { name: '检查更新' }); let finish: ((value: unknown) => void) | undefined, deleted = false;
   active.handle = (message, reply) => { if (message.type === 'DELETE_RELEASE') finish = value => { deleted = true; reply(value); }; else reply(message.type === 'STORAGE' ? deleted ? { schemaVersion: 1, byteLength: 0, releases: [] } : storageResult() : { ready: true }); };
   fireEvent.click(screen.getByRole('button', { name: '查看缓存与空间' })); await screen.findByRole('button', { name: '清理这个版本' }); fireEvent.click(screen.getByRole('button', { name: '清理这个版本' })); fireEvent.click(screen.getByRole('checkbox', { name: '我已保留需要的原版游戏与进度备份' })); fireEvent.click(screen.getByRole('button', { name: '确认清理所选版本' })); await waitFor(() => expect(finish).toBeDefined()); fireEvent.click(screen.getByRole('button', { name: '确认清理所选版本' })); expect(active.messages.filter(type => type === 'DELETE_RELEASE')).toHaveLength(1);
-  expect(screen.getByRole('button', { name: '取消清理' })).toBeDisabled(); expect(screen.getByRole('button', { name: '刷新缓存列表' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '取消清理' })).toBeDisabled(); expect(document.getElementById('offline-storage-refresh')).toBeDisabled();
+  expect(document.getElementById('offline-storage-actions')).not.toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '离线内容' }));
+  expect(screen.getByRole('region', { name: '清理版本确认' })).toBeVisible();
   finish!({ deleted: true }); await waitFor(() => expect(document.getElementById('offline-storage-status')).toHaveTextContent('存档未删除')); expect(screen.queryByRole('button', { name: '清理这个版本' })).toBeNull();
 });
 
@@ -183,4 +202,49 @@ it('preserves the confirmed cleanup outcome if refreshing the list subsequently 
   active.handle = (message, reply) => { if (message.type === 'DELETE_RELEASE') { deleted = true; reply({ deleted: true }); } else reply(message.type === 'STORAGE' && !deleted ? storageResult() : { ready: true }); };
   fireEvent.click(screen.getByRole('button', { name: '查看缓存与空间' })); await screen.findByRole('button', { name: '清理这个版本' }); fireEvent.click(screen.getByRole('button', { name: '清理这个版本' })); fireEvent.click(screen.getByRole('checkbox', { name: '我已保留需要的原版游戏与进度备份' })); fireEvent.click(screen.getByRole('button', { name: '确认清理所选版本' }));
   await waitFor(() => expect(document.getElementById('offline-storage-status')).toHaveTextContent('暂时无法刷新')); expect(document.getElementById('offline-storage-status')).toHaveTextContent('所选版本缓存已移除'); expect(document.getElementById('offline-storage-status')).not.toHaveTextContent('未执行清理');
+});
+
+it('shows one management section at a time and reveals the current entry only on request', async () => {
+  const { update } = client(); await screen.findByRole('button', { name: '检查更新' });
+  expect(screen.getByRole('region', { name: '离线内容' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '更新与备份' }));
+  expect(document.getElementById('offline-download')).not.toBeVisible();
+  expect(screen.getByRole('region', { name: '更新前准备' })).toBeVisible();
+  expect(document.getElementById('offline-current-entry-field')).not.toBeVisible();
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: '显示本版入口' }));
+  expect(screen.getByRole('textbox', { name: '本版浏览器内入口' })).toHaveFocus();
+  fireEvent.click(screen.getByRole('button', { name: '离线内容' }));
+  expect(document.getElementById('offline-update-plan')).not.toBeVisible();
+});
+
+it('keeps a first install on the download section while its worker moves through waiting to active', async () => {
+  const { registration } = client();
+  const next = new Worker(); Reflect.set(registration, 'active', null); registration.installing = next;
+  await screen.findByRole('button', { name: '取消下载' });
+  registration.installing = null; registration.waiting = next; next.change('installed');
+  expect(screen.getByRole('region', { name: '离线内容' })).toBeVisible();
+  expect(document.getElementById('offline-update-plan')).not.toBeVisible();
+  registration.active = next; registration.waiting = null; next.change('activated');
+  await screen.findByRole('button', { name: '检查更新' });
+  expect(document.getElementById('offline-status')).toHaveTextContent('文件已缓存');
+  expect(document.getElementById('offline-update-plan')).not.toBeVisible();
+});
+
+it('cancels an unsubmitted cleanup when leaving its section and requires a fresh acknowledgement', async () => {
+  const { active } = client(); await screen.findByRole('button', { name: '检查更新' });
+  active.handle = (message, reply) => reply(message.type === 'STORAGE' ? storageResult() : { ready: true });
+  fireEvent.click(screen.getByRole('button', { name: '查看缓存与空间' }));
+  fireEvent.click(await screen.findByRole('button', { name: '清理这个版本' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: '我已保留需要的原版游戏与进度备份' }));
+  fireEvent.click(screen.getByRole('button', { name: '离线内容' }));
+  fireEvent.click(screen.getByRole('button', { name: '查看缓存与空间' }));
+  fireEvent.click(await screen.findByRole('button', { name: '清理这个版本' }));
+  expect(screen.getByRole('button', { name: '确认清理所选版本' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox', { name: '我已保留需要的原版游戏与进度备份' }));
+  document.getElementById('world-publication-tools')!.dispatchEvent(new Event('world-offline-dismiss'));
+  expect(document.getElementById('offline-storage-confirm')).not.toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '清理这个版本' }));
+  expect(screen.getByRole('button', { name: '确认清理所选版本' })).toBeDisabled();
+  expect(active.messages).not.toContain('DELETE_RELEASE');
 });

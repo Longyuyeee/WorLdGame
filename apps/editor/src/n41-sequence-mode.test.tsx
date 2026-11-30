@@ -1,3 +1,4 @@
+import { chooseEditorControl, inspectEditorWorkspaceWhenReady } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -35,13 +36,20 @@ describe("N41 formal Sequence mode", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "试玩完整流程" }));
     const highlight = await screen.findByRole("status", { name: "Sequence 运行步骤高亮" });
-    const timeline = screen.getByRole("group", { name: "时间线播放头" });
-    const playhead = within(timeline).getByRole("slider", { name: "时间线播放头位置" });
+    const inspectPlayhead = (position: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "场景工具" }));
+      const tools = within(screen.getByRole("dialog", { name: "场景工具" }));
+      fireEvent.click(tools.getByRole("button", { name: "演出时间线" }));
+      const timeline = tools.getByRole("group", { name: "时间线播放头" });
+      const playhead = within(timeline).getByRole("slider", { name: "时间线播放头位置" });
+      expect(timeline).toHaveAttribute("data-playhead-source", "runtime");
+      expect(playhead).toBeDisabled();
+      expect(playhead).toHaveValue(position);
+      fireEvent.click(tools.getByRole("button", { name: "关闭" }));
+    };
     const first = screen.getByRole("button", { name: "选择演出：清除背景" });
     expect(highlight).toHaveTextContent(/试玩到第\s*1\s*步/u);
-    expect(timeline).toHaveAttribute("data-playhead-source", "runtime");
-    expect(playhead).toBeDisabled();
-    expect(playhead).toHaveValue("0");
+    inspectPlayhead("0");
     expect(first).toHaveAttribute("aria-current", "step");
     expect(first).toHaveAttribute("data-runtime-current", "true");
 
@@ -49,13 +57,13 @@ describe("N41 formal Sequence mode", () => {
     fireEvent.click(within(controls).getByRole("button", { name: "继续故事" }));
     const dialogue = screen.getByRole("button", { name: /^选择对白：广播站/ });
     expect(first).toHaveAttribute("data-runtime-current", "false");
-    expect(playhead).toHaveValue("1");
+    inspectPlayhead("1");
     expect(first).toHaveClass("is-active");
     expect(dialogue).toHaveAttribute("aria-current", "step");
     expect(dialogue).not.toHaveClass("is-active");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Script" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Sequence" }));
+    chooseEditorControl("tab", "脚本");
+    chooseEditorControl("tab", "步骤");
     expect(screen.getByRole("button", { name: /^选择对白：广播站/ })).toHaveAttribute("aria-current", "step");
 
     fireEvent.click(within(controls).getByRole("button", { name: "Runtime 后退一步" }));
@@ -71,11 +79,12 @@ describe("N41 formal Sequence mode", () => {
     const onProjectSave = vi.fn<(story: StoryProject) => Promise<void>>(async () => undefined);
     const view = render(<App initialProject={project} onProjectSave={onProjectSave} />);
 
-    expect(await screen.findByRole("tab", { name: "Sequence" })).toHaveAttribute("aria-selected", "true");
+    await inspectEditorWorkspaceWhenReady(controls => expect(controls.getByRole("tab", { name: "步骤" })).toHaveAttribute("aria-selected", "true"));
     expect(screen.queryByRole("tab", { name: "Writer" })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "保存到本机" })).toBeEnabled());
 
-    const tools = within(screen.getByLabelText("对白结构工具"));
+    fireEvent.click(screen.getByRole("button", { name: "场景工具" }));
+    const tools = within(screen.getByRole("dialog", { name: "场景工具" }));
     fireEvent.change(tools.getByLabelText("插入 P0 语句类型"), { target: { value: "label" } });
     fireEvent.click(tools.getByRole("button", { name: "＋ 插入" }));
     const inspector = screen.getByRole("form", { name: "标签类型化参数" });
@@ -84,13 +93,13 @@ describe("N41 formal Sequence mode", () => {
 
     const labelCard = screen.getByRole("button", { name: "选择标签：chapter_gate" });
     expect(labelCard).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+    chooseEditorControl("tab", "脚本");
     const source = String((screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement).value);
     const labelLine = source.split(/\r?\n/u).find((line) => line.startsWith("label chapter_gate "));
     expect(labelLine).toMatch(/^label chapter_gate @id\((stmt_ui_[A-Za-z0-9_-]+)\)$/u);
     const statementId = labelLine!.match(/@id\(([^)]+)\)/u)![1]!;
 
-    fireEvent.click(screen.getByRole("tab", { name: "Sequence" }));
+    chooseEditorControl("tab", "步骤");
     expect(screen.getByRole("button", { name: "选择标签：chapter_gate" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "保存到本机" }));
     await waitFor(() => expect(onProjectSave).toHaveBeenCalledTimes(1));
@@ -105,7 +114,7 @@ describe("N41 formal Sequence mode", () => {
 
     view.unmount();
     render(<App initialProject={reopenedCanonical} />);
-    expect(await screen.findByRole("tab", { name: "Sequence" })).toHaveAttribute("aria-selected", "true");
+    await inspectEditorWorkspaceWhenReady(controls => expect(controls.getByRole("tab", { name: "步骤" })).toHaveAttribute("aria-selected", "true"));
     expect(await screen.findByRole("button", { name: "选择标签：chapter_gate" })).toBeVisible();
   });
 });

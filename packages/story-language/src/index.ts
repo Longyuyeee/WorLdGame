@@ -1,5 +1,6 @@
 export * from "./formatter";
 export * from "./expression";
+export * from "./choice-availability";
 export * from "./language-service";
 export * from "./p0-patch";
 export * from "./incremental";
@@ -12,3 +13,5 @@ export * from "./projection";
 export * from "./resource-manifest-compiler";
 export * from "./source-session";
 export * from "./structural-patch";
+export { readSceneVoiceMarkers, sceneVoiceMarkerAssets, SCENE_VOICE_CHANNEL } from "@world-studio/story-core";
+export { readAudioClipRange, validAudioClipRange } from "@world-studio/story-core";

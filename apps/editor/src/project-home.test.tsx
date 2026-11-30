@@ -23,10 +23,11 @@ async function openPartialEditor() {
   render(<ProjectHome recent={[item]} actions={api} onEnter={vi.fn()} />);
   fireEvent.click(screen.getByLabelText(`${session.title}的更多选项`));
   fireEvent.click(screen.getByRole("button", { name: `快速查看 ${session.title} Route` }));
-  const dialog = await screen.findByRole("dialog", { name: "大项目分场景编辑" });
-  fireEvent.click(within(dialog).getByRole("button", { name: `编辑场景 ${scene.title}` }));
+  const route = await screen.findByRole("dialog", { name: "大项目分场景编辑" });
+  fireEvent.click(await within(route).findByRole("button", { name: `编辑场景 ${scene.title}` }));
+  const dialog = await screen.findByRole("dialog", { name: "编辑场景" });
   await within(dialog).findByRole("textbox", { name: "单场景权威脚本编辑器" });
-  return { api, dialog, source, scene };
+  return { api, dialog, route, source, scene };
 }
 
 describe("Project Home", () => {
@@ -37,7 +38,7 @@ describe("Project Home", () => {
     render(<ProjectHome recent={[older, newer]} actions={api} onEnter={vi.fn()} />);
     expect(screen.getByRole("button", { name: "打开项目：同名作品（最近打开）" })).toHaveTextContent("同名项目 · 最近打开");
     fireEvent.click(screen.getByRole("button", { name: "打开项目：同名作品（同名项目 2）" }));
-    await waitFor(() => expect(api.openRecent).toHaveBeenCalledExactlyOnceWith(older));
+    await waitFor(() => expect(api.openRecent).toHaveBeenCalledExactlyOnceWith(older, expect.objectContaining({ signal: expect.any(AbortSignal), onConflict: expect.any(Function) })));
     expect(older.title).toBe("同名作品");
     expect(newer.title).toBe("同名作品");
   });
@@ -85,6 +86,7 @@ describe("Project Home", () => {
     fireEvent.click(screen.getByRole("button", { name: "打开五分钟验收工程" }));
     await waitFor(() => expect(api.openN23Benchmark).toHaveBeenCalledOnce());
     await waitFor(() => expect(enter).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "开发与验收工程" }));
     fireEvent.click(screen.getByRole("button", { name: "打开 Stage 媒体验收工程" }));
     await waitFor(() => expect(api.openN42MediaStage).toHaveBeenCalledOnce());
     await waitFor(() => expect(enter).toHaveBeenCalledTimes(3));
@@ -120,19 +122,23 @@ describe("Project Home", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Referenced source Blob is missing or corrupt during export");
   });
   it("protects buffered and committed partial edits from window, scene and full-project navigation", async () => {
-    const { api, dialog, source, scene } = await openPartialEditor();
+    const { api, dialog, route, source, scene } = await openPartialEditor();
     const editor = within(dialog).getByRole("textbox", { name: "单场景权威脚本编辑器" });
     fireEvent.change(editor, { target: { value: source.replace("Ending", "Kept ending") } });
-    for (const name of ["上一窗口", "下一窗口", "加载完整工程", "关闭", `编辑场景 ${scene.title}`, "Sequence 视图"]) expect(within(dialog).getByRole("button", { name })).toBeDisabled();
+    for (const name of ["上一窗口", "下一窗口", "加载完整工程", "关闭", `编辑场景 ${scene.title}`]) expect(within(route).getByRole("button", { name })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "返回场景列表" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Sequence 视图" })).toBeDisabled();
     fireEvent.blur(editor);
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "保存当前场景" })).toBeEnabled());
-    expect(within(dialog).getByRole("button", { name: "下一窗口" })).toBeDisabled();
+    expect(within(route).getByRole("button", { name: "下一窗口" })).toBeDisabled();
     fireEvent.click(within(dialog).getByRole("button", { name: "保存当前场景" }));
-    await waitFor(() => expect(within(dialog).getByRole("button", { name: "下一窗口" })).toBeEnabled());
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "返回场景列表" })).toBeEnabled());
+    fireEvent.click(within(dialog).getByRole("button", { name: "返回场景列表" }));
+    expect(within(route).getByRole("button", { name: "下一窗口" })).toBeEnabled();
     expect(api.saveLazyScene.mock.calls[0]?.[1].sourceSession?.committedSource).toContain("Kept ending");
   });
   it("shows failed partial saves inside the modal and permits deliberate discard and reopen", async () => {
-    const { api, dialog, source } = await openPartialEditor();
+    const { api, dialog, route, source, scene } = await openPartialEditor();
     api.saveLazyScene.mockRejectedValueOnce(new Error("保存失败，请重试"));
     const editor = within(dialog).getByRole("textbox", { name: "单场景权威脚本编辑器" });
     fireEvent.change(editor, { target: { value: source.replace("Ending", "Unsaved ending") } });
@@ -141,11 +147,10 @@ describe("Project Home", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "保存当前场景" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("保存失败，请重试");
     expect(within(dialog).getByRole("textbox")).toHaveValue(source.replace("Ending", "Unsaved ending"));
-    fireEvent.click(within(dialog).getByRole("button", { name: "放弃修改并关闭" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText(`${session.title}的更多选项`));
-    fireEvent.click(screen.getByRole("button", { name: `快速查看 ${session.title} Route` }));
-    await screen.findByRole("dialog", { name: "大项目分场景编辑" });
-    expect(api.openRouteOverview).toHaveBeenCalledTimes(2);
+    fireEvent.click(within(dialog).getByRole("button", { name: "放弃修改并返回" }));
+    expect(screen.queryByRole("dialog", { name: "编辑场景" })).not.toBeInTheDocument();
+    fireEvent.click(within(route).getByRole("button", { name: `编辑场景 ${scene.title}` }));
+    expect(await screen.findByRole("textbox", { name: "单场景权威脚本编辑器" })).toHaveValue(source);
+    expect(api.openRouteOverview).toHaveBeenCalledTimes(1);
   });
 });

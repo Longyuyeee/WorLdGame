@@ -11,3 +11,25 @@
 .player-additional-content :is(.player-collection-error, .player-replay-context) button { color: #fef3c7; background: rgba(245,158,11,.1); border-color: rgba(251,191,36,.34); }
 .player-shell[data-settings-high-contrast="true"] .player-ending :is(p, span) { color: #fff; }
 @media (max-width: 640px), (max-height: 480px) { .player-ending { max-height: calc(100dvh - var(--player-viewport-offset, 0px) - 100px); overflow-y: auto; overscroll-behavior: contain; gap: 10px; padding: 18px; }.player-ending h2 { font-size: 26px; } }
+.player-additional-content__endings li[aria-current="true"] {
+  border-color: #b6a9ff;
+  box-shadow: inset 3px 0 0 #b6a9ff;
+}
+.player-additional-content__endings li[aria-current="true"]:focus-visible {
+  outline: 2px solid #b6a9ff;
+  outline-offset: 2px;
+}
+.player-ending-current-badge {
+  justify-self: start;
+  grid-column: 2;
+  padding: 4px 9px;
+  border-radius: 99px;
+  color: #f5efff;
+  background: #423575;
+  font-size: .82em;
+  font-weight: 650;
+}
+@media (min-width: 601px) {
+  .player-additional-content__endings li[aria-current="true"] { grid-template-columns: 72px minmax(0, 1fr) auto; }
+  .player-ending-current-badge { grid-column: 3; }
+}

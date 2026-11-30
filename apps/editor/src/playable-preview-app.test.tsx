@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -14,22 +15,27 @@ function projectWithFirstDirection(summary: string, durableEntropy: string) {
   };
 }
 
+function inspectRuntime(check: (inspector: HTMLElement) => void) {
+  fireEvent.click(screen.getByRole("button", { name: "调试详情" }));
+  const dialog = within(screen.getByRole("dialog", { name: "调试详情" }));
+  check(dialog.getByRole("region", { name: "Runtime 状态检查器" }));
+  fireEvent.click(dialog.getByRole("button", { name: "关闭" }));
+}
+
 describe("playable preview integration", () => {
   it("lets a creator play from the entry scene through a choice to an ending", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: "即时预览" })).toBeVisible();
-    const runtimeDisclosure = screen.getByText("调试详情").closest("details");
-    expect(runtimeDisclosure).not.toHaveAttribute("open");
+    expect(screen.queryByRole("dialog", { name: "调试详情" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("预览核心控制")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "试玩完整流程" }));
-    fireEvent.click(screen.getByText("调试详情"));
-    expect(runtimeDisclosure).toHaveAttribute("open");
-    const inspector = screen.getByRole("region", { name: "Runtime 状态检查器" });
-    expect(within(inspector).getByText("Preview Session")).toBeVisible();
-    expect(within(screen.getByRole("region", { name: "Runtime 变量" })).getByText(/暂无 Runtime 变量/)).toBeVisible();
-    expect(within(screen.getByRole("region", { name: "Runtime 调用栈" })).getByText(/栈为空/)).toBeVisible();
-    expect(within(screen.getByRole("region", { name: "Runtime 结构化诊断" })).getByText(/当前 Session 无诊断/)).toBeVisible();
+    inspectRuntime(inspector => {
+      expect(within(inspector).getByText("Preview Session")).toBeVisible();
+      expect(within(screen.getByRole("region", { name: "Runtime 变量" })).getByText(/暂无 Runtime 变量/)).toBeVisible();
+      expect(within(screen.getByRole("region", { name: "Runtime 调用栈" })).getByText(/栈为空/)).toBeVisible();
+      expect(within(screen.getByRole("region", { name: "Runtime 结构化诊断" })).getByText(/当前 Session 无诊断/)).toBeVisible();
+    });
     const continueStory = () => fireEvent.click(screen.getByRole("button", { name: "继续故事" }));
 
     continueStory();
@@ -38,11 +44,13 @@ describe("playable preview integration", () => {
 
     expect(within(screen.getByTestId("preview-step")).getByText("先去哪里调查？")).toBeVisible();
     expect(screen.getByText(/请选择路线/)).toBeVisible();
-    expect(within(inspector).getByText(/choice ·/)).toBeVisible();
-    expect(within(inspector).getByText(/scn_school_gate \/ stmt_gate_choice #3/)).toBeVisible();
+    inspectRuntime(inspector => {
+      expect(within(inspector).getByText(/choice ·/)).toBeVisible();
+      expect(within(inspector).getByText(/scn_school_gate \/ stmt_gate_choice #3/)).toBeVisible();
+    });
     fireEvent.click(screen.getByRole("button", { name: "选择路线：去广播室" }));
 
-    expect(screen.getByRole("heading", { name: "旧广播室" })).toBeVisible();
+    expect(screen.getByTestId("preview-stage")).toHaveTextContent("旧广播室");
     continueStory();
     continueStory();
 
@@ -63,11 +71,12 @@ describe("playable preview integration", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "构建试玩 HTML" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "构建试玩 HTML" }));
 
-    expect(screen.getByRole("button", { name: "构建试玩 HTML" })).toBeDisabled();
+    expect(screen.getByRole("dialog", { name: "正在生成游戏" })).toBeVisible();
     const download = await screen.findByRole("link", { name: "下载游戏" }, { timeout: 10_000 });
     expect(download).toHaveAttribute("download", "黄昏广播.html");
     expect(download).toHaveAttribute("href", "blob:playable-web");
     expect(createObjectUrl).toHaveBeenCalledWith(expect.objectContaining({ type: "text/html;charset=utf-8" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "游戏已生成" })).getByRole("button", { name: "关闭" }));
     fireEvent.click(screen.getByRole("button", { name: "← 导出方式" }));
     fireEvent.click(screen.getByRole("radio", { name: /目录 ZIP/ }));
     fireEvent.click(screen.getByRole("button", { name: /继续：生成游戏/ }));
@@ -83,48 +92,48 @@ describe("playable preview integration", () => {
 
   it("starts the formal Runtime from the selected Scene and Statement", () => {
     render(<App />);
-    fireEvent.click(screen.getByText("选择试玩起点"));
-    expect(screen.getByRole("group", { name: "Runtime 启动位置" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /02旧广播室3 个步骤/ }));
+    fireEvent.click(screen.getByRole("button", { name: "选择试玩起点" }));
+    expect(screen.getByRole("group", { name: "Runtime 启动位置" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "从当前场景运行" }));
-    fireEvent.click(screen.getByText("调试详情"));
-    let inspector = screen.getByRole("region", { name: "Runtime 状态检查器" });
-    expect(within(inspector).getByText(/direction · stmt_radio_bg/)).toBeVisible();
-    expect(within(inspector).getByText(/scn_broadcast_room \/ stmt_radio_bg #0/)).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "选择试玩起点" })).not.toBeInTheDocument();
+    inspectRuntime(inspector => {
+      expect(within(inspector).getByText(/direction · stmt_radio_bg/)).toBeVisible();
+      expect(within(inspector).getByText(/scn_broadcast_room \/ stmt_radio_bg #0/)).toBeVisible();
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "退出试玩" }));
-    fireEvent.click(screen.getByText("选择试玩起点"));
     fireEvent.click(screen.getByRole("button", { name: /选择对白：这盘磁带的日期/ }));
+    fireEvent.click(screen.getByRole("button", { name: "选择试玩起点" }));
     fireEvent.click(screen.getByRole("button", { name: "从当前语句运行" }));
-    inspector = screen.getByRole("region", { name: "Runtime 状态检查器" });
-    expect(within(inspector).getByText(/dialogue · stmt_radio_001/)).toBeVisible();
-    expect(within(inspector).getByText(/scn_broadcast_room \/ stmt_radio_001 #1/)).toBeVisible();
+    inspectRuntime(inspector => {
+      expect(within(inspector).getByText(/dialogue · stmt_radio_001/)).toBeVisible();
+      expect(within(inspector).getByText(/scn_broadcast_room \/ stmt_radio_001 #1/)).toBeVisible();
+    });
   });
 
   it("uses formal 试玩记录 controls and runs to the selected cursor", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "试玩完整流程" }));
-    fireEvent.click(screen.getByText("调试详情"));
     const controls = screen.getByRole("group", { name: "Runtime 调试控制" });
     expect(within(controls).getByText("试玩记录 1/1")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: /选择对白：听见了。声音像是从很多年前传过来的。/ }));
-    fireEvent.click(screen.getByText("更多调试操作"));
-    fireEvent.click(within(controls).getByRole("button", { name: "运行到选中步骤" }));
-    const inspector = screen.getByRole("region", { name: "Runtime 状态检查器" });
-    expect(within(inspector).getByText(/dialogue · stmt_gate_002/)).toBeVisible();
+    fireEvent.click(within(controls).getByRole("button", { name: "更多调试操作" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "更多调试操作" })).getByRole("button", { name: "运行到选中步骤" }));
+    inspectRuntime(inspector => expect(within(inspector).getByText(/dialogue · stmt_gate_002/)).toBeVisible());
     expect(within(controls).getByText("试玩记录 2/2")).toBeVisible();
     expect(within(controls).getByText("正在定位选中步骤")).toBeVisible();
 
     fireEvent.click(within(controls).getByRole("button", { name: "Runtime 后退一步" }));
-    expect(within(inspector).getByText(/dialogue · stmt_gate_001/)).toBeVisible();
+    inspectRuntime(inspector => expect(within(inspector).getByText(/dialogue · stmt_gate_001/)).toBeVisible());
     expect(within(controls).getByText("试玩记录 2/2")).toBeVisible();
     fireEvent.click(within(controls).getByRole("button", { name: "Runtime 后退一步" }));
-    expect(within(inspector).getByText(/direction · stmt_gate_bg/)).toBeVisible();
+    inspectRuntime(inspector => expect(within(inspector).getByText(/direction · stmt_gate_bg/)).toBeVisible());
     expect(within(controls).getByText("试玩记录 1/2")).toBeVisible();
     expect(within(controls).getByText("已恢复历史位置")).toBeVisible();
     fireEvent.click(within(controls).getByRole("button", { name: "Runtime 前进一步" }));
-    expect(within(inspector).getByText(/dialogue · stmt_gate_001/)).toBeVisible();
+    inspectRuntime(inspector => expect(within(inspector).getByText(/dialogue · stmt_gate_001/)).toBeVisible());
     expect(within(controls).getByText("试玩记录 2/2")).toBeVisible();
   });
 
@@ -156,12 +165,11 @@ describe("playable preview integration", () => {
   it("applies safe presentation hot updates and requires an explicit restart for semantic changes", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "试玩完整流程" }));
-    fireEvent.click(screen.getByText("调试详情"));
     const controls = screen.getByRole("group", { name: "Runtime 调试控制" });
     for (let index = 0; index < 3; index += 1) fireEvent.click(within(controls).getByRole("button", { name: "继续故事" }));
     expect(within(controls).getByText("试玩记录 4/4")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+    chooseEditorControl("tab", "脚本");
     const editor = screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement;
     const presentationSource = editor.value
       .replace("广播站的灯还亮着。你也听见那段没有署名的留言了吗？", "热更新后的广播留言。")
@@ -169,14 +177,17 @@ describe("playable preview integration", () => {
     fireEvent.change(editor, { target: { value: presentationSource } });
     fireEvent.keyDown(editor, { key: "s", ctrlKey: true });
 
+    fireEvent.click(screen.getByRole("button", { name: "打开预览" }));
     const hotUpdate = await screen.findByRole("region", { name: "Runtime 热更新" });
     expect(within(hotUpdate).getByText("修改已同步到试玩")).toBeVisible();
     expect(within(controls).getByText("试玩记录 4/4")).toBeVisible();
     expect(within(screen.getByTestId("preview-step")).getByText("更新后先去哪里？")).toBeVisible();
 
+    fireEvent.click(screen.getByRole("button", { name: "返回编辑布局" }));
     const semanticSource = editor.value.replace("@background action=clear", "@background action=clear descriptorId=changed.background");
     fireEvent.change(editor, { target: { value: semanticSource } });
     fireEvent.keyDown(editor, { key: "s", ctrlKey: true });
+    fireEvent.click(screen.getByRole("button", { name: "打开预览" }));
     await waitFor(() => expect(within(screen.getByRole("region", { name: "Runtime 热更新" })).getByText("需要明确重启试玩")).toBeVisible());
     expect(screen.getByText("语句语义已变化：stmt_gate_bg")).toBeVisible();
     expect(within(controls).getByText("试玩记录 4/4")).toBeVisible();

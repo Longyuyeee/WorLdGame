@@ -1,0 +1,7 @@
+import type {StageEffectForm} from "./stage-effect-form";
+import {PARTICLE_ROTATION_STARTERS} from "./stage-particle-behavior";
+import {ParticleBehaviorFields,ParticleBehaviorStarter} from "./ParticleBehaviorFields";
+export function StageParticleRotationControls({form,onChange}:{form:StageEffectForm;onChange:(f:StageEffectForm)=>void}){
+ return <section className="particle-behavior-panel" aria-label="粒子旋转控制"><div className="particle-behavior-toolbar"><label className="effect-toggle"><input type="checkbox" aria-label="启用粒子旋转" checked={!!form.particleRotationEnabled} onChange={e=>onChange({...form,particleRotationEnabled:e.target.checked})}/>启用粒子旋转</label><ParticleBehaviorStarter label="粒子旋转起点" form={form} onChange={onChange} starters={PARTICLE_ROTATION_STARTERS}/></div><small>{form.particleRotationEnabled?"初始偏转决定每片的出生朝向，自转速度决定后续转动；关闭后保留参数。":"当前沿用原有朝向。选择一个起点即可开启，图片、范围和风摆参数保持。"}</small>
+ <label className="effect-toggle"><input type="checkbox" aria-label="粒子对齐运动方向" checked={!!form.particleAlignDirection} onChange={e=>onChange({...form,particleAlignDirection:e.target.checked})}/>基础朝向对齐运动方向</label><ParticleBehaviorFields form={form} onChange={onChange} fields={[["particleRotation","粒子基础旋转角度"],["particleRotationMin","粒子初始偏转最小角度"],["particleRotationMax","粒子初始偏转最大角度"],["particleSpinMin","粒子自转最低角度每秒"],["particleSpinMax","粒子自转最高角度每秒"]]}/><p>正数顺时针，负数逆时针。基础角度叠加初始随机偏转；勾选对齐时，再叠加原本的运动朝向。自转范围跨过0时，可同时出现正反向转动。</p><small>自转以粒子出生后的秒数计算，与整层持续时间分开；设相同上下限可统一初始偏转或自转速度。</small></section>;
+}

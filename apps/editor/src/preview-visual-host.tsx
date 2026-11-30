@@ -1,4 +1,9 @@
-import type { CSSProperties } from "react";
+import { PlayerBackgroundArtwork } from "@world-studio/player-shell/background-artwork";
+import { PlayerStageEffects } from "@world-studio/player-shell/stage-effects";
+import { backgroundImageFit } from "@world-studio/story-core";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { backgroundTransitionFrames } from "@world-studio/player-shell/background";
+import { BackgroundMaskDefinition, playBackgroundMask, useBackgroundMaskId } from "@world-studio/player-shell/background-mask";
 import { resolvePreviewCharacterGeometry, type LoadedPreviewMedia } from "./preview-media-runtime";
 import type { PreviewMediaRole } from "./preview-media-host";
 import type { PreviewRenderFrame } from "./preview-render-host";
@@ -98,6 +103,7 @@ interface PreviewVisualHostProps {
   readonly designWidth: number;
   readonly designHeight: number;
   readonly selectedStatementId: string;
+  readonly pickedCharacterSlots?: readonly string[] | undefined;
   readonly onSelect: (statementId: string) => void;
   readonly onStagePoint: (point: StageDesignPoint) => void;
   readonly onRuntimeError: (
@@ -113,12 +119,37 @@ export function PreviewVisualHost({
   designWidth,
   designHeight,
   selectedStatementId,
+  pickedCharacterSlots,
   onSelect,
   onStagePoint,
   onRuntimeError,
   defaultDurationMilliseconds = 360,
   defaultEasing = "linear"
 }: PreviewVisualHostProps) {
+  const backgroundHost = useRef<HTMLDivElement>(null), [loadedBackground,setLoadedBackground]=useState("");
+  const maskId = useBackgroundMaskId(), maskHost = useRef<SVGSVGElement>(null), [readyMask, setReadyMask] = useState("");
+  const transitionLayer = frame.background?.statementId === selectedStatementId ? frame.background : frame.previousBackground?.statementId === selectedStatementId ? frame.previousBackground : undefined;
+  useLayoutEffect(() => {
+    const effect = transitionLayer?.backgroundEffect;
+    if (!effect) return;
+    const images = Array.from(backgroundHost.current?.querySelectorAll<HTMLElement>("[data-background-transition]") ?? []), animations: Animation[] = [];
+    images.forEach(image => { image.style.maskImage = "none"; });
+    if (effect.kind === "mask" && frame.backgroundMask) {
+      if (effect.duration === 0 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        images.forEach(image => { image.style.animation = "none"; image.style.opacity = image.dataset.backgroundTransition === "current" ? "1" : "0"; }); return;
+      }
+      if (readyMask !== frame.backgroundMask.url) return;
+      images.forEach(image => { image.style.animation = "none"; image.style.opacity = "1"; image.style.maskImage = image.dataset.backgroundTransition === "current" || !frame.background ? `url(#${maskId})` : "none"; });
+      return playBackgroundMask(maskHost.current, effect, !frame.background, () => undefined);
+    }
+    for (const image of images) {
+      image.style.animation = "none";
+      const incoming = image.dataset.backgroundTransition === "current";
+      if (effect.kind === "none" || effect.kind === "mask" || effect.duration === 0 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || typeof image.animate !== "function") { image.style.opacity = incoming ? "1" : "0"; continue; }
+      animations.push(image.animate(backgroundTransitionFrames(effect, incoming, !!frame.background), { duration: effect.duration, easing: effect.easing, fill: "both" }));
+    }
+    return () => animations.forEach(a => a.cancel());
+  }, [transitionLayer,frame.background?.statementId,frame.backgroundMask?.url,readyMask]);
   return <div
     className="stage-visual-host"
     data-testid="preview-visual-host"
@@ -132,37 +163,18 @@ export function PreviewVisualHost({
       transform: `translate(${frame.camera.x}%, ${frame.camera.y}%) scale(${frame.camera.zoom}) rotate(${frame.camera.rotation}deg)`,
       transition: `transform ${frame.camera.duration ?? `${defaultDurationMilliseconds}ms`} ${frame.camera.easing ?? defaultEasing}`
     } as CSSProperties}>
-    <div className="stage-background-plane" aria-hidden={frame.background === undefined && frame.previousBackground === undefined ? "true" : undefined}>
-      {frame.previousBackground !== undefined && <img
-        className={`stage-media-background stage-media-background--previous${frame.background === undefined ? ` stage-media-background--outgoing stage-transition--${frame.previousBackground.transition ?? "fade"}` : ""}`}
-        data-testid="preview-previous-background"
-        src={frame.previousBackground.url}
-        alt=""
-        style={{ animationDuration: frame.previousBackground.duration ?? `${defaultDurationMilliseconds}ms`, animationTimingFunction: frame.previousBackground.easing ?? defaultEasing } as CSSProperties}
-        onError={() => onRuntimeError("background", frame.previousBackground!)}
-      />}
-      {frame.background === undefined ? (
-        frame.previousBackground === undefined && <div className="stage-sky" aria-hidden="true">
-          <span className="sun" /><span className="school-building" />
-          <span className="character-silhouette character-silhouette--left" />
-          <span className="character-silhouette character-silhouette--right" />
-        </div>
-      ) : (
-        <img
-          className={`stage-media-background stage-transition--${frame.background.transition ?? "none"}`}
-          data-testid="preview-background"
-          src={frame.background.url}
-          alt={`背景资源 ${frame.background.assetId}`}
-          style={{ animationDuration: frame.background.duration ?? `${defaultDurationMilliseconds}ms`, animationTimingFunction: frame.background.easing ?? defaultEasing } as CSSProperties}
-          onError={() => onRuntimeError("background", frame.background!)}
-        />
-      )}
+    <div ref={backgroundHost} className="stage-background-plane" style={transitionLayer?.backgroundEffect?.kind === "fade" ? { background: transitionLayer.backgroundEffect.color } : undefined} aria-hidden={frame.background === undefined && frame.previousBackground === undefined ? "true" : undefined}>
+      {frame.backgroundMask && <BackgroundMaskDefinition id={maskId} host={maskHost} url={frame.backgroundMask.url} onLoad={() => setReadyMask(frame.backgroundMask!.url)} onError={() => { if (transitionLayer) onRuntimeError("background", { statementId: transitionLayer.statementId, assetId: frame.backgroundMask!.assetId }); }}/>}
+      {frame.previousBackground !== undefined && <div data-background-transition="previous" className={`stage-media-background stage-media-background--previous${frame.background === undefined ? ` stage-media-background--outgoing stage-transition--${frame.previousBackground.transition ?? "fade"}` : ""}`} style={{ animationDuration: frame.previousBackground.duration ?? `${defaultDurationMilliseconds}ms`, animationTimingFunction: frame.previousBackground.easing ?? defaultEasing }}><PlayerBackgroundArtwork id={frame.previousBackground.statementId} role="previous" appearance={frame.previousBackground.backgroundEffect?.appearance} from={undefined} ready reduced={false} onValue={()=>undefined} onPlaying={()=>undefined}><img className="stage-media-background" data-testid="preview-previous-background" src={frame.previousBackground.url} alt="" style={{ animation: "none", objectFit: backgroundImageFit(frame.previousBackground.backgroundEffect?.appearance), animationDuration: frame.previousBackground.duration ?? `${defaultDurationMilliseconds}ms` }} onError={() => onRuntimeError("background", frame.previousBackground!)}/></PlayerBackgroundArtwork></div>}
+      {frame.background === undefined ? (frame.previousBackground === undefined && <div className="stage-sky" aria-hidden="true"><span className="sun"/><span className="school-building"/><span className="character-silhouette character-silhouette--left"/><span className="character-silhouette character-silhouette--right"/></div>) : <div data-background-transition="current" className={`stage-media-background stage-transition--${frame.background.transition ?? "none"}`} style={{ animationDuration: frame.background.duration ?? `${defaultDurationMilliseconds}ms`, animationTimingFunction: frame.background.easing ?? defaultEasing }}><PlayerBackgroundArtwork id={frame.background.statementId} role="current" appearance={frame.background.backgroundEffect?.appearance} motion={selectedStatementId===frame.background.statementId?frame.background.backgroundEffect?.appearanceMotion:undefined} from={frame.previousBackground?.backgroundEffect?.appearance} ready={loadedBackground===frame.background.url && (frame.background.backgroundEffect?.kind!=="mask" || readyMask===frame.backgroundMask?.url)} reduced={!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches} onValue={()=>undefined} onPlaying={()=>undefined}><img className="stage-media-background" data-testid="preview-background" src={frame.background.url} alt={`背景资源 ${frame.background.assetId}`} style={{ animation: "none", objectFit: backgroundImageFit(frame.background.backgroundEffect?.appearance), animationDuration: frame.background.duration ?? `${defaultDurationMilliseconds}ms` }} onLoad={()=>setLoadedBackground(frame.background!.url)} onError={() => onRuntimeError("background", frame.background!)}/></PlayerBackgroundArtwork></div>}
+
     </div>
-    <div className="stage-character-plane" data-layer-count={frame.characters.length}>
+    <PlayerStageEffects targets={frame.characters.filter(c=>!c.exiting).map(c=>({slot:c.slot??"primary",...resolvePreviewCharacterGeometry(c)}))} cues={frame.stageEffects??[]} placement="back" reduced={window.matchMedia?.("(prefers-reduced-motion: reduce)").matches??false}/>
+    <div className="stage-character-plane" style={{zIndex:2}} data-layer-count={frame.characters.length}>
       {frame.characters.map((character) => <PreviewStageCharacter
         key={character.slot}
         character={character}
-        selected={selectedStatementId === character.statementId}
+        selected={pickedCharacterSlots ? pickedCharacterSlots.includes(character.slot ?? "primary") : selectedStatementId === character.statementId}
         designWidth={designWidth}
         designHeight={designHeight}
         onSelect={onSelect}
@@ -172,6 +184,7 @@ export function PreviewVisualHost({
         defaultEasing={defaultEasing}
       />)}
     </div>
+    <PlayerStageEffects targets={frame.characters.filter(c=>!c.exiting).map(c=>({slot:c.slot??"primary",...resolvePreviewCharacterGeometry(c)}))} cues={frame.stageEffects??[]} placement="front" reduced={window.matchMedia?.("(prefers-reduced-motion: reduce)").matches??false}/>
     </div>
   </div>;
 }

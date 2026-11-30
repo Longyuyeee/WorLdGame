@@ -1,0 +1,114 @@
+.skin-screen-workbench {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.skin-screen-header {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--wg-color-border-subtle);
+  background: var(--wg-color-bg-surface-1);
+}
+
+.skin-screen-selectors, .skin-screen-tabs, .skin-screen-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.skin-screen-selectors > label:only-child { grid-column: 1 / -1; }
+.skin-editor .skin-screen-selectors label { gap: 4px; min-width: 0; font-size: 11px; }
+.skin-editor .skin-screen-selectors select { min-width: 0; padding-inline: 7px; }
+.app-shell .skin-editor :is(.skin-screen-tabs, .skin-screen-actions) > button {
+  min-width: 0;
+  padding: 6px;
+  white-space: normal;
+}
+
+.skin-screen-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.skin-screen-tabs .studio-icon { width: 15px; height: 15px; flex: none; color: var(--studio-teal); }
+.skin-screen-tabs button:first-child .studio-icon { color: var(--studio-violet); }
+.app-shell .skin-editor .skin-screen-tabs button[aria-pressed="true"] {
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+  color: var(--studio-accent);
+}
+
+.skin-screen-body {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 9px 2px 6px;
+}
+
+.skin-screen-body[hidden], .skin-screen-body .layout-workspace[data-embedded] > summary[hidden] { display: none; }
+.skin-screen-body > small { color: var(--wg-color-text-secondary); line-height: 1.6; }
+.skin-screen-body .layout-workspace[data-embedded] { margin: 0; }
+.skin-screen-body .skin-screen-presets button { min-width: 0; padding-inline: 3px; }
+
+.app-shell .screen-style-copy-dialog[open] { width: min(530px, calc(100vw - 24px)); }
+.screen-style-copy { display: grid; gap: 12px; }
+.screen-style-copy p { margin: 0; font-size: 13px; color: var(--wg-color-text-secondary); line-height: 1.6; }
+.screen-style-copy fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 9px;
+}
+
+.app-shell .skin-editor .screen-style-copy fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 7px 9px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 8px;
+}
+
+.app-shell .skin-editor .screen-style-copy input[type="checkbox"] {
+  width: 17px;
+  min-height: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--studio-accent);
+}
+
+.screen-style-copy footer {
+  display: flex;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 9px;
+  border-top: 1px solid var(--wg-color-border-subtle);
+}
+
+@media (min-width: 761px) {
+  .app-shell .settings-tab-panel--appearance .skin-editor[data-appearance-page="pages"] .skin-inspector { overflow: hidden; }
+  .settings-tab-panel--appearance .skin-screen-workbench { flex: 1; }
+  .settings-tab-panel--appearance .skin-screen-body { flex: 1; overflow: auto; overscroll-behavior: contain; }
+}
+
+@media (max-width: 760px) {
+  .skin-screen-header { position: sticky; top: 0; z-index: 4; padding-top: 5px; }
+  .app-shell .skin-editor :is(.skin-screen-tabs, .skin-screen-actions, .screen-style-copy footer) > button { min-height: 44px; }
+}

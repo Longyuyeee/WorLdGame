@@ -1,0 +1,14 @@
+import { expect,it } from "vitest";
+import { applyWebPlayerAppearance,createProjectTemplate,DEFAULT_WEB_PLAYER_APPEARANCE,defaultWebLayoutMotionCue,defaultWebPageLayout,defaultWebPlayerLayout,defaultWebPlayerSkin,isWebLayoutMotionCustom,loadProject,readWebPlayerAppearance,saveProject,webLayoutMotionCurvePoint,type WebLayoutMotionCustom } from "./index";
+const custom:WebLayoutMotionCustom={path:"once",curve:{outgoing:{x:5,y:-10},incoming:{x:-5,y:-10},via:[{x:12,y:-25,at:30,incoming:{x:-4,y:0},outgoing:{x:6,y:0}}]},tracks:{x:{from:0,to:20},y:{from:0,to:0}}};
+it("accepts bounded ordered intermediate nodes and keeps old curves and straight customs valid",()=>{
+ expect(isWebLayoutMotionCustom(custom)).toBe(true);const {via:_via,...curve}=custom.curve!;expect(isWebLayoutMotionCustom({...custom,curve})).toBe(true);const {curve:_curve,...straight}=custom;expect(isWebLayoutMotionCustom(straight)).toBe(true);expect(webLayoutMotionCurvePoint(custom,.3)).toEqual({x:12,y:-25});expect(webLayoutMotionCurvePoint(custom,0)).toEqual({x:0,y:0});expect(webLayoutMotionCurvePoint(custom,1)).toEqual({x:20,y:0});
+});
+it("rejects empty, unknown, nonfinite, out-of-bounds, unordered or excessively dense route data",()=>{
+ const n=custom.curve!.via![0]!;for(const via of [undefined,[],Array.from({length:7},(_,i)=>({...n,at:(i+1)*10})),[{...n,at:0}],[{...n,at:99.99}],[{...n,at:Infinity}],[{...n,x:201}],[{...n,incoming:{x:0,y:NaN}}],[{...n,extra:true}],[{...n,incoming:{x:0,y:0,z:0}}],[n,{...n,at:29}],[n,{...n,at:30.01}]])expect(isWebLayoutMotionCustom({...custom,curve:{...custom.curve,via}})).toBe(false);
+ expect(isWebLayoutMotionCustom({...custom,curve:{...custom.curve,via:[{...n,at:.1},{...n,at:99.9}]}})).toBe(true);
+});
+it("round trips a route through project, component template and visual preset without touching story or component settings",()=>{
+ const cue={...defaultWebLayoutMotionCue("emphasis","custom"),custom},base=createProjectTemplate("路线","018f08d8-71a1-7bc2-a627-2f4a843ee527"),component={id:"layout_1",name:"入口",kind:"button" as const,text:"开始",action:"preferences" as const,assetId:"",fit:"contain" as const,desktop:defaultWebPageLayout("title").desktop.primary,mobile:null,motion:{emphasis:cue}},project=applyWebPlayerAppearance(base,{...DEFAULT_WEB_PLAYER_APPEARANCE,skin:{...defaultWebPlayerSkin(),layout:{...defaultWebPlayerLayout(),title:{...defaultWebPageLayout("title"),enabled:true,components:[component]}},componentTemplates:[{id:"component_1",name:"路线入口",surface:"title",component}],motionPresets:[{id:"motion_1",name:"曲线路线",phase:"emphasis",cue}]}}),saved=loadProject(saveProject(project)),skin=readWebPlayerAppearance(saved)!.skin!;
+ expect(skin.layout!.title.components[0]).toEqual(component);expect(skin.componentTemplates![0]!.component.motion).toEqual(component.motion);expect(skin.motionPresets![0]!.cue).toEqual(cue);expect(saved.scripts).toEqual(base.scripts);
+});

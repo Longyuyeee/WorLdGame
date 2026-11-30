@@ -11,6 +11,14 @@ import {
 } from "./studio-session";
 
 describe("S0.9 studio source projection and recovery session", () => {
+  it('syncs metadata variables without resetting writing drafts, selection or history, and preserves them through writing undo',()=>{
+    const original=createStudioSession(),line=original.project.scenes[0]!.statements.find(v=>v.kind==='dialogue')!;
+    const edited=reduceStudioSession(original,{type:'patch-dialogue',commandId:'variable-sync-history',statementId:line.id,text:'仍可撤销的写作修改'});
+    const variables=[{id:'variable_bundle_1',name:'组合已读',type:'boolean' as const,defaultValue:true,scope:'chapter' as const}];
+    const synced=reduceStudioSession(edited,{type:'set-project-variables',variables});
+    expect(synced.project.variables).toEqual(variables);expect(synced.sourceSessions).toBe(edited.sourceSessions);expect(synced.sourceDrafts).toBe(edited.sourceDrafts);expect(synced.selectedStatementId).toBe(edited.selectedStatementId);expect(synced.project.scenes).toBe(edited.project.scenes);
+    expect(reduceStudioSession(synced,{type:'undo'}).project.variables).toEqual(variables);
+  });
   it("tracks all isolated drafts across save, reopen and partial repair", () => {
     let session = createStudioSession();
     const sceneIds = session.project.scenes.slice(0, 2).map((scene) => scene.id);

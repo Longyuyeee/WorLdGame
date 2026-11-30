@@ -18,7 +18,17 @@ export function batchImportError(code: string | undefined, fallback: string): st
 export function batchFileKind(file: Pick<File, 'name' | 'type'>): AssetKind {
   const extension = file.name.split('.').at(-1)?.toLowerCase();
   const fallback = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(extension ?? '') ? 'image/' : ['wav', 'mp3', 'ogg'].includes(extension ?? '') ? 'audio/' : ['mp4', 'webm'].includes(extension ?? '') ? 'video/' : ['woff', 'woff2', 'ttf', 'otf'].includes(extension ?? '') ? 'font/' : '';
-  return inferAssetKind(file.type || fallback || 'application/octet-stream');
+  const mime = file.type.toLowerCase();
+  return inferAssetKind(!mime || mime === 'application/octet-stream' ? fallback || 'application/octet-stream' : mime);
+}
+export function replaceBatchAssetFile(rows: readonly BatchAssetRow[], assetId: string, file: File): readonly BatchAssetRow[] {
+  const row = rows.find(item => item.assetId === assetId);
+  if (!row || row.state === 'success' || row.state === 'importing') return rows;
+  if (rows.reduce((sum, item) => sum + item.file.size, 0) - row.file.size + file.size > BATCH_ASSET_MAX_BYTES) throw Error('替换后本批文件总量超过 512 MB，请选择较小文件或移除未完成项。');
+  const kind = batchFileKind(file);
+  const next: BatchAssetRow = { ...row, file, kind: kind === batchFileKind(row.file) ? row.kind : kind, selected: true, state: 'ready', message: '' };
+  const error = batchRowError(next);
+  return rows.map(item => item.assetId !== assetId ? item : error ? { ...next, selected: false, state: 'error', message: error } : next);
 }
 export function batchRowError(row: Pick<BatchAssetRow, 'file' | 'displayName'>): string {
   if (!row.file.size) return '文件为空，请选择完整文件。';

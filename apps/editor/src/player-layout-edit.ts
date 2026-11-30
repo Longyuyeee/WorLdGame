@@ -1,13 +1,17 @@
+import {webLayoutContainerOwner} from '@world-studio/project-domain';
 import { defaultWebLayoutPair, type WebLayoutBox, type WebPageLayout, type WebLayoutSurface } from "@world-studio/project-domain";
 import { layoutBoxFromRect, layoutBoxRect, layoutMinimum, layoutOverlap, resolvePlayerLayout, type LayoutRect } from "@world-studio/player-shell/layout";
 
 export type LayoutDevice = "desktop" | "mobile";
 export function selectedLayoutBox(page: WebPageLayout, surface: WebLayoutSurface, device: LayoutDevice, target: string): WebLayoutBox | null {
+  const container=page.containers?.find(c=>c.id===target);if(container)return (device==='mobile'?container.mobile??container.desktop:container.desktop).box;
   const component = page.components.find(row => row.id === target);
   if (component) return device === "mobile" ? component.mobile ?? component.desktop : component.desktop;
   return target === "primary" || target === "secondary" ? (device === "mobile" ? page.mobile ?? defaultWebLayoutPair(surface, true) : page.desktop)[target] : null;
 }
 export function replaceLayoutBox(page: WebPageLayout, surface: WebLayoutSurface, device: LayoutDevice, target: string, box: WebLayoutBox): WebPageLayout {
+  const container=page.containers?.find(c=>c.id===target);if(container){const settings=device==='mobile'?container.mobile??container.desktop:container.desktop;return {...page,containers:page.containers!.map(c=>c.id===target?{...c,[device]:{...settings,box,...(box.height!==settings.box.height?{heightMode:'fixed' as const}:{})}}:c)};}
+  if (webLayoutContainerOwner(page,target,true,device)||page.components.find(row => row.id === target)?.locked) return page;
   if (target === "primary" || target === "secondary") {
     const pair = device === "mobile" ? page.mobile ?? defaultWebLayoutPair(surface, true) : page.desktop;
     return { ...page, [device]: { ...pair, [target]: box } };
@@ -24,6 +28,7 @@ export function gestureLayoutBox(box: WebLayoutBox, area: LayoutRect, minimum: r
   return resize ? result : { ...result, width: box.width, height: box.height };
 }
 export function repairLayoutTarget(page: WebPageLayout, surface: WebLayoutSurface, device: LayoutDevice, target: string, area: LayoutRect): WebPageLayout | null {
+  if (page.components.find(row => row.id === target)?.locked) return null;
   const resolved = resolvePlayerLayout(page, surface, area, device === "mobile"), box = selectedLayoutBox(page, surface, device, target);
   if (!resolved || !box) return null;
   if (target === "primary" || target === "secondary") {

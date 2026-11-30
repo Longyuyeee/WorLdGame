@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { semanticHash } from "@world-studio/project-domain";
@@ -36,7 +37,7 @@ it("rechecks actual files and adopts structured blockers discovered while genera
   await waitFor(() => expect(hook.result.current.ready).toBe(true));
 });
 
-it("paginates blockers, collapses warnings and accurately marks a stale playtest without gating export", () => {
+it("paginates blockers, shows warnings in a separate dialog and marks stale playtest evidence", () => {
   const initial = project(), onOpen = vi.fn();
   const findings: WebReleaseFinding[] = Array.from({ length: 8 }, (_, i) => ({ severity: "error", code: `missing-${i}`, title: `缺失素材 ${i}`, message: "请重新导入", target: "assets", assetId: `asset-${i}` }));
   findings.push({ severity: "warning", code: "UNREACHABLE_SCENE", title: "未连接场景", message: "仅提醒", target: "assets", assetId: "warning" });
@@ -44,12 +45,32 @@ it("paginates blockers, collapses warnings and accurately marks a stale playtest
   const trace = { sourceHash: semanticHash(initial), buildId: "build", status: "ended", startKind: "entry", endingName: "雨停", sceneIds: ["entry"], statementIds: ["end"], choiceIds: [] };
   const view = render(<WebReleaseReadiness project={initial} inspection={inspection} blocked={false} busy={false} trace={trace} onOpen={onOpen} onPreview={() => {}} onRoutes={() => {}} />);
   expect(screen.getByText("8 项问题需要修复")).toBeVisible(); expect(screen.queryByText("缺失素材 6")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "查看检查" }));
   fireEvent.click(screen.getByRole("button", { name: "下一页" })); expect(screen.getByText("缺失素材 6")).toBeVisible();
-  fireEvent.click(screen.getAllByRole("button", { name: "修复素材" })[0]!); expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ assetId: "asset-6" }));
-  expect(screen.getByText("未连接场景")).not.toBeVisible();
-  expect(screen.getByText("最近从入口试玩到结局：雨停")).toBeVisible();
+  const checklist = screen.getByRole("dialog", { name: "生成前检查详情" });
+  fireEvent.click(within(checklist).getByRole("button", { name: "问题详情：缺失素材 6" }));
+  const detail = screen.getByRole("dialog", { name: "问题详情" });
+  expect(within(detail).getByText("请重新导入")).toBeVisible();
+  expect(within(checklist).queryByText("请重新导入")).toBeNull();
+  fireEvent.click(within(detail).getByRole("button", { name: "返回检查" }));
+  expect(within(checklist).getByText("缺失素材 6")).toBeVisible();
+  expect(within(checklist).queryByText("未连接场景")).toBeNull();
+  fireEvent.click(within(checklist).getByRole("button", { name: /编译提醒 · 1 项/ }));
+  const warnings = screen.getByRole("dialog", { name: "编译提醒" });
+  expect(within(warnings).getByText("未连接场景")).toBeVisible();
+  fireEvent.click(within(warnings).getByRole("button", { name: "问题详情：未连接场景" }));
+  expect(within(screen.getByRole("dialog", { name: "问题详情" })).getByText("仅提醒")).toBeVisible();
+  fireEvent.click(within(screen.getByRole("dialog", { name: "问题详情" })).getByRole("button", { name: "返回检查" }));
+  fireEvent.click(within(warnings).getByRole("button", { name: "返回检查" }));
+  expect(within(checklist).getByText("缺失素材 6")).toBeVisible();
+  fireEvent.click(within(checklist).getByRole("button", { name: "查看试玩进度" }));
+  const playtest = within(screen.getByRole("dialog", { name: "试玩进度" }));
+  expect(playtest.getByText("最近从入口试玩到结局：雨停")).toBeVisible();
   view.rerender(<WebReleaseReadiness project={{ ...initial, manifest: { ...initial.manifest, title: "新版" } }} inspection={inspection} blocked={false} busy={false} trace={trace} onOpen={onOpen} onPreview={() => {}} onRoutes={() => {}} />);
-  expect(screen.getByText("作品已修改，请重新试玩")).toBeVisible();
+  expect(playtest.getByText("作品已修改，请重新试玩")).toBeVisible();
+  fireEvent.click(playtest.getByRole("button", { name: "返回检查" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "修复素材" })[0]!); expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ assetId: "asset-6" }));
+  expect(screen.queryByRole("dialog", { name: "生成前检查详情" })).toBeNull();
 });
 
 it.each(['directory', 'website'] as const)("takes a creator from a real release blocker to its stable source and back to %s", async format => {
@@ -59,13 +80,14 @@ it.each(['directory', 'website'] as const)("takes a creator from a real release 
   fireEvent.click(screen.getByRole("button", { name: "继续：导出方式 →" }));
   fireEvent.click(screen.getByRole("radio", { name: format === 'website' ? /网站上传 ZIP/ : /网页目录 ZIP/ }));
   fireEvent.click(screen.getByRole("button", { name: "继续：生成游戏 →" }));
-  const checklist = await screen.findByRole("region", { name: "生成前检查" });
+  fireEvent.click(await screen.findByRole("button", { name: "查看检查" }));
+  const checklist = screen.getByRole("dialog", { name: "生成前检查详情" });
   const finding = (await within(checklist).findByText("跳转目标不存在")).closest("li")!;
   expect(screen.getByRole("button", { name: buildName })).toBeDisabled();
   fireEvent.click(within(finding).getByRole("button", { name: "定位并修复" }));
   expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-context-statement-id", "jump");
   expect(screen.getByRole("button", { name: "返回生成游戏" })).toBeVisible();
-  fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+  chooseEditorControl("tab", "脚本");
   const input = screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement;
   fireEvent.change(input, { target: { value: input.value.replace("missing_label", "finish") } }); fireEvent.blur(input);
   await waitFor(() => expect(screen.getByRole("button", { name: "返回生成游戏" })).toBeEnabled());

@@ -1,0 +1,44 @@
+.app-shell dialog.scene-comparison-dialog[open] {
+  display:flex; flex-direction:column; width:min(1100px,calc(100vw - 32px)); height:min(700px,calc(100dvh - 24px));
+  max-width:none; max-height:none; margin:auto; padding:0; overflow:hidden;
+}
+.app-shell .scene-comparison-dialog > header { flex:none; padding:11px 15px; margin:0; }
+.app-shell dialog.scene-comparison-dialog > header small { display:block; }
+.app-shell .scene-comparison-dialog > .writer-dialog-body { display:flex; flex-direction:column; flex:1; min-height:0; gap:0; padding:0; overflow:hidden; }
+.scene-comparison-mobile { display:none; }
+.scene-comparison-body {
+  flex:1; min-height:0; display:grid; grid-template-columns:minmax(245px,.68fr) minmax(0,1.32fr); gap:12px; padding:12px 15px;
+  background:var(--wg-color-bg-surface-2,#f2f5fa);
+}
+.scene-comparison-controls,.scene-comparison-stage {
+  min-width:0; min-height:0; border:1px solid var(--wg-color-border-subtle,#dbe3ed); border-radius:12px;
+}
+.scene-comparison-controls {
+  display:grid; align-content:start; gap:9px; overflow:auto; overscroll-behavior:contain; padding:12px;
+  background:var(--wg-color-bg-surface-1,#fff);
+}
+.app-shell .scene-comparison-dialog .scene-comparison-controls label { min-width:0; margin:0; display:grid; gap:4px; }
+.app-shell .scene-comparison-dialog .scene-comparison-controls select { min-width:0; width:100%; }
+.scene-comparison-record { display:grid; gap:7px; margin-top:6px; padding-top:8px; border-top:1px solid var(--wg-color-border-subtle,#dbe3ed); }
+.scene-comparison-record small { padding:7px; border-radius:7px; background:color-mix(in srgb,#8664ad 14%,var(--wg-color-bg-surface-1,#fff)); }
+.scene-comparison-stage { display:flex; flex-direction:column; overflow:hidden; background:#171f35; color:#edf2fd; }
+.scene-comparison-heading { display:flex; align-items:center; justify-content:space-between; gap:7px; padding:8px 11px; flex-wrap:wrap; }
+.scene-comparison-heading > div { display:flex; gap:5px; }
+.app-shell dialog.scene-comparison-dialog .scene-comparison-heading button { color:#eaf0fc; background:#242f4a; border-color:#4a5a7d; }
+.app-shell dialog.scene-comparison-dialog .scene-comparison-heading button:hover { background:#334265; }
+.app-shell dialog.scene-comparison-dialog .scene-comparison-heading button[aria-pressed="true"] { background:#49396d; border-color:#b29ae0; }
+.scene-comparison-stage > .scene-timeline-live { flex:1; min-height:0; height:auto; color:var(--wg-color-text-primary,#243047); }
+.scene-comparison-error { margin:12px!important; padding:12px; border-radius:8px; background:#433047; color:#fff; }
+.app-shell dialog.scene-comparison-dialog .scene-comparison-footer { padding:10px 15px; flex-wrap:wrap; border-top:1px solid var(--wg-color-border-subtle,#dbe3ed); }
+.app-shell dialog.scene-comparison-dialog .scene-comparison-footer > small { display:block; }
+.scene-comparison-footer button { margin-inline-start:auto; }
+@media(max-width:760px) {
+  .app-shell dialog.scene-comparison-dialog[open] { width:calc(100vw - 16px); height:calc(100dvh - 16px); }
+  .app-shell .scene-comparison-dialog > header,.app-shell dialog.scene-comparison-dialog .scene-comparison-footer { padding:8px 10px; }
+  .scene-comparison-mobile { display:flex; gap:6px; padding:6px 10px; }
+  .app-shell dialog.scene-comparison-dialog .scene-comparison-mobile button[aria-pressed="true"] {
+    background:color-mix(in srgb,#8664ad 16%,var(--wg-color-bg-surface-1,#fff)); border-color:#9e80bd;
+  }
+  .scene-comparison-body { grid-template-columns:minmax(0,1fr); padding:8px; }
+  .scene-comparison-body[data-pane="stage"] .scene-comparison-controls,.scene-comparison-body[data-pane="range"] .scene-comparison-stage { display:none; }
+}

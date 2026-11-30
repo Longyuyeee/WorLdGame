@@ -11,6 +11,7 @@ import {
   type PreviewCanvasImageSet
 } from "./preview-canvas-host";
 import type { PreviewRenderFrame } from "./preview-render-host";
+import { DEFAULT_STAGE_EFFECT, DEFAULT_BACKGROUND_APPEARANCE, DEFAULT_BACKGROUND_EFFECT, DEFAULT_BACKGROUND_APPEARANCE_MOTION } from "@world-studio/story-core";
 
 const character = {
   statementId: "stmt_hero",
@@ -37,7 +38,30 @@ const frame: PreviewRenderFrame = {
   errorCount: 0
 };
 
+it("routes animated background artwork to the shared native DOM host and keeps character selection available",()=>{
+  render(<PreviewCanvasHost frame={{...frame,background:{...frame.background!,backgroundEffect:{...DEFAULT_BACKGROUND_EFFECT,appearanceMotion:{...DEFAULT_BACKGROUND_APPEARANCE_MOTION,enabled:true}}}}} designWidth={1280} designHeight={720} pixelWidth={640} pixelHeight={360} selectedStatementId="stmt_bg" onSelect={vi.fn()} onStagePoint={vi.fn()} onRuntimeError={vi.fn()}/>);
+  expect(screen.getByTestId("preview-visual-host")).toHaveAttribute("data-render-backend","dom-media-v1");
+  expect(screen.getByTestId("preview-background")).toBeInTheDocument();expect(screen.getByRole("button",{name:/选择 Stage 角色 hero/u})).toBeEnabled();
+});
+it("renders stage overlay layers in the shared DOM path without hiding character selection",()=>{const r=render(<PreviewCanvasHost frame={{...frame,stageEffects:[{key:"weather",settings:{...DEFAULT_STAGE_EFFECT,enabled:true,kind:"snow"}}]}} designWidth={1280} designHeight={720} pixelWidth={640} pixelHeight={360} selectedStatementId="stmt_bg" onSelect={vi.fn()} onStagePoint={vi.fn()} onRuntimeError={vi.fn()}/>);expect(screen.getByTestId("preview-visual-host")).toBeInTheDocument();expect(r.container.querySelector('[data-stage-effect="snow"]')).toBeTruthy();expect(screen.getByRole("button",{name:/选择 Stage 角色 hero/u})).toBeEnabled();});
+
+it("uses the full-resolution SVG host for an imported mask while keeping stage selection available", () => {
+  render(<PreviewCanvasHost frame={{ ...frame, background: { ...frame.background!, backgroundEffect: { ...DEFAULT_BACKGROUND_EFFECT, kind: "mask", maskAssetId: "texture" } }, backgroundMask: { assetId: "texture", url: "blob:texture" } }} designWidth={1280} designHeight={720} pixelWidth={640} pixelHeight={360} selectedStatementId="stmt_bg" onSelect={vi.fn()} onStagePoint={vi.fn()} onRuntimeError={vi.fn()}/>);
+  expect(screen.getByTestId("preview-visual-host")).toHaveAttribute("data-render-backend", "dom-media-v1");
+  expect(screen.getByTestId("preview-background")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /选择 Stage 角色 hero/u })).toBeEnabled();
+});
+
 describe("Preview Canvas host", () => {
+  it("clips directional reveals and translates custom slides in the same stage coordinates as the Player", () => {
+    const context = { setTransform: vi.fn(), clearRect: vi.fn(), createLinearGradient: () => ({ addColorStop: vi.fn() }), fillRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), rotate: vi.fn(), scale: vi.fn(), drawImage: vi.fn(), beginPath: vi.fn(), rect: vi.fn(), arc: vi.fn(), clip: vi.fn(), globalAlpha: 1 } as unknown as CanvasRenderingContext2D;
+    const images = { background: { source: "next" as unknown as CanvasImageSource, width: 1920, height: 1080 }, previousBackground: { source: "old" as unknown as CanvasImageSource, width: 1920, height: 1080 }, characters: new Map() };
+    const background = { statementId: "new", assetId: "next", url: "blob:next", backgroundEffect: { ...DEFAULT_BACKGROUND_EFFECT, kind: "wipe" as const, direction: "down" as const, easing: "linear" as const } };
+    drawPreviewCanvasFrame(context, { ...frame, background, characters: [] }, images, 1920, 1080, 1920, 1080, "new", .25);
+    expect(context.rect).toHaveBeenCalledWith(0, 810, 1920, 270); expect(context.clip).toHaveBeenCalled();
+    drawPreviewCanvasFrame(context, { ...frame, background: { ...background, backgroundEffect: { ...background.backgroundEffect, kind: "slide", direction: "up", distance: 80 } }, characters: [] }, images, 1920, 1080, 1920, 1080, "new", .25);
+    expect(context.translate).toHaveBeenCalledWith(0, -648);
+  });
   it("fits character geometry into design pixels before applying the authored scale", () => {
     const rect = resolvePreviewCanvasCharacterRect(character, 1000, 2000, 1920, 1080);
     expect(rect.width).toBeCloseTo(583.2);
@@ -285,4 +309,13 @@ describe("Preview Canvas host", () => {
     expect(screen.getByRole("button", { name: "选择 Stage 角色 hero" })).toBeInTheDocument();
     context.mockRestore();
   });
+});
+
+it("draws independent background looks and contain sizing without leaking filters onto characters", () => {
+  let filter = "none"; const stack: string[] = [], draws: { filter: string; args: unknown[] }[] = [];
+  const context = { setTransform: vi.fn(), clearRect: vi.fn(), createLinearGradient: () => ({ addColorStop: vi.fn() }), fillRect: vi.fn(), save: () => { stack.push(filter); }, restore: () => { filter = stack.pop() ?? "none"; }, translate: vi.fn(), rotate: vi.fn(), scale: vi.fn(), drawImage: (...args: unknown[]) => draws.push({ filter, args }), get filter() { return filter; }, set filter(value: string) { filter = value; }, getTransform: () => ({ a: .5, b: 0 }), globalAlpha: 1 } as unknown as CanvasRenderingContext2D;
+  const look = { ...DEFAULT_BACKGROUND_APPEARANCE, fit: "contain" as const, brightness: 65, blur: 4, scale: 1.4, x: 12 };
+  const f = { ...frame, background: { ...frame.background!, backgroundEffect: { ...DEFAULT_BACKGROUND_EFFECT, kind: "dissolve" as const, appearance: look } }, previousBackground: { statementId: "old", assetId: "old", url: "blob:old", backgroundEffect: { ...DEFAULT_BACKGROUND_EFFECT, appearance: { ...DEFAULT_BACKGROUND_APPEARANCE, brightness: 80 } } } };
+  drawPreviewCanvasFrame(context,f,{background:{source:"next" as unknown as CanvasImageSource,width:1000,height:500},previousBackground:{source:"old" as unknown as CanvasImageSource,width:1000,height:500},characters:new Map([[character.statementId,{source:"actor" as unknown as CanvasImageSource,width:200,height:600}]])},1000,1000,500,500,"stmt_bg",.5);
+  expect(draws[0]!.filter).toContain("brightness(80%)");expect(draws[1]).toMatchObject({filter:expect.stringContaining("brightness(65%)"),args:["next",0,250,1000,500]});expect(draws[1]!.filter).toContain("blur(2px)");expect(draws[2]!.filter).toBe("none");
 });

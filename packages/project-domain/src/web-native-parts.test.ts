@@ -1,0 +1,8 @@
+import {expect,it} from 'vitest';
+import {defaultWebPlayerSkin,defaultWebPlayerScreens,isWebPlayerScreens,webPlayerSkinFontReferences,remapWebPlayerSkinReferences,applyWebPlayerAppearance,DEFAULT_WEB_PLAYER_APPEARANCE,createProjectTemplate,loadProject,saveProject,readWebPlayerAppearance} from './index';
+it('validates per-page native groups and all device/state fonts through project round trips',()=>{
+ const screens={...defaultWebPlayerScreens(),parts:{save:{button:{common:{normal:{background:'#7755aa',font:'serif' as const},hover:{background:'#aa5588'},disabled:{opacity:50}},mobile:{normal:{fontSize:20},selected:{font:'asset:mobile_font' as const}}},card:{common:{normal:{background:'#fff3df',color:'#45312c',radius:20}}}}}},skin={...defaultWebPlayerSkin(),screens};
+ expect(isWebPlayerScreens(screens)).toBe(true);expect(webPlayerSkinFontReferences(skin)).toContain('mobile_font');expect(remapWebPlayerSkinReferences(skin,id=>'mapped_'+id).screens!.parts!.save!.button!.mobile!.selected!.font).toBe('asset:mapped_mobile_font');
+ const safe=remapWebPlayerSkinReferences(skin,()=>''),project=createProjectTemplate('原生部件','018f08d8-71a1-7bc2-a627-2f4a843ee791');expect(readWebPlayerAppearance(loadProject(saveProject(applyWebPlayerAppearance(project,{...DEFAULT_WEB_PLAYER_APPEARANCE,skin:safe}))))!.skin!.screens).toEqual(safe.screens);
+ for(const parts of [{save:{unknown:{}}},{save:{button:{desktop:{}}}},{save:{button:{common:{focus:{color:'#ffffff'}}}}},{save:{button:{common:{normal:{imageAssetId:'bad/uri'}}}}},{save:{card:{mobile:{normal:{fontSize:NaN}}}}}])expect(isWebPlayerScreens({...screens,parts})).toBe(false);
+});

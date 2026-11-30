@@ -1,0 +1,42 @@
+.performance-stage-editor{width:min(1460px,97vw);height:min(900px,94vh)}
+.performance-stage-editor-body{display:grid;grid-template-columns:360px minmax(0,1fr);flex:1;min-height:0;overflow:hidden}
+.performance-stage-inspector{overflow:auto;padding:15px;background:var(--surface,#fff)}
+.performance-stage-inspector>nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-bottom:12px;border-bottom:1px solid #ded6e9}
+.performance-stage-inspector>nav button{display:grid;grid-template-columns:24px 1fr;text-align:left;align-items:center;padding:8px;min-width:0;background:#f4f1fb}
+.performance-stage-inspector>nav button:nth-child(3n+2){background:#eef8f3}.performance-stage-inspector>nav button:nth-child(3n){background:#fff5e8}
+.performance-stage-inspector>nav button[aria-pressed=true]{border-color:#9670bd;box-shadow:inset 0 0 0 1px #9670bd}
+.performance-stage-inspector>nav strong{font-size:12px;overflow-wrap:anywhere}.performance-stage-inspector>nav small{grid-column:2;color:#776986;font-size:10px}
+.performance-stage-reference{display:flex;flex-direction:column;gap:9px;padding:12px;min-width:0;min-height:0;background:#f7f9fc}
+.performance-stage-reference>nav{display:flex;gap:5px;flex-wrap:wrap;flex:none}.performance-stage-reference>nav button[aria-pressed=true]{background:#7654a0;color:#fff}
+.performance-stage-canvas{flex:1;min-height:240px;overflow:hidden}.performance-stage-canvas>.skin-preview{height:100%;min-height:0;box-sizing:border-box}.performance-stage-canvas .skin-preview-content{min-height:0;overflow:hidden}.performance-stage-canvas .skin-preview-holder{flex:1;min-height:0}.performance-stage-canvas .skin-preview-note{display:none}.performance-stage-canvas .skin-preview-content>header strong{display:none}
+.performance-stage-object-canvas{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden}.performance-stage-object-canvas svg{width:100%;height:100%;overflow:visible}.performance-stage-object-canvas :is(rect,g){pointer-events:all;cursor:pointer}.performance-stage-object-canvas polygon{fill:#8260af0a;stroke:#9679b8;stroke-width:1.5;stroke-dasharray:5 4}.performance-stage-object-canvas text{fill:#fff;paint-order:stroke;stroke:#554267;stroke-width:3px;font-size:12px;pointer-events:none}.performance-stage-object-canvas .is-selected polygon{fill:#a680cf1a;stroke:#714399;stroke-width:2.5;stroke-dasharray:none}.performance-stage-object-canvas g:focus-visible polygon{stroke:#f2b153;stroke-width:3}
+@media(max-width:850px){.performance-stage-editor-body{grid-template-columns:290px minmax(0,1fr)}}
+@media(max-width:650px){.performance-stage-editor-body{grid-template-columns:1fr;overflow:auto}.performance-stage-inspector{overflow:visible}.performance-stage-reference{min-height:500px}.performance-stage-editor footer{flex-wrap:wrap}}
+.app-shell .performance-stage-editor>header{padding:12px 18px;gap:10px}.app-shell .performance-stage-editor>header h2{font-size:23px;line-height:1.25;margin:3px 0}.app-shell .performance-stage-editor>header p{font-size:12px;margin:4px 0}
+.app-shell .performance-stage-editor .performance-stage-canvas>.skin-preview{position:relative;min-height:0;height:100%;padding:4px}
+.app-shell .performance-stage-editor .skin-preview-content{height:100%;min-height:0;overflow:hidden;gap:4px;box-sizing:border-box}
+.app-shell .performance-stage-editor .skin-preview-content>header{position:absolute;right:6px;top:4px;z-index:3;margin:0}.app-shell .performance-stage-editor .skin-preview-content>header :is(strong,small){display:none}
+.app-shell .performance-stage-editor .skin-preview-tools{margin:0;min-height:28px;padding-right:80px}.app-shell .performance-stage-editor .skin-preview-tools>span{display:none}
+.app-shell .performance-stage-editor .skin-preview-holder{min-height:0;flex:1 1 0;overflow:hidden}.app-shell .performance-stage-editor .skin-preview-frame{min-height:0}
+.app-shell .performance-stage-editor .stage-path-snap-settings{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:2px 0;font-size:11px}
+.app-shell .performance-stage-editor .stage-path-snap-settings label{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0}.app-shell .performance-stage-editor .stage-path-snap-settings input{width:16px;min-height:16px}
+.app-shell .performance-stage-editor .performance-parts-report{padding:8px 10px;gap:3px;font-size:11px}
+
+.performance-stage-group-editor .performance-stage-inspector>nav.stage-group-tasks{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0;padding-bottom:10px}
+.performance-stage-group-editor .stage-group-tasks button[aria-pressed=true]{background:#7654a0;color:#fff}
+.performance-stage-group-editor .stage-group-people{list-style:none;padding:0;display:grid;gap:8px}
+.performance-stage-group-editor .stage-group-people li{display:grid;gap:7px;padding:10px;border:1px solid #d7dce8;border-radius:12px;background:#f1f8f7}
+.performance-stage-group-editor .stage-group-people li:nth-child(2n){background:#f9f2fb}
+.performance-stage-group-editor .stage-group-people label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;font-size:12px}
+.performance-stage-group-editor .stage-group-people input[type=checkbox]{width:17px;min-height:17px;flex:none}
+.performance-stage-group-editor .stage-group-people small{font-size:11px;overflow-wrap:anywhere}
+.performance-stage-group-editor .stage-group-people li>div{display:flex;gap:6px}
+.performance-stage-group-editor .stage-group-people li button{flex:1}
+.performance-stage-group-editor .performance-stage-inspector>small{display:block;margin-top:9px;line-height:1.7}
+.performance-stage-group-editor .performance-stage-reference>nav label{display:flex;align-items:center;gap:7px;margin:0;font-size:12px}
+.performance-stage-group-editor .performance-stage-reference>nav select{min-height:30px}
+.performance-stage-group-editor .performance-stage-inspector fieldset{min-width:0;border:1px solid #ddd4e7;border-radius:10px;margin:10px 0}
+.performance-stage-group-editor .performance-stage-inspector fieldset:disabled{opacity:.55}
+
+.performance-stage-group-editor .performance-stage-inspector>nav.stage-group-tasks{position:sticky;top:-15px;z-index:2;background:var(--surface,#fff);padding-top:8px}
+.performance-stage-group-editor .performance-stage-inspector>nav.stage-group-tasks button{display:block;text-align:center;white-space:normal;min-height:36px;padding:8px 5px;font-size:12px}

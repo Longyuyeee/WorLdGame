@@ -1,5 +1,5 @@
 import { compileProject, type CompilerDiagnostic } from "@world-studio/project-compiler";
-import { applyWebPlayerAppearance, readWebPlayerAppearance, readWebCredits, type CanonicalProject, type JsonObject } from "@world-studio/project-domain";
+import { applyWebPlayerAppearance, EXTERNAL_PORTRAIT_MIMES, externalPortraitOf, isExternalPortraitMime, readWebPlayerAppearance, readWebCredits, type CanonicalProject, type JsonObject } from "@world-studio/project-domain";
 import { createBlobDigest, type BlobDigest } from "@world-studio/project-persistence";
 import { applyWebPublication, publicationIconSize, readWebPublication } from "./web-publication";
 
@@ -80,13 +80,29 @@ export async function inspectWebReleaseSources(project: CanonicalProject,
   const compilation = compileProject({ ...project, manifest: { ...project.manifest, title: publication.name } }, "release");
   findings.push(...compilation.diagnostics.map(compilerFinding));
   const assets: WebReleaseSourceAsset[] = [];
+  const modelOwners = new Map(project.assets.assets.flatMap(asset => {
+    const portrait = externalPortraitOf(asset);
+    return portrait ? [[portrait.modelAssetId, { name: String(asset.displayName ?? asset.assetId), mime: EXTERNAL_PORTRAIT_MIMES[portrait.engine] }] as const] : [];
+  }));
+  const modelEntries = new Map(project.assets.assets.flatMap(asset => {
+    const type = (asset.source as JsonObject | undefined)?.mimeType;
+    return isExternalPortraitMime(type) ? [[String(asset.assetId ?? asset.id), type] as const] : [];
+  }));
+  for (const [id, { name, mime }] of modelOwners) if (modelEntries.get(id) !== mime) {
+    findings.push({ severity: "warning", code: "WEB_EXTERNAL_PORTRAIT_UNAVAILABLE", title: `「${name}」缺少模型包`,
+      message: `缺少模型素材 ${id}，导出的作品会显示静态替代图。`, target: "assets" });
+  }
   const reads = new Map<string, { bytes: Uint8Array | null; validDigest: boolean; error?: string }>();
   let checkedAssetCount = 0;
   for (const asset of project.assets.assets) {
     signal?.throwIfAborted();
     const assetId = String(asset.assetId ?? asset.id), name = String(asset.displayName ?? assetId);
     const source = asset.source as JsonObject | undefined;
-    const missing = (code: string, title: string, message: string) => findings.push({ severity: "error", code, title, message, target: "assets", assetId });
+    const missing = (code: string, title: string, message: string) => {
+      if (modelEntries.has(assetId)) {
+        findings.push({ severity: "warning", code: "WEB_EXTERNAL_PORTRAIT_UNAVAILABLE", title, message: `${message} 导出的作品会显示静态替代图。`, target: "assets", assetId });
+      } else findings.push({ severity: "error", code, title, message, target: "assets", assetId });
+    };
     if (typeof source?.digest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(source.digest) || typeof source.mimeType !== "string" || !source.mimeType || typeof source.byteLength !== "number" || !Number.isSafeInteger(source.byteLength) || source.byteLength <= 0) {
       missing("WEB_ASSET_SOURCE_INVALID", `素材“${name}”没有可导出的源文件`, `资源“${name}”没有可导出的源文件，请重新导入后重试。`);
     } else {

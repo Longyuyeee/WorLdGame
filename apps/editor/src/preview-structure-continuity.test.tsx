@@ -9,10 +9,20 @@ import type { StudioContinuity } from "./studio-continuity";
 
 afterEach(() => vi.unstubAllGlobals());
 async function ready() { await waitFor(() => expect(document.querySelector<HTMLButtonElement>(".local-save-button")?.disabled).toBe(false)); }
+function showPreview() {
+  const trigger = screen.queryByRole("button", { name: "打开预览" });
+  if (trigger) fireEvent.click(trigger);
+}
 async function structure() {
   await ready(); fireEvent.click(screen.getByLabelText("项目菜单"));
-  fireEvent.click(screen.getByRole("button", { name: /章节与角色/ }));
-  await screen.findByRole("main", { name: "项目结构管理" });
+  const access = screen.getByRole("button", { name: /章节与角色/ });
+  await waitFor(() => expect(access).toBeEnabled());
+  fireEvent.click(access);
+  await waitFor(() => {
+    const error = screen.queryByRole("dialog", { name: "项目操作" })?.querySelector('[role="alert"]');
+    if (error) throw new Error(error.textContent ?? "无法进入项目结构管理");
+    expect(screen.getByRole("main", { name: "项目结构管理" })).toBeVisible();
+  });
 }
 async function returnToStory() {
   fireEvent.click(screen.getByRole("button", { name: "返回创作" }));
@@ -22,18 +32,22 @@ async function example() {
   vi.stubGlobal("indexedDB", new IDBFactory()); localStorage.clear();
   render(<StudioLauncher />); fireEvent.click(screen.getByRole("button", { name: "打开示例工程" }));
   await screen.findByTestId("workspace-shell"); await ready();
+  showPreview();
   fireEvent.click(screen.getByRole("button", { name: "试玩完整流程" }));
   for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "继续故事" }));
 }
 
 describe("author Preview continuity across structure", () => {
   it("retains a choice, future, diagnostics and route across repeated structure visits, but not project reopen", async () => {
-    await example(); fireEvent.click(screen.getByText("调试详情"));
+    await example();
     fireEvent.click(screen.getByRole("button", { name: "选择路线：去广播室" }));
     fireEvent.click(screen.getByRole("button", { name: "Runtime 后退一步" }));
     await structure(); await returnToStory();
     expect(screen.getByLabelText("试玩接续状态")).toBeVisible();
-    expect(screen.getByRole("region", { name: "Runtime 状态检查器" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "调试详情" }));
+    const details = within(screen.getByRole("dialog", { name: "调试详情" }));
+    expect(details.getByRole("region", { name: "Runtime 状态检查器" })).toBeVisible();
+    fireEvent.click(details.getByRole("button", { name: "关闭" }));
     expect(screen.getByRole("group", { name: "Runtime 调试控制" })).toHaveTextContent("试玩记录 4/5");
     expect(screen.getByRole("button", { name: "Runtime 前进一步" })).toBeEnabled();
     for (const page of ["素材", "游戏外观", "检查", "发布"]) {
@@ -56,10 +70,12 @@ describe("author Preview continuity across structure", () => {
     await screen.findByRole("main", { name: "项目首页" });
     fireEvent.click(screen.getByRole("button", { name: /打开项目：/ }));
     await screen.findByTestId("workspace-shell"); await ready();
+    showPreview();
     expect(screen.getByRole("button", { name: "试玩完整流程" })).toBeVisible();
   }, 30_000);
   it("applies a scene title correction, but requests an explicit restart after adding a variable", async () => {
     await example(); await structure();
+    fireEvent.click(screen.getByRole("button", { name: "场景操作：放学后的校门" }));
     fireEvent.click(screen.getByRole("button", { name: "修改场景：放学后的校门" }));
     fireEvent.change(screen.getByLabelText("新场景名称"), { target: { value: "新校门" } });
     fireEvent.click(screen.getByRole("button", { name: "保存场景" }));

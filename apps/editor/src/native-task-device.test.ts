@@ -1,0 +1,15 @@
+import {expect,it} from 'vitest';
+import {defaultWebPlayerScreens,isWebPlayerScreens,type WebPlayerScreens} from '@world-studio/project-domain';
+import {copyNativeTaskToDevice,resetNativeTask} from './native-task-device';
+const target={surface:'save' as const,part:'button' as const,object:{id:'action',part:'button' as const,label:'存档按钮'}};
+function fixture():WebPlayerScreens{return {...defaultWebPlayerScreens(),parts:{save:{button:{common:{normal:{fontSize:20,color:'#112233'},hover:{background:'#224466'}}}}},objects:{save:{action:{part:'button',label:'存档按钮',common:{normal:{radius:12},hover:{opacity:60}},mobile:{normal:{radius:9},hover:{background:'#998877'},selected:{color:'#556677'}},layout:{width:80,gap:18},mobileLayout:{gap:9,alignSelf:'flex-end'},content:{text:'保存',states:{confirm:{text:'确认收录'}}},mobileContent:{mode:'native'}}},menu:{other:{part:'button',label:'菜单按钮',common:{normal:{color:'#aabbcc'}}}}}};}
+it('copies only the current effective visual state to the other device and retains its other states, content and geometry',()=>{
+ const before=fixture(),snapshot=structuredClone(before),next=copyNativeTaskToDevice(before,target,'desktop','style','hover'),row=next.objects!.save!.action!;expect(row.mobile!.hover).toMatchObject({background:'#224466',opacity:60,color:'#112233',radius:12,fontSize:20});expect(row.mobile!.normal).toEqual({radius:9});expect(row.mobile!.selected).toEqual({color:'#556677'});expect(row.content).toEqual(before.objects!.save!.action!.content);expect(row.layout).toEqual(before.objects!.save!.action!.layout);expect(next.objects!.menu).toEqual(before.objects!.menu);expect(isWebPlayerScreens(next)).toBe(true);expect(before).toEqual(snapshot);
+});
+it('copies inherited phone geometry back to common without copying phone styling or clearing content',()=>{
+ const before=fixture(),next=copyNativeTaskToDevice(before,target,'mobile','layout','normal'),row=next.objects!.save!.action!;expect(row.layout).toEqual({width:80,gap:9,alignSelf:'flex-end'});expect(row.mobileLayout).toEqual(before.objects!.save!.action!.mobileLayout);expect(row.common).toEqual(before.objects!.save!.action!.common);expect(row.content).toEqual(before.objects!.save!.action!.content);
+});
+it('restores only the selected state or layout and preserves objects with content-only authoring',()=>{
+ const before=fixture(),style=resetNativeTask(before,target,'mobile','style','hover');expect(style.objects!.save!.action!.mobile!.hover).toBeUndefined();expect(style.objects!.save!.action!.mobile!.selected).toEqual({color:'#556677'});const layout=resetNativeTask(style,target,'mobile','layout','normal');expect(layout.objects!.save!.action!.mobileLayout).toBeUndefined();expect(layout.objects!.save!.action!.layout).toEqual({width:80,gap:18});expect(layout.objects!.save!.action!.mobileContent).toEqual({mode:'native'});
+ const only={...defaultWebPlayerScreens(),objects:{save:{action:{part:'button' as const,label:'存档按钮',content:{text:'仍然保留'}}}}};expect(resetNativeTask(only,target,'desktop','layout','normal')).toEqual(only);
+});

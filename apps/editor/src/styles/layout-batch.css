@@ -1,0 +1,59 @@
+.layout-batch-dialog .object-editing-tasks{position:sticky;top:0;z-index:4;background:var(--surface,#fff);padding:0 0 5px}
+.layout-batch-dialog .object-editing-task-nav{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.layout-batch-dialog .object-editing-task-nav button{justify-content:flex-start;font-size:12px;padding:7px 9px}
+.app-shell .skin-editor .layout-batch-dialog .object-editing-task-nav button{font-size:11px;white-space:nowrap;padding:7px 5px;gap:4px}
+.layout-batch-dialog .object-editing-task-nav .studio-icon{width:15px;height:15px;padding:2px;flex:0 0 15px}
+.layout-batch-dialog .object-editing-task-nav button:last-child{grid-column:span 2}
+.layout-batch-dialog .object-editing-task-context{font-size:11px;margin-bottom:10px}
+.layout-batch-field-wrap{border-bottom:1px solid var(--border,#e7e0ed);padding-bottom:5px}
+.layout-batch-field-wrap>.native-batch-field{border:0;padding-bottom:0}
+.layout-batch-dialog .native-batch-inspector .layout-batch-protection{margin:0 0 4px;font-size:10px;opacity:.8;justify-content:flex-end}
+.layout-batch-dialog .native-batch-inspector fieldset{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;border:1px solid var(--border,#ded6e8);border-radius:9px;margin-top:10px}
+.layout-batch-dialog .native-batch-inspector fieldset label{margin:4px 0}
+.layout-batch-dialog .native-batch-review li{overflow-wrap:anywhere}
+.layout-batch-dialog .native-batch-result-summary label{white-space:nowrap}
+.layout-batch-dialog .skin-layout-canvas[data-selection-only=true] .skin-layout-outline>button{cursor:pointer}
+.app-shell .skin-editor .layout-batch-dialog .object-editing-task-nav button[aria-pressed=true]{background:#68449c;color:#fff;border-color:#68449c}
+.layout-batch-entry{padding:10px 12px;border:1px solid #d9cbea;background:var(--surface-soft,#f5f0fc);border-radius:10px;margin:8px 0}
+.layout-batch-entry p{font-size:12px;line-height:1.6;margin:6px 0 0}
+.layout-preset-shared{margin-block:10px}
+.layout-preset-shared summary{cursor:pointer;font-size:12px;color:var(--text-muted,#605476)}
+.layout-preset-review h4{font-size:13px;margin:0 0 8px}
+.layout-preset-targets{display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:2px;margin:0 0 12px;max-height:135px;overflow:auto}
+.layout-preset-targets>li{max-width:100%}
+.layout-preset-targets button{display:flex;align-items:center;gap:6px;max-width:100%;min-height:34px;padding:4px 7px;font-size:12px;text-align:left}
+.layout-preset-targets button span{overflow-wrap:anywhere}
+.layout-preset-targets button small{font-size:10px;white-space:nowrap}
+.layout-preset-targets button[aria-pressed=true]{border-color:var(--accent,#68449c);background:var(--surface-soft,#f1ecfb)}
+.layout-preset-target-detail{border:1px solid var(--border,#ded6e8);border-radius:10px;padding:10px}
+.layout-batch-dialog .native-batch-inspector .layout-preset-target-detail fieldset,.native-object-batch-dialog[data-preset-selection] .native-batch-inspector .layout-preset-target-detail fieldset{display:block;min-width:0;margin:4px 0 0;padding:0;border:0}
+.layout-preset-target-detail legend{font-size:11px;margin-block-end:4px}
+.layout-preset-parameter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:6px;align-items:start;padding-block:5px;border-top:1px solid var(--border,#e7e0ed)}
+.layout-batch-dialog .native-batch-inspector .layout-preset-parameter label{margin:0;align-items:center}
+.layout-preset-parameter ul{padding:0;margin:0;list-style:none;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.layout-preset-parameter[data-take=false] ul{opacity:.75}
+.native-batch-result-summary>.layout-preset-preview-target{font-weight:600}
+.layout-preset-error{margin:8px 20px}
+.layout-preset-narrow-switch{display:none}
+@media(max-width:580px){
+ .native-object-batch-dialog[data-preset-selection][open]{display:flex;flex-direction:column;height:94dvh;overflow:hidden}
+ .native-object-batch-dialog[data-preset-selection]>header button{white-space:nowrap}
+ .layout-component-group-dialog[data-preset-selection] .native-batch-review{max-height:18dvh;overflow:auto}
+ .layout-component-group-dialog[data-preset-selection][data-narrow-panel=preview] .native-batch-review,
+ .layout-component-group-dialog[data-preset-selection]>header>div:has(p+p)>p:first-of-type{display:none}
+ .layout-preset-narrow-switch{display:flex;gap:6px;padding:6px 10px;border-bottom:1px solid var(--border,#ded6e8)}
+ .layout-preset-narrow-switch button{flex:1;min-height:36px;padding:4px 8px;font-size:12px}
+ .layout-preset-narrow-switch button[aria-pressed=true]{background:var(--surface-soft,#f1ecfb);border-color:var(--accent,#68449c)}
+ .native-object-batch-dialog[data-preset-selection] .native-batch-body{flex:1;min-height:0;height:auto;overflow:hidden}
+ .native-object-batch-dialog[data-preset-selection] .native-batch-inspector,
+ .native-object-batch-dialog[data-preset-selection] .native-batch-preview{flex:1;min-height:0;overflow:auto}
+ .native-object-batch-dialog[data-preset-selection] .native-batch-preview>.skin-preview{flex:1 0 315px;padding:8px}
+ .native-object-batch-dialog[data-preset-selection] .native-batch-preview>.skin-preview>.skin-preview-content{overflow:visible}
+ .native-object-batch-dialog[data-preset-selection] .native-batch-preview>.skin-preview .skin-preview-holder{min-height:220px}
+ .native-object-batch-dialog[data-preset-selection] .native-batch-result-summary{gap:4px 8px;padding:6px 8px}
+ .native-object-batch-dialog[data-preset-selection] .native-batch-result-summary>.layout-preset-preview-target{order:1;flex-basis:auto;margin-left:auto}
+ .native-object-batch-dialog[data-preset-selection] .native-batch-result-summary>span:last-child{display:none}
+ .native-object-batch-dialog[data-preset-selection] .native-batch-preview>.skin-preview>.skin-preview-content>.skin-preview-tools>span{display:none}
+ .native-object-batch-dialog[data-preset-selection][data-narrow-panel=parameters] .native-batch-preview,
+ .native-object-batch-dialog[data-preset-selection][data-narrow-panel=preview] .native-batch-inspector{display:none}
+}

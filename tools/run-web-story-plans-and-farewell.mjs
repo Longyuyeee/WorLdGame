@@ -35,7 +35,7 @@ async function projectMenu(name) { await ready(); if (!await page.locator('.proj
 async function download(action, filename) { const pending = page.waitForEvent('download'); await action(); const bytes = await readFile(await (await pending).path()); if (filename) await writeFile(path.join(output, filename), bytes); return bytes; }
 async function nextEditor() { const before = await page.getByTestId('preview-step').getAttribute('data-statement-id'); await button(page, '继续故事').click(); await page.waitForFunction(id => document.querySelector('[data-testid="preview-step"]')?.dataset.statementId !== id, before); }
 async function runSceneTo(id) {
-  if (await button(page, '打开预览').count()) await button(page, '打开预览').click(); const options = page.locator('.preview-run-options'); if (!await options.evaluate(el => el.open)) await options.locator('summary').click();
+  if (await button(page, '打开预览').count()) await button(page, '打开预览').click(); await page.getByRole('button', { name: '选择试玩起点', exact: true }).click();
   await button(page, '从当前场景运行').click(); for (let i = 0; i < 100 && await page.getByTestId('preview-step').getAttribute('data-statement-id') !== id; i++) await nextEditor();
   assert.equal(await page.getByTestId('preview-step').getAttribute('data-statement-id'), id); await page.waitForFunction(() => document.querySelector('[data-testid="preview-stage"]')?.dataset.hostCommitPending === 'false' && !document.querySelector('.stage-media-loading'));
 }

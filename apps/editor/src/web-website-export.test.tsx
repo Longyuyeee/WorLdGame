@@ -76,7 +76,12 @@ it('keeps the public website and private author production package separate and 
   const report = json(files['release/preparation.json']!); expect(report.publicDeployment).toBe('not-verified'); expect(report.deploymentUrl).toBeNull();
 });
 it('gives format-specific deployment guidance rather than claiming the generated ZIP is already online', () => {
-  const view = render(<WebReleaseGuide format="website" ready={true} productionReady={true} />); expect(screen.getByText(/此处不执行上传，不生成网址/)).toBeInTheDocument(); expect(screen.getByText(/此包不含本地启动助手/)).toBeInTheDocument();
+  const view = render(<WebReleaseGuide format="website" ready={true} productionReady={true} />);
+  fireEvent.click(button('下载并试玩'));
+  expect(within(screen.getByRole('dialog', { name: '下载并试玩' })).getByText(/此包不含本地启动助手/)).toBeInTheDocument();
+  fireEvent.click(button('返回指南'));
+  fireEvent.click(button('网站部署'));
+  expect(within(screen.getByRole('dialog', { name: '网站部署' })).getByText(/此处不执行上传，不生成网址/)).toBeInTheDocument();
   view.rerender(<WebReleaseGuide format="html" ready={true} />); expect(screen.getByText(/无需先安装 Node.js/)).toBeInTheDocument();
   view.rerender(<WebReleaseGuide format="directory" ready={true} />); expect(screen.getByText(/双击 check-deployment.cmd/)).toBeInTheDocument();
 });
@@ -90,9 +95,30 @@ it('preserves all three existing and new publication choices and rejects unknown
 });
 it('builds an explicitly labelled website download and private package from the real App, then invalidates both when format changes', async () => {
   const save = vi.fn().mockResolvedValue(undefined); await openWebsite({ save }); await buildWebsite(true); await screen.findByRole('link', { name: '下载网站上传包' });
-  expect(screen.getByText(/· Web · 网站上传 ZIP/u)).toBeVisible();
-  expect(save).toHaveBeenCalledOnce(); expect(screen.getByRole('link', { name: '下载制作交付包' })).toBeVisible(); expect(screen.queryByRole('link', { name: '下载游戏' })).toBeNull(); expect(screen.getByText(/不要把整个制作交付包上传玩家网站/)).toBeInTheDocument();
-  fireEvent.click(button('继续：试玩与部署 →')); expect(screen.getByText(/此处不执行上传，不生成网址/)).toBeVisible(); fireEvent.click(button('更换导出方式')); fireEvent.click(screen.getByRole('radio', { name: /单文件 HTML/ }));
+  expect(within(screen.getByRole('region', { name: '待生成的游戏' })).getByText('网站上传 ZIP')).toBeVisible();
+  const result = screen.getByRole('dialog', { name: '网站上传包已生成' });
+  expect(save).toHaveBeenCalledOnce(); expect(within(result).getByRole('link', { name: '下载制作交付包' })).toBeVisible(); expect(screen.queryByRole('link', { name: '下载游戏' })).toBeNull(); expect(within(result).getByText(/请把网站上传包用于公开发布/)).toBeInTheDocument();
+  fireEvent.click(within(result).getByRole('button', { name: '查看优化报告' }));
+  const report = within(screen.getByRole('dialog', { name: '素材优化报告' }));
+  expect(report.getByText('游戏文件')).toBeVisible();
+  fireEvent.click(report.getByRole('button', { name: '统计说明' }));
+  const explanation = within(screen.getByRole('dialog', { name: '统计说明' }));
+  expect(explanation.getByText(/统计不等于 ZIP\/HTML 总大小/)).toBeVisible();
+  fireEvent.click(explanation.getByRole('button', { name: '返回报告' }));
+  fireEvent.click(report.getByRole('button', { name: '关闭' }));
+  expect(within(result).getByRole('link', { name: '下载网站上传包' })).toBeVisible();
+  fireEvent.click(button('继续：试玩与部署 →'));
+  expect(screen.queryByRole('dialog', { name: '网站上传包已生成' })).toBeNull();
+  const deploymentStep = screen.getByRole('region', { name: '试玩与部署' });
+  expect(within(deploymentStep).getByRole('link', { name: '下载网站上传包' })).toBeVisible();
+  expect(within(deploymentStep).getByRole('link', { name: '下载制作交付包' })).toBeVisible();
+  fireEvent.click(button('查看指南'));
+  fireEvent.click(within(screen.getByRole('dialog', { name: '试玩与部署指南' })).getByRole('button', { name: '网站部署' }));
+  const deployment = within(screen.getByRole('dialog', { name: '网站部署' }));
+  expect(deployment.getByText(/此处不执行上传，不生成网址/)).toBeVisible();
+  fireEvent.click(deployment.getByRole('button', { name: '返回指南' }));
+  fireEvent.click(within(screen.getByRole('dialog', { name: '试玩与部署指南' })).getByRole('button', { name: '关闭' }));
+  fireEvent.click(button('更换导出方式')); fireEvent.click(screen.getByRole('radio', { name: /单文件 HTML/ }));
   expect(screen.queryByRole('link', { name: '下载网站上传包' })).toBeNull(); expect(screen.queryByRole('link', { name: '下载制作交付包' })).toBeNull(); expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
 }, 15000);
 it('persists the website selection across reopening but never restores expired download links', async () => {
@@ -102,7 +128,9 @@ it('persists the website selection across reopening but never restores expired d
 }, 15000);
 it('hides old website links for an unapplied publication draft, then rebuilds the changed version with a new filename', async () => {
   await openWebsite(); await buildWebsite(); const old = await screen.findByRole('link', { name: '下载网站上传包' }), href = old.getAttribute('href');
-  fireEvent.click(within(screen.getByRole('navigation', { name: '发布流程' })).getByRole('button', { name: /作品信息/ })); fireEvent.change(screen.getByLabelText('发布版本'), { target: { value: '2.0.0' } });
+  fireEvent.click(within(screen.getByRole('dialog', { name: '网站上传包已生成' })).getByRole('button', { name: '关闭' }));
+  fireEvent.click(within(screen.getByRole('navigation', { name: '发布流程' })).getByRole('button', { name: /作品信息/ }));
+  fireEvent.click(button('编辑发布信息')); fireEvent.change(screen.getByLabelText('发布版本'), { target: { value: '2.0.0' } });
   expect(screen.queryByRole('link', { name: '下载网站上传包' })).toBeNull(); expect(within(screen.getByRole('navigation', { name: '发布流程' })).getByRole('button', { name: /生成游戏/ })).toBeDisabled();
   fireEvent.click(button('应用发布设置')); expect(URL.revokeObjectURL).toHaveBeenCalledWith(href); expect(screen.queryByRole('link', { name: '下载网站上传包' })).toBeNull();
   fireEvent.click(within(screen.getByRole('navigation', { name: '发布流程' })).getByRole('button', { name: /生成游戏/ })); await waitFor(() => expect(button('构建网站上传 ZIP')).toBeEnabled()); fireEvent.click(button('构建网站上传 ZIP'));
@@ -111,6 +139,7 @@ it('hides old website links for an unapplied publication draft, then rebuilds th
 it('does not generate public or private downloads after a failed source save and allows an explicit retry', async () => {
   const save = vi.fn().mockRejectedValueOnce(Error('测试保存失败')).mockResolvedValue(undefined); await openWebsite({ save }); await buildWebsite(true);
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('工程尚未保存成功')); expect(URL.createObjectURL).not.toHaveBeenCalled(); expect(screen.queryByRole('link', { name: '下载网站上传包' })).toBeNull();
+  fireEvent.click(within(screen.getByRole('dialog', { name: '本次生成未完成' })).getByRole('button', { name: '关闭' }));
   fireEvent.click(button('构建网站上传 ZIP')); await screen.findByRole('link', { name: '下载网站上传包' }); expect(screen.getByRole('link', { name: '下载制作交付包' })).toBeVisible(); expect(save).toHaveBeenCalledTimes(2); expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
 }, 15000);
 it('cancels a website build waiting for source save and never offers a partial website or production ZIP', async () => {
@@ -119,6 +148,7 @@ it('cancels a website build waiting for source save and never offers a partial w
 });
 it('ignores a late website build after changing purpose and keeps the new HTML artifact', async () => {
   let finish: () => void = () => {}; const save = vi.fn(() => new Promise<void>(resolve => { finish = resolve; })); await openWebsite({ save }); await buildWebsite(true); await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  fireEvent.click(within(screen.getByRole('dialog', { name: '正在生成游戏' })).getByRole('button', { name: '关闭' }));
   fireEvent.click(within(screen.getByRole('navigation', { name: '发布流程' })).getByRole('button', { name: /导出方式/ })); fireEvent.click(screen.getByRole('radio', { name: /单文件 HTML/ })); fireEvent.click(screen.getByLabelText('同时生成制作交付包')); fireEvent.click(button('继续：生成游戏 →'));
   await waitFor(() => expect(button('构建试玩 HTML')).toBeEnabled()); fireEvent.click(button('构建试玩 HTML')); const html = await screen.findByRole('link', { name: '下载游戏' }), href = html.getAttribute('href'); await act(async () => finish());
   expect(screen.getByRole('link', { name: '下载游戏' })).toHaveAttribute('href', href); expect(screen.queryByRole('link', { name: '下载网站上传包' })).toBeNull(); expect(screen.queryByRole('link', { name: '下载制作交付包' })).toBeNull();

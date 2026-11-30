@@ -84,7 +84,8 @@ export function resolvePlayerTypographyV1(
       const source = assetId === undefined ? undefined : sourcesById.get(assetId);
       const isFont = stringValue(asset.kind) === "font" || stringValue(asset.mimeType)?.startsWith("font/") === true;
       const score = localeScore(asset, normalized);
-      return selection === "sans" || selection === "serif" || source === undefined || !isFont || !source.mimeType.startsWith("font/") || (selectedId ? source.assetId !== selectedId : score === 0)
+      const componentOnly = (asset.assetIndexMetadata as JsonObject | undefined)?.fontScope === "component";
+      return selection === "sans" || selection === "serif" || source === undefined || !isFont || !source.mimeType.startsWith("font/") || (selectedId ? source.assetId !== selectedId : score === 0 || componentOnly)
         ? []
         : [{ asset, source, score }];
     })

@@ -1,6 +1,6 @@
 import type { JsonObject, JsonValue } from "@world-studio/project-domain";
 
-export const PROJECT_COMPILER_VERSION = "0.2.0" as const;
+export const PROJECT_COMPILER_VERSION = "0.2.1" as const;
 export const RUNTIME_IR_VERSION = "1.2.0" as const;
 export type RuntimeIrVersionV1 = "1.0.0" | "1.1.0" | typeof RUNTIME_IR_VERSION;
 

@@ -1,0 +1,25 @@
+import {storyMotionShape,validateStoryMotionAxisPose,type StoryMotion,type StoryMotionTimedAxis} from '@world-studio/story-language';
+import type {EditableCharacterPhase} from './character-phase-starts';
+import {phaseAxisPoints,editPhaseAxisPoint,writePhaseAxisPoints} from './character-phase-axis-points';
+import {phaseAxisPoseData} from './character-phase-axis-values';
+/** Values of this phase alone, relative to the author's fixed standing geometry. */
+export function phasePointPose(m:StoryMotion,phase:EditableCharacterPhase,axis:StoryMotionTimedAxis,index:number){
+ const d=phaseAxisPoints(m,phase,axis),point=d.points[index];if(!point)throw Error('请选择有效变化点。');const shape=phase==='exit'?null:storyMotionShape(d.spec.clip as StoryMotion);
+ const from=axis==='opacity'?(phase==='entrance'?0:100):axis==='rotation'?(phase==='entrance'?shape!.rotation:0):phase==='entrance'?shape!.scale:1;
+ const to=axis==='opacity'?(phase==='entrance'?100:0):axis==='rotation'?(phase==='entrance'?0:shape!.rotation):phase==='entrance'?1:phase==='exit'?d.spec.motion.composition!.exit!.scale:shape!.scale;
+ const span=to-from,data=phaseAxisPoseData(m,phase,axis),independent=point.pose!==undefined,value=point.pose??from+span*point.value/100,min=independent?data.limit.min:Math.min(from,to),max=independent?data.limit.max:Math.max(from,to),editable=index>0&&index<d.points.length-1&&(independent||Math.abs(span)>1e-9);
+ return {value,min,max,from,to,editable,independent,limit:data.limit,unit:axis==='rotation'?'°':axis==='scale'?'×':'%',step:independent?data.limit.step:axis==='rotation'?Math.max(.001,Math.min(1,Math.abs(span)/100)):axis==='scale'?Math.max(.00001,Math.min(.01,Math.abs(span)/100)):1,pivotX:phase==='exit'?d.spec.motion.composition!.exit!.pivotX:shape?.pivotX,pivotY:phase==='exit'?d.spec.motion.composition!.exit!.pivotY:shape?.pivotY,time:Math.round(d.time(point.at)),progress:(v:number)=>Number(((v-from)/span*100).toFixed(2))};
+}
+export function editPhasePointPose(m:StoryMotion,phase:EditableCharacterPhase,axis:StoryMotionTimedAxis,index:number,value:number){const pose=phasePointPose(m,phase,axis,index);if(!pose.editable)throw Error('起终点固定；幅度不变时可切换独立数值。');if(!Number.isFinite(value)||value<pose.min-1e-8||value>pose.max+1e-8)throw Error(`数值需在${pose.min}–${pose.max}${pose.unit}内；可切换独立数值扩大范围。`);const d=phaseAxisPoints(m,phase,axis);if(pose.independent){if(!validateStoryMotionAxisPose(axis,value))throw Error('独立数值最多保留六位小数。');if(d.points[index]!.pose===value)return m;return editPhaseAxisPoint(m,phase,axis,index,{...d.points[index]!,pose:value});}const progress=Math.max(0,Math.min(100,pose.progress(value)));if(d.points[index]!.value===progress)return m;return editPhaseAxisPoint(m,phase,axis,index,{...d.points[index]!,value:progress});}
+export function setPhasePointPoseMode(m:StoryMotion,p:EditableCharacterPhase,a:StoryMotionTimedAxis,index:number,independent:boolean){const d=phaseAxisPoints(m,p,a),point=d.points[index];if(!point||index<=0||index>=d.points.length-1)throw Error('起终点固定，只能设置内部点。');if((point.pose!==undefined)===independent)return m;const {pose:_pose,...rest}=point;return editPhaseAxisPoint(m,p,a,index,{...rest,...(independent?{pose:Number(phasePointPose(m,p,a,index).value.toFixed(6))}:{})});}
+export const PHASE_POINT_IMPULSES={overshoot:'越过目标再回稳',anticipate:'反向蓄力再到达',bounce:'两次回弹'} as const;
+export function phasePointImpulse(m:StoryMotion,p:EditableCharacterPhase,a:StoryMotionTimedAxis,kind:keyof typeof PHASE_POINT_IMPULSES){
+ const d=phaseAxisPoseData(m,p,a),span=d.to-d.from,kick=Math.abs(span)>1e-9?span:a==='rotation'?12:a==='scale'?.12:20,clamp=(v:number)=>Number(Math.max(d.limit.min,Math.min(d.limit.max,v)).toFixed(6));
+ const raw=kind==='overshoot'?[[50,1.25],[78,.9]]:kind==='anticipate'?[[22,-.3],[70,1.1]]:[[35,1.3],[57,.75],[75,1.12],[90,.97]];
+ if(!Object.hasOwn(PHASE_POINT_IMPULSES,kind))throw Error('请选择有效回弹起点。');return writePhaseAxisPoints(m,p,a,raw.map(([at,value])=>({at:at!,value:Math.max(0,Math.min(100,Math.round(value!*100))),pose:clamp(d.from+kick*value!),easing:'ease-in-out'})));
+}
+export function transformPhasePointPoses(m:StoryMotion,p:EditableCharacterPhase,a:StoryMotionTimedAxis,indices:readonly number[],deltaMs:number,deltaValue:number){
+ const d=phaseAxisPoints(m,p,a),data=phaseAxisPoseData(m,p,a),ids=[...new Set(indices)];if(!ids.length||ids.some(i=>!Number.isInteger(i)||i<=0||i>=d.points.length-1)||![deltaMs,deltaValue].every(Number.isFinite))throw Error('请选择内部点并输入有效变化量。');
+ const delta=deltaMs/(d.time(100)-d.time(0))*100,points=d.points.slice(1,-1).map((point,i)=>ids.includes(i+1)?{...point,at:Number((point.at+delta).toFixed(2)),...(deltaValue?{pose:Number((data.value(point)+deltaValue).toFixed(6))}:{})}:point),all=[d.points[0]!,...points,d.points.at(-1)!];
+ if(points.some((point,i)=>point.at<=all[i]!.at||point.at>=all[i+2]!.at||point.pose!==undefined&&!validateStoryMotionAxisPose(a,point.pose)))throw Error('整组会越过相邻点或独立数值范围；整组未应用。');if(JSON.stringify(points)===JSON.stringify(d.window.points??[]))return m;return writePhaseAxisPoints(m,p,a,points);
+}

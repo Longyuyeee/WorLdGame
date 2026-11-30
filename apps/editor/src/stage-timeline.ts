@@ -1,3 +1,4 @@
+import {performanceDuration} from './performance-arrangement';
 import type { StoryStatement } from "@world-studio/story-core";
 import { inspectDirectiveArguments } from "@world-studio/story-language";
 import { previewStepDelayMs } from "./preview-transport";
@@ -36,7 +37,9 @@ export function stageTimelineLane(statement: StoryStatement): StageTimelineLane 
 
 function duration(statement: StoryStatement): { milliseconds: number; source: StageTimelineDurationSource } {
   if (statement.kind === "direction") {
+    if(statement.id.startsWith('performance_cue_'))return {milliseconds:performanceDuration({id:statement.id,at:0,command:statement.command,parameters:inspectDirectiveArguments(statement.summary).parameters}),source:'directive'};
     const inspected = inspectDirectiveArguments(statement.summary);
+    if (statement.command === "camera" && inspected.parameters.sceneAt !== undefined) return { milliseconds: 0, source: "instant" };
     const milliseconds = parseDurationMilliseconds(
       inspected.parameters.duration ?? inspected.parameters.fade
     );
@@ -69,7 +72,7 @@ export function projectStageTimeline(statements: readonly StoryStatement[]): Sta
       endMilliseconds: cursor + measured.milliseconds,
       durationSource: measured.source
     } satisfies StageTimelineCue;
-    cursor = cue.endMilliseconds;
+    if(!statement.id.startsWith('performance_cue_'))cursor = cue.endMilliseconds;
     return cue;
   });
   return { cues, totalDurationMilliseconds: cursor };

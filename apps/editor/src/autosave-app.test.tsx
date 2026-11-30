@@ -38,8 +38,14 @@ describe("S0.12 autosave integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "备份 1/5" }));
     expect(screen.getByRole("heading", { name: "备份与恢复" })).toBeVisible();
     expect(await screen.findByText("s1")).toBeVisible();
-    expect(screen.getByText("剧情 + 资源索引 · 崩溃可续")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "一致恢复为新版本" }));
+    expect(screen.getByText("剧情与素材索引")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "查看备份 s1" }));
+    expect(screen.getByRole("dialog", { name: "恢复版本 s1" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.getByRole("dialog", { name: "备份与恢复" })).toBeVisible();
+    expect(document.querySelector(".local-save-button")).toHaveTextContent("已自动保存 · s2");
+    fireEvent.click(screen.getByRole("button", { name: "查看备份 s1" }));
+    fireEvent.click(screen.getByRole("button", { name: "确认恢复为新版本" }));
     await waitFor(() => {
       expect(document.querySelector(".local-save-button")).toHaveTextContent("已恢复 · s3");
     }, { timeout: 5_000 });

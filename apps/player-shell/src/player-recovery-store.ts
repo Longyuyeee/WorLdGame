@@ -1,4 +1,6 @@
 import { packPlayerStorageRecord, unpackPlayerStorageRecord, PlayerStorageWriteQueue } from "./player-storage-packing";
+import { isReadingEventUsage, type ReadingEventUsage } from "@world-studio/project-domain";
+import { isSavedScenePlaybackPosition, type ScenePlaybackPosition } from "./scene-playback-position";
 import {
   WORLD_PLAYER_RECOVERY_STORE_NAME,
   WORLD_PLAYER_SAVE_DATABASE_NAME,
@@ -23,6 +25,8 @@ export interface WorldPlayerRecoveryRecordSourceV1 {
   readonly runtimeStateHash: string;
   readonly sessionArtifactHash: string;
   readonly serializedSessionSave: string;
+  readonly readingEventUsage?: ReadingEventUsage;
+  readonly scenePlayback?: ScenePlaybackPosition;
 }
 
 export interface WorldPlayerRecoveryRecordV1 extends WorldPlayerRecoveryRecordSourceV1 {
@@ -43,7 +47,8 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 function exactKeys(value: Record<string, unknown>): boolean {
-  return Object.keys(value).sort().join("\0") === [...recoveryKeys].sort().join("\0");
+  const fields = [...recoveryKeys,...["readingEventUsage","scenePlayback"].filter(key=>Object.hasOwn(value,key))];
+  return Object.keys(value).sort().join("\0") === fields.sort().join("\0");
 }
 
 function validId(value: unknown): value is string {
@@ -60,7 +65,9 @@ function validRecovery(value: unknown): value is WorldPlayerRecoveryRecordV1 {
     typeof value.presentationKind === "string" && value.presentationKind.length > 0 && value.presentationKind.length <= 64 &&
     typeof value.runtimeStateHash === "string" && hashPattern.test(value.runtimeStateHash) &&
     typeof value.sessionArtifactHash === "string" && hashPattern.test(value.sessionArtifactHash) &&
-    typeof value.serializedSessionSave === "string" && new TextEncoder().encode(value.serializedSessionSave).length <= MAX_SERIALIZED_SESSION_SAVE_BYTES;
+    typeof value.serializedSessionSave === "string" && new TextEncoder().encode(value.serializedSessionSave).length <= MAX_SERIALIZED_SESSION_SAVE_BYTES &&
+    (!Object.hasOwn(value, "readingEventUsage") || isReadingEventUsage(value.readingEventUsage)) &&
+    (!Object.hasOwn(value, "scenePlayback") || isSavedScenePlaybackPosition(value.scenePlayback)&&value.scenePlayback.sceneId===value.sceneId);
 }
 
 export function createWorldPlayerRecoveryRecordV1(source: WorldPlayerRecoveryRecordSourceV1): WorldPlayerRecoveryRecordV1 {

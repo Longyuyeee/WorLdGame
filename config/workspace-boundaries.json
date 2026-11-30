@@ -96,6 +96,7 @@
       "stability": "candidate",
       "owner": "Player Experience Owner",
       "allowedWorkspaceDependencies": [
+        "@world-studio/story-core",
         "@world-studio/project-persistence",
         "@world-studio/gal-settings",
         "@world-studio/player-core",
@@ -143,7 +144,7 @@
       "kind": "portable-candidate",
       "stability": "candidate",
       "owner": "Runtime Owner",
-      "allowedWorkspaceDependencies": ["@world-studio/runtime"]
+      "allowedWorkspaceDependencies": ["@world-studio/runtime", "@world-studio/story-core"]
     },
     {
       "path": "packages/route-graph",

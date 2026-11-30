@@ -1,0 +1,57 @@
+import {expect,it} from 'vitest';
+import {readStoryMotion,storyMotionParameters,storyMotionError,type StoryMotion} from './story-motion';
+import {readStoryMotionAxisTiming,serializeStoryMotionAxisTiming,validateStoryMotionAxisTiming,storyMotionAxisFrames,storyMotionAxisPoseFrames,sampleStoryMotionAxisFrames,type StoryMotionAxisTiming} from './story-motion-axis-timing';
+import {makeStoryMotionAxisEase,reverseStoryMotionAxisEase,sampleStoryMotionAxisEase,storyMotionAxisEaseCss,validateStoryMotionAxisEase} from './story-motion-axis-ease';
+it('round trips signed independent values with strict axis units and keeps legacy three-field point strings unchanged',()=>{
+ const data={rotation:{start:0,end:100,easing:'linear' as const,points:[{at:40,value:75,easing:'curve(0.1|0.7|0.2|1)' as const,pose:-12.345}]},scale:{start:0,end:100,easing:'linear' as const,points:[{at:50,value:80,easing:'linear' as const,pose:1.4}]}};expect(readStoryMotionAxisTiming(serializeStoryMotionAxisTiming(data))).toEqual(data);
+ for(const raw of ['rotation:0,100,linear/40,50,linear,-361','scale:0,100,linear/40,50,linear,0','opacity:0,100,linear/40,50,linear,101','rotation:0,100,linear/40,50,linear,NaN','rotation:0,100,linear/40,50,linear,1;display:none','rotation:0,100,linear/40,50,linear,1.0000001','rotation:0,100,linear,12'])expect(readStoryMotionAxisTiming(raw)).toBeUndefined();
+ expect(serializeStoryMotionAxisTiming({rotation:{start:0,end:100,easing:'linear',points:[{at:50,value:75,easing:'ease-out'}]}})).toBe('rotation:0,100,linear/50,75,ease-out');
+});
+it('samples independent values at zero amplitude, supports real holds and returns to fixed endpoints for entrance and exit',()=>{
+ const window={start:20,end:80,easing:'linear' as const,points:[{at:25,value:50,easing:'linear' as const,pose:-12},{at:50,value:75,easing:'ease-out' as const,pose:-12}]},frames=storyMotionAxisPoseFrames('entrance','rise-in',window,'rotation',0);expect(sampleStoryMotionAxisFrames(frames,35)).toBe(-12);expect(sampleStoryMotionAxisFrames(frames,45)).toBe(-12);expect(sampleStoryMotionAxisFrames(frames,0)).toBe(0);expect(sampleStoryMotionAxisFrames(frames,100)).toBe(0);
+ const exit=storyMotionAxisPoseFrames('exit','shrink-out',{...window,points:[{at:50,value:50,easing:'linear',pose:1.4}]},'scale',.7);expect(sampleStoryMotionAxisFrames(exit,50)).toBe(1.4);expect(sampleStoryMotionAxisFrames(exit,100)).toBe(.7);
+});
+it('repeats signed independent displacements on return and mirrored idle traversals while bounding physical size and visibility',()=>{
+ const window={start:0,end:100,easing:'linear' as const,points:[{at:50,value:50,easing:'linear' as const,pose:12}]},r=storyMotionAxisPoseFrames('idle','sway',window,'rotation',0);expect(sampleStoryMotionAxisFrames(r,12.5)).toBe(12);expect(sampleStoryMotionAxisFrames(r,50)).toBe(-24);expect(sampleStoryMotionAxisFrames(r,87.5)).toBe(12);expect(sampleStoryMotionAxisFrames(r,100)).toBe(0);
+ const s=storyMotionAxisPoseFrames('idle','sway',{...window,points:[{at:50,value:50,easing:'linear',pose:8}]},'scale',1);expect(s.every(p=>p.value>=.01&&p.value<=8)).toBe(true);
+});
+it('round trips bounded custom cubics on first and interior segments, including directive arguments, while rejecting unsafe control data',()=>{
+ const easing=makeStoryMotionAxisEase([.1,.7,.2,1]),timing={rotation:{start:20,end:80,easing,points:[{at:40,value:75,easing}]}},serialized=serializeStoryMotionAxisTiming(timing);expect(serialized).toContain('curve(0.1|0.7|0.2|1)');expect(readStoryMotionAxisTiming(serialized)).toEqual(timing);const motion:StoryMotion={kind:'rise-in',duration:800,strength:1,easing:'linear',repeat:1,shape:{x:10,y:0,rotation:6,scale:.95,timing}};expect(readStoryMotion('show','show',storyMotionParameters(motion))).toEqual(motion);expect(storyMotionAxisEaseCss(easing)).toBe('cubic-bezier(0.1,0.7,0.2,1)');
+ for(const value of ['curve(0|0|1|1);color:red','curve(1.1|0|1|1)','curve(-0.1|0|1|1)','curve(0.0001|0|1|1)','cubic-bezier(0,0,1,1)','curve(NaN|0|1|1)']){expect(validateStoryMotionAxisEase(value)).toBe(false);expect(readStoryMotionAxisTiming(`rotation:0,100,${value}`)).toBeUndefined();}
+});
+it('samples custom cubic time consistently through reversed and mirrored traversals with exact endpoints and reversible easing',()=>{
+ const easing=makeStoryMotionAxisEase([.1,.7,.2,1]),reverse=reverseStoryMotionAxisEase(easing),window={start:20,end:80,easing};expect(sampleStoryMotionAxisEase(.5,easing)).toBeGreaterThan(.85);expect(sampleStoryMotionAxisEase(.3,easing)+sampleStoryMotionAxisEase(.7,reverse)).toBeCloseTo(1,7);
+ for(const phase of ['entrance','exit','idle'] as const){const frames=storyMotionAxisFrames(phase,'sway',window);expect(frames.every((f,i)=>i===0||f.at>frames[i-1]!.at)).toBe(true);expect(sampleStoryMotionAxisFrames(frames,100)).toBe(phase==='exit'?1:0);}
+ const exit=storyMotionAxisFrames('exit','shrink-out',window);expect(sampleStoryMotionAxisFrames(exit,50)).toBeCloseTo(sampleStoryMotionAxisEase(.5,easing),7);
+});
+const timing:StoryMotionAxisTiming={rotation:{start:40,end:80,easing:'ease-in-out'},scale:{start:0,end:60,easing:'linear'},opacity:{start:10,end:30,easing:'ease-out'}};
+it('round-trips bounded interior points, keeps legacy windows unchanged and rejects malformed or overlong point lists',()=>{
+ const window={start:20,end:80,easing:'linear' as const,points:[{at:25,value:70,easing:'linear' as const},{at:50,value:70,easing:'ease-out' as const},{at:75,value:30,easing:'ease-in' as const}]},data={rotation:window};expect(readStoryMotionAxisTiming(serializeStoryMotionAxisTiming(data))).toEqual(data);expect(serializeStoryMotionAxisTiming({scale:timing.scale!})).toBe('scale:0,60,linear');
+ for(const points of [[],[{at:0,value:0,easing:'linear'}],[{at:100,value:100,easing:'linear'}],[{at:50,value:101,easing:'linear'}],[{at:50,value:50,easing:'linear',css:'x'}],[{at:50,value:50,easing:'linear'},{at:40,value:20,easing:'linear'}],Array.from({length:15},(_,i)=>({at:i+1,value:i,easing:'linear'}))])expect(validateStoryMotionAxisTiming({rotation:{...window,points}})).toBe(false);
+ for(const raw of ['rotation:0,100,linear/50,50,linear/50,20,linear','rotation:0,100,linear/20,NaN,linear','rotation:0,100,linear/20,50,linear;display:none','rotation:0,100,linear/20,50','x'.repeat(4097)])expect(readStoryMotionAxisTiming(raw)).toBeUndefined();
+ const m:StoryMotion={kind:'rise-in',duration:1000,strength:1,easing:'linear',repeat:1,shape:{x:10,y:0,rotation:8,scale:.9,timing:data}};expect(readStoryMotion('show','show',storyMotionParameters(m))?.shape?.timing).toEqual(data);
+});
+it('samples internal holds and reversals on real entrance, exit and mirrored idle traversals with fixed endpoints',()=>{
+ const window={start:20,end:80,easing:'linear' as const,points:[{at:25,value:75,easing:'linear' as const},{at:50,value:75,easing:'linear' as const},{at:75,value:30,easing:'linear' as const}]},exit=storyMotionAxisFrames('exit','shrink-out',window),entry=storyMotionAxisFrames('entrance','rise-in',window),idle=storyMotionAxisFrames('idle','sway',window);
+ expect(sampleStoryMotionAxisFrames(exit,35)).toBe(.75);expect(sampleStoryMotionAxisFrames(exit,44)).toBe(.75);expect(sampleStoryMotionAxisFrames(exit,65)).toBeCloseTo(.3);expect(sampleStoryMotionAxisFrames(entry,44)).toBe(.25);expect(sampleStoryMotionAxisFrames(entry,65)).toBeCloseTo(.7);expect(sampleStoryMotionAxisFrames(entry,100)).toBe(0);
+ expect(sampleStoryMotionAxisFrames(idle,25)).toBe(1);expect(sampleStoryMotionAxisFrames(idle,47)).toBe(-.5);expect(sampleStoryMotionAxisFrames(idle,75)).toBe(-1);expect(sampleStoryMotionAxisFrames(idle,100)).toBe(0);expect(idle.every((f,i)=>i===0||f.at>idle[i-1]!.at)).toBe(true);
+});
+it('strictly reads portable axis windows and rejects duplicate axes, unknown fields and unsafe values',()=>{
+ expect(readStoryMotionAxisTiming(serializeStoryMotionAxisTiming(timing))).toEqual(timing);
+ for(const value of ['', 'rotation:10,10,linear','rotation:0,101,linear','rotation:0,100,steps(1)','rotation:0,100,linear~rotation:1,90,linear','x:0,100,linear','opacity:0,100,linear;display:none','scale:NaN,90,linear','scale:0.001,90,linear'])expect(readStoryMotionAxisTiming(value)).toBeUndefined();
+ expect(validateStoryMotionAxisTiming({})).toBe(false);expect(validateStoryMotionAxisTiming({scale:{start:0,end:100,easing:'linear',script:'x'}})).toBe(false);expect(validateStoryMotionAxisTiming({scale:{start:0,end:Infinity,easing:'linear'}})).toBe(false);
+});
+it('serializes and reads entrance, looping idle and exit on their own channels without disturbing routes or reaction tracks',()=>{
+ const m:StoryMotion={kind:'sway',duration:2400,strength:1,easing:'linear',repeat:3,loop:true,shape:{x:2,y:0,rotation:3,scale:1.02,timing:{rotation:timing.rotation!,scale:timing.scale!},path:{control1X:1,control1Y:0,control2X:2,control2Y:0,time:2,hold:.25,easing:'smooth'}},composition:{entrance:{kind:'rise-in',duration:800,strength:1,easing:'ease-out',repeat:1,shape:{x:12,y:3,rotation:4,scale:.95,timing}},sequence:'after-entry',entranceDelay:137,idleDelay:190,reactionDelay:245,exit:{kind:'shrink-out',duration:1200,strength:1,easing:'ease-in',repeat:1,direction:'left',distance:40,scale:.7,timing:{scale:timing.scale!,opacity:timing.opacity!}},exitAfter:'after-entry',exitDelay:300}};
+ const fields=storyMotionParameters(m),read=readStoryMotion('show','show',fields)!;expect(read).toBeDefined();expect(read.shape?.timing).toEqual(m.shape!.timing);expect(read.composition?.entrance?.shape?.timing).toEqual(timing);expect(read.composition?.exit?.timing).toEqual(m.composition!.exit!.timing);expect(storyMotionParameters(read)).toEqual(fields);expect(read.shape?.path).toEqual(m.shape!.path);
+ expect(storyMotionError('show','show',{...fields,motionTiming:'opacity:0,100,linear'})).toContain('持续表现不含淡变');expect(storyMotionError('show','show',{...fields,motionExitTiming:'rotation:0,100,linear'})).toContain('退场独立时点');
+ expect(storyMotionError('show','show',{motion:'nod',motionOffsetX:'0',motionOffsetY:'2',motionRotation:'1',motionScale:'1',motionTiming:'rotation:0,100,linear'})).toContain('只用于人物入场或持续表现');
+});
+it('holds before and after a transition, follows CSS easing and reaches entrance or exit endpoints exactly',()=>{
+ const window={start:20,end:80,easing:'ease-in' as const},entry=storyMotionAxisFrames('entrance','rise-in',window),exit=storyMotionAxisFrames('exit','shrink-out',window);
+ expect(sampleStoryMotionAxisFrames(entry,10)).toBe(1);expect(sampleStoryMotionAxisFrames(entry,90)).toBe(0);expect(sampleStoryMotionAxisFrames(exit,10)).toBe(0);expect(sampleStoryMotionAxisFrames(exit,90)).toBe(1);expect(sampleStoryMotionAxisFrames(exit,50)).toBeLessThan(.5);expect(sampleStoryMotionAxisFrames(entry,100)).toBe(0);
+});
+it('keeps all return and mirrored traversals continuous with independent holds and supports default synchronized windows',()=>{
+ const w={start:25,end:75,easing:'linear' as const},frames=storyMotionAxisFrames('idle','sway',w);expect(sampleStoryMotionAxisFrames(frames,0)).toBe(0);expect(sampleStoryMotionAxisFrames(frames,25)).toBe(1);expect(sampleStoryMotionAxisFrames(frames,30)).toBe(1);expect(sampleStoryMotionAxisFrames(frames,50)).toBe(0);expect(sampleStoryMotionAxisFrames(frames,75)).toBe(-1);expect(sampleStoryMotionAxisFrames(frames,80)).toBe(-1);expect(sampleStoryMotionAxisFrames(frames,100)).toBe(0);
+ const normal=storyMotionAxisFrames('idle','float',{start:0,end:100,easing:'linear'});expect(normal.map(f=>[f.at,f.value])).toEqual([[0,0],[50,1],[100,0]]);
+});

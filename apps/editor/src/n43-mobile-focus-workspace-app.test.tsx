@@ -1,3 +1,4 @@
+import { chooseEditorControlWhenReady, inspectEditorWorkspace } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +15,7 @@ describe("N43-E7 Mobile Focus real task", () => {
     vi.stubGlobal("indexedDB", indexedDb);
     const first = render(<App autosaveDebounceMs={60_000} />);
 
-    fireEvent.click(await screen.findByRole("radio", { name: "Mobile Focus" }));
+    await chooseEditorControlWhenReady("radio", "移动专注");
     expect(screen.getByRole("heading", { name: "移动专注编辑" })).toBeVisible();
     expect(screen.getByText("当前步骤不是对白")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "开始第一条对白" }));
@@ -27,12 +28,12 @@ describe("N43-E7 Mobile Focus real task", () => {
     expect(screen.getByRole("button", { name: "提交到工程" })).toBeDisabled();
     fireEvent.compositionEnd(editor, { data: "合" });
     expect(screen.getByText("输入已缓冲，尚未提交")).toBeVisible();
-    expect(screen.getByRole("radio", { name: "Writer" })).toBeDisabled();
+    inspectEditorWorkspace(controls => expect(controls.getByRole("radio", { name: "写作" })).toBeDisabled());
 
     fireEvent.click(screen.getByRole("button", { name: "提交到工程" }));
     await waitFor(() => expect(screen.getByText("内容已提交")).toBeVisible(), { timeout: UI_BUDGET_MS });
     expect(screen.getByText("修改已同步")).toBeVisible();
-    expect(screen.getByRole("radio", { name: "Writer" })).toBeEnabled();
+    inspectEditorWorkspace(controls => expect(controls.getByRole("radio", { name: "写作" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "下一句" }));
     expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-context-statement-id", "stmt_gate_002");
     fireEvent.click(screen.getByRole("button", { name: "上一句" }));
@@ -51,7 +52,7 @@ describe("N43-E7 Mobile Focus real task", () => {
 
     render(<App autosaveDebounceMs={60_000} />);
     expect(await screen.findByRole("button", { name: "已恢复 · s1" }, { timeout: UI_BUDGET_MS })).toBeVisible();
-    expect(screen.getByRole("radio", { name: "Mobile Focus" })).toHaveAttribute("aria-checked", "true");
+    inspectEditorWorkspace(controls => expect(controls.getByRole("radio", { name: "移动专注" })).toHaveAttribute("aria-checked", "true"));
     expect(screen.getByLabelText("移动专注对白")).toHaveValue("移动端中文输入仍在组合");
     expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-context-restore-status", "restored");
   }, 30_000);

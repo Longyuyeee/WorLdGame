@@ -25,5 +25,5 @@ const keys = (v: unknown, names: readonly string[]): v is Record<string, unknown
 const id = (v: unknown) => typeof v === "string" && (v === "" || /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u.test(v));
 export function isWebPlayerSkinImages(value: unknown): value is WebPlayerSkinImages {
   return keys(value, ["backgrounds", "buttons"]) && keys(value.backgrounds, Object.keys(WEB_PLAYER_SKIN_SURFACE_LABELS)) && keys(value.buttons, Object.keys(WEB_PLAYER_BUTTON_STATE_LABELS)) && Object.values(value.buttons).every(id) &&
-    Object.values(value.backgrounds).every(row => keys(row, ["assetId", "fit", "opacity"]) && id(row.assetId) && ["cover", "contain"].includes(String(row.fit)) && typeof row.opacity === "number" && Number.isFinite(row.opacity) && row.opacity >= 0 && row.opacity <= 100);
+    Object.values(value.backgrounds).every(row => keys(row, ["assetId", "fit", "opacity"]) && id(row.assetId) && typeof row.fit === "string" && ["cover", "contain"].includes(row.fit) && typeof row.opacity === "number" && Number.isFinite(row.opacity) && row.opacity >= 0 && row.opacity <= 100);
 }

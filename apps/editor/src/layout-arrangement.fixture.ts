@@ -1,0 +1,6 @@
+import {applyWebPlayerAppearance,createProjectTemplate,defaultWebLayoutMotionCue,defaultWebPageLayout,defaultWebPlayerLayout,defaultWebPlayerSkin,DEFAULT_WEB_PLAYER_APPEARANCE,createWebCustomPage,type WebLayoutComponent} from '@world-studio/project-domain';
+export const arrangementAreas={desktop:{left:0,top:0,width:1000,height:600},mobile:{left:0,top:0,width:400,height:700}};
+export function arrangementFixture(){
+ const rows:WebLayoutComponent[]=[1,2,3].map((index)=>({id:'layout_'+index,name:['标题','正文','入口'][index-1]!,kind:'text',text:'自己的文字'+index,assetId:'',action:'resume',fit:'contain',desktop:{anchor:index===3?'top-right':'top-left',x:[10,35,-10][index-1]!,y:[5,25,45][index-1]!,width:20,height:10},mobile:null,appearance:{normal:{fontSize:16+index,color:'#45312c'}},motion:{entrance:defaultWebLayoutMotionCue('entrance','fade')}})),page={...defaultWebPageLayout('menu'),enabled:true,components:rows},custom={...createWebCustomPage('page_1','排版画布','blank'),layout:page},other=createWebCustomPage('page_2','另一页'),base=createProjectTemplate('共同排版创作','arrangement-author'),appearance={...DEFAULT_WEB_PLAYER_APPEARANCE,skin:{...defaultWebPlayerSkin(),layout:{...defaultWebPlayerLayout(),pages:[custom,other]}}},project=applyWebPlayerAppearance(base,appearance);
+ return {rows,page,custom,other,appearance,project,ids:rows.map(row=>row.id)};
+}

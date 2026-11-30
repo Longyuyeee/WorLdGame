@@ -47,9 +47,14 @@ it('keeps invalid imported metadata until explicit repair and records preparatio
 it('protects surrounding publication drafts, locks navigation and reopens only applied metadata in the real App', async () => {
   vi.stubGlobal('indexedDB', new IDBFactory()); render(<App initialProject={source()} autosaveDebounceMs={60000} />);
   await waitFor(() => expect(screen.getByRole('button', { name: '保存到本机' })).toBeEnabled()); const nav = screen.getByRole('navigation', { name: '主要功能' }); fireEvent.click(within(nav).getByRole('button', { name: '发布' }));
-  fireEvent.change(screen.getByLabelText('发布名称'), { target: { value: '未应用' } }); expect(screen.getByRole('button', { name: '核对素材来源' })).toBeDisabled(); fireEvent.click(screen.getByRole('button', { name: '放弃修改' }));
+  fireEvent.click(screen.getByRole('button', { name: '编辑发布信息' }));
+  const metadata = screen.getByRole('dialog', { name: '编辑发布信息' });
+  fireEvent.change(within(metadata).getByLabelText('发布名称'), { target: { value: '未应用' } });
+  expect(within(metadata).getByRole('button', { name: '关闭' })).toBeDisabled();
+  expect(within(nav).getByRole('button', { name: '故事' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: '放弃修改' })); fireEvent.click(screen.getByRole('button', { name: '查看准备事项' }));
   fireEvent.click(screen.getByRole('button', { name: '核对素材来源' })); fireEvent.change(screen.getByLabelText('来源事实'), { target: { value: '已核对来源事实' } }); expect(within(nav).getByRole('button', { name: '故事' })).toBeDisabled(); fireEvent.click(screen.getByRole('button', { name: '应用来源台账' }));
-  fireEvent.click(screen.getByRole('button', { name: '核对素材来源' })); expect(screen.getByLabelText('来源事实')).toHaveValue('已核对来源事实'); fireEvent.change(screen.getByLabelText('来源事实'), { target: { value: '不能保留的草稿' } }); fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '放弃修改' }));
+  fireEvent.click(screen.getByRole('button', { name: '核对素材来源' })); expect(screen.getByLabelText('来源事实')).toHaveValue('已核对来源事实'); fireEvent.change(screen.getByLabelText('来源事实'), { target: { value: '不能保留的草稿' } }); fireEvent.click(within(screen.getByRole('dialog', { name: '素材来源与发行准备' })).getByRole('button', { name: '放弃修改' }));
   fireEvent.click(screen.getByRole('button', { name: '核对素材来源' })); expect(screen.getByLabelText('来源事实')).toHaveValue('已核对来源事实');
 });
 it('does not reopen save/navigation controls when metadata is applied during an older save', async () => {
@@ -58,7 +63,8 @@ it('does not reopen save/navigation controls when metadata is applied during an 
   render(<App initialProject={source()} autosaveDebounceMs={60000} onCanonicalProjectSave={save} onReturnHome={home} onOpenProject={vi.fn()} />);
   await waitFor(() => expect(screen.getByRole('button', { name: '保存到本机' })).toBeEnabled()); fireEvent.click(within(screen.getByRole('navigation', { name: '主要功能' })).getByRole('button', { name: '发布' }));
   fireEvent.click(document.querySelector('.local-save-button')!); await waitFor(() => expect(save).toHaveBeenCalledOnce());
-  fireEvent.click(screen.getByRole('button', { name: '核对素材来源' })); fireEvent.change(screen.getByLabelText('来源事实'), { target: { value: '保存期间新来源' } }); fireEvent.click(screen.getByRole('button', { name: '应用来源台账' }));
+  fireEvent.click(screen.getByRole('button', { name: '查看准备事项' })); fireEvent.click(screen.getByRole('button', { name: '核对素材来源' })); fireEvent.change(screen.getByLabelText('来源事实'), { target: { value: '保存期间新来源' } }); fireEvent.click(screen.getByRole('button', { name: '应用来源台账' }));
+  fireEvent.click(within(screen.getByRole('dialog', { name: '许可与上线准备' })).getByRole('button', { name: '关闭' }));
   expect(document.querySelector('.local-save-button')).toBeDisabled(); fireEvent.click(screen.getByLabelText('项目菜单')); expect(screen.getByRole('button', { name: /所有项目/ })).toBeDisabled();
   await act(async () => finish()); await waitFor(() => expect(document.querySelector('.local-save-button')).toBeEnabled()); expect(home).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: /所有项目/ })); await waitFor(() => expect(home).toHaveBeenCalledOnce()); expect(save).toHaveBeenCalledTimes(2); expect(readWebAssetSources(save.mock.calls[1]![0]).records[0]!.source).toBe('保存期间新来源');

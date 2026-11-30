@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { applyWebPlayerAppearance, createProjectTemplate, DEFAULT_WEB_PLAYER_APPEARANCE, defaultWebPlayerSkin, defaultWebPlayerScreens, type WebPlayerScreenId } from "@world-studio/project-domain";
+import { applyWebPlayerAppearance, createProjectTemplate, DEFAULT_WEB_PLAYER_APPEARANCE, defaultWebPageLayout, defaultWebPlayerLayout, defaultWebPlayerSkin, defaultWebPlayerScreens, type WebPlayerScreenId } from "@world-studio/project-domain";
 import { WebPlayerHost } from "./player-host";
 import { PlayerShell } from "./PlayerShell";
+import { DEFAULT_PLAYER_PREFERENCES } from "./player-preferences";
 
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
 function project(ending = false) {
@@ -34,4 +35,25 @@ it("uses the author's ending copy and keeps its return action functional", () =>
   expect(container.querySelector("[data-skin-screen=ending]")).toHaveStyle({ "--screen-width": "600px" });
   fireEvent.click(screen.getByRole("button", { name: "合上回信" }));
   expect(screen.getByRole("button", { name: /开始故事/ })).toBeVisible();
+});
+
+it("uses the current settings sample and activates scoped preferences styling on the built-in panel", async () => {
+  const base = project();
+  const playerProject = applyWebPlayerAppearance(base, { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin: { ...defaultWebPlayerSkin(), libraryOnly: "native", screens: {
+    ...defaultWebPlayerScreens(), nativeObjectCustomization: { defaultLayoutSurfaces: ["preferences"], preserveBuiltinPanels: true },
+    objects: { preferences: { heading: { part: "text", label: "玩家设置标题", common: { normal: { color: "#63d2b2" } } } } },
+  } } });
+  const write = vi.spyOn(Storage.prototype, "setItem");
+  render(<WebPlayerHost project={playerProject} activityOverride="active" editorPreview={{ autoStart: false, initialPanel: "preferences",
+    appearanceSample: { preferences: { ...DEFAULT_PLAYER_PREFERENCES, fontScale: 1.2 } } }} />);
+  const panel = await screen.findByRole("dialog", { name: "玩家设置" });
+  expect(panel).toHaveAttribute("data-native-object-layout", "true");
+  expect(panel).not.toHaveAttribute("data-skin-screen");
+  expect(within(panel).getByRole("slider", { name: "个人字号" })).toHaveValue("120");
+  expect(write).not.toHaveBeenCalled();
+});
+
+it('exposes native objects for a fresh free-layout page without introducing panel styling overrides',async()=>{
+ const base=createProjectTemplate('Fresh','018f08d8-71a1-7bc2-a627-2f4a843ee728'),entry=base.manifest.entrySceneId,skin=defaultWebPlayerSkin(),project=applyWebPlayerAppearance({...base,scripts:{...base.scripts,[entry]:{...base.scripts[entry]!,statements:[{id:'line',kind:'narration',textId:'fresh',text:'新的故事。'}]}}},{...DEFAULT_WEB_PLAYER_APPEARANCE,skin:{...skin,layout:{...defaultWebPlayerLayout(),save:{...defaultWebPageLayout('save'),enabled:true}}}});
+ render(<WebPlayerHost project={project} activityOverride='active' editorPreview={{autoStart:true,initialPanel:'save'}}/>);const panel=await screen.findByRole('dialog',{name:'存读档槽位'});expect(panel).toHaveAttribute('data-native-surface','save');expect(panel).not.toHaveAttribute('data-skin-screen');expect(within(panel).getByRole('region',{name:'手动存档 1'})).toHaveAttribute('data-native-object','slot_manual-1');
 });

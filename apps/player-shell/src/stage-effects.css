@@ -1,0 +1,3 @@
+.player-stage-effect { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; pointer-events:none; opacity:0; }
+.player-effect-character-plane { position:absolute; inset:0; z-index:2; pointer-events:none; }
+.player-stage-effect-frame > .player-stage-effect{mix-blend-mode:normal!important}

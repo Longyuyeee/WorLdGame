@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { App } from './App';
@@ -17,13 +18,15 @@ it('writes before a new scene ending and changes speaker without replacing text'
     {id:'char_a',displayName:'阿岚',color:'#112233'},{id:'char_b',displayName:'小夏',color:'#445566'}
   ],scenes:[{id:'scene_start',title:'开场',statements:[{id:'ending',kind:'end',endingName:'结束'}]}]},'writing-flow-project');
   render(<App initialProject={project}/>);
+  fireEvent.click(screen.getByRole('button',{name:'场景工具'}));
+  fireEvent.click(screen.getByText('插入与整理内容', { exact: false }));
   fireEvent.click(screen.getByRole('button',{name:'＋ 插入'}));
   fireEvent.change(screen.getByLabelText('对白内容'),{target:{value:'我们一起去车站。'}});
   fireEvent.blur(screen.getByLabelText('对白内容'));
   await waitFor(()=>expect(screen.getByRole('button',{name:'选择对白：我们一起去车站。'})).toBeVisible());
   fireEvent.change(screen.getByLabelText('说话人'),{target:{value:'char_b'}});
   expect(screen.getByLabelText('对白内容')).toHaveValue('我们一起去车站。');
-  fireEvent.click(screen.getByRole('tab',{name:'Script'}));
+  chooseEditorControl("tab", "脚本");
   const source=(screen.getByLabelText('权威脚本编辑器') as HTMLTextAreaElement).value;
   expect(source).toContain('char_b');
   expect(source.indexOf('我们一起去车站。')).toBeLessThan(source.indexOf('end '));

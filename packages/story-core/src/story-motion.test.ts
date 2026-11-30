@@ -1,5 +1,16 @@
 import { expect, it } from "vitest";
 import { readStoryMotion, storyMotionError } from "./story-motion";
+it.each(["breathe", "sway", "float"])("decodes explicit visual looping for %s", motion => {
+  expect(readStoryMotion("show", "show", { motion, motionLoop: "true" })).toMatchObject({ kind: motion, loop: true });
+  expect(readStoryMotion("show", "show", { motion, motionLoop: "false" })).toMatchObject({ loop: false });
+});
+it.each(["shake", "nod", "fade-in", "text-rise"])("rejects continuous looping for %s", motion => {
+  expect(storyMotionError(motion === "text-rise" ? "textbox" : "show", "show", { motion, motionLoop: "true" })).toBeTruthy();
+});
+it("rejects non-boolean loop encodings", () => {
+  expect(readStoryMotion("show", "show", { motion: "breathe", motionLoop: true })).toBeUndefined();
+  expect(readStoryMotion("show", "show", { motion: "breathe", motionLoop: "infinite" })).toBeUndefined();
+});
 it("keeps legacy directions unchanged and decodes bounded visual-only defaults", () => {
   expect(readStoryMotion("show", "show", { asset: "actor" })).toBeUndefined();
   expect(readStoryMotion("show", "show", { motion: "pulse" })).toEqual({ kind: "pulse", duration: 700, strength: 1, easing: "ease-in-out", repeat: 1 });

@@ -1,0 +1,66 @@
+@property --story-react-free-x { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --story-react-free-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
+/* Independent channels let entrance, reaction and idle compose on images and atlases. */
+@property --story-enter-opacity { syntax:"<number>"; initial-value:1; inherits:false; }
+@property --story-enter-y { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-enter-x { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-enter-rotate { syntax:"<angle>"; initial-value:0deg; inherits:false; }
+@property --story-enter-scale { syntax:"<number>"; initial-value:1; inherits:false; }
+@property --story-idle-scale { syntax:"<number>"; initial-value:1; inherits:false; }
+@property --story-idle-y { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-idle-x { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-idle-rotate { syntax:"<angle>"; initial-value:0deg; inherits:false; }
+@property --story-react-scale { syntax:"<number>"; initial-value:1; inherits:false; }
+@property --story-react-x { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-react-y { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-react-rotate { syntax:"<angle>"; initial-value:0deg; inherits:false; }
+@property --story-react-pivot-x { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-react-pivot-y { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-exit-opacity { syntax:"<number>"; initial-value:1; inherits:false; }
+@property --story-exit-x { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-exit-y { syntax:"<length>"; initial-value:0px; inherits:false; }
+@property --story-exit-scale { syntax:"<number>"; initial-value:1; inherits:false; }
+@property --story-exit-progress { syntax:"<number>"; initial-value:0; inherits:false; }
+[data-story-composite="true"] {
+  --story-enter-opacity:1; --story-enter-x:0px; --story-enter-y:0px; --story-enter-rotate:0deg; --story-enter-scale:1;
+  --story-idle-scale:1; --story-idle-x:0px; --story-idle-y:0px; --story-idle-rotate:0deg;
+  --story-react-scale:1; --story-react-x:0px; --story-react-y:0px; --story-react-rotate:0deg;
+  --story-exit-opacity:1; --story-exit-x:0px; --story-exit-y:0px; --story-exit-scale:1;
+  opacity:calc(var(--story-enter-opacity) * var(--story-exit-opacity));
+  translate:calc(var(--story-enter-x) + var(--story-idle-x) + var(--story-react-x) + var(--story-exit-x)) calc(var(--story-enter-y) + var(--story-idle-y) + var(--story-react-y) + var(--story-exit-y));
+  scale:calc(var(--story-enter-scale) * var(--story-idle-scale) * var(--story-react-scale) * var(--story-exit-scale));
+  rotate:calc(var(--story-enter-rotate) + var(--story-idle-rotate) + var(--story-react-rotate));
+}
+@keyframes story-combo-enter-fade-in { from { --story-enter-opacity:0;--story-enter-x:var(--story-enter-offset-x);--story-enter-y:var(--story-enter-offset-y);--story-enter-rotate:var(--story-enter-angle);--story-enter-scale:var(--story-enter-peak-scale); } to { --story-enter-opacity:1;--story-enter-x:0px;--story-enter-y:0px;--story-enter-rotate:0deg;--story-enter-scale:1; } }
+@keyframes story-combo-enter-rise-in { from { --story-enter-opacity:0;--story-enter-x:var(--story-enter-offset-x);--story-enter-y:var(--story-enter-offset-y);--story-enter-rotate:var(--story-enter-angle);--story-enter-scale:var(--story-enter-peak-scale); } to { --story-enter-opacity:1;--story-enter-x:0px;--story-enter-y:0px;--story-enter-rotate:0deg;--story-enter-scale:1; } }
+@keyframes story-combo-idle-breathe { 0%,100% { --story-idle-x:0px;--story-idle-y:0px;--story-idle-rotate:0deg;--story-idle-scale:1; } 50% { --story-idle-x:var(--story-idle-offset-x);--story-idle-y:var(--story-idle-offset-y);--story-idle-rotate:var(--story-idle-angle);--story-idle-scale:var(--story-idle-peak-scale); } }
+@keyframes story-combo-idle-sway { 0%,100% { --story-idle-x:0px;--story-idle-y:0px;--story-idle-rotate:0deg;--story-idle-scale:1; } 75% { --story-idle-x:calc(-1 * var(--story-idle-offset-x));--story-idle-y:calc(-1 * var(--story-idle-offset-y));--story-idle-rotate:calc(-1 * var(--story-idle-angle));--story-idle-scale:calc(2 - var(--story-idle-peak-scale)); } 25% { --story-idle-x:var(--story-idle-offset-x);--story-idle-y:var(--story-idle-offset-y);--story-idle-rotate:var(--story-idle-angle);--story-idle-scale:var(--story-idle-peak-scale); } }
+@keyframes story-combo-idle-float { 0%,100% { --story-idle-x:0px;--story-idle-y:0px;--story-idle-rotate:0deg;--story-idle-scale:1; } 50% { --story-idle-x:var(--story-idle-offset-x);--story-idle-y:var(--story-idle-offset-y);--story-idle-rotate:var(--story-idle-angle);--story-idle-scale:var(--story-idle-peak-scale); } }
+@keyframes story-combo-react-pulse { 0%,100% { --story-react-edit-progress:0;--story-react-x:0px;--story-react-y:0px;--story-react-rotate:0deg;--story-react-scale:1; } 50% { --story-react-edit-progress:1;--story-react-x:var(--story-react-offset-x);--story-react-y:var(--story-react-offset-y);--story-react-rotate:var(--story-react-angle);--story-react-scale:var(--story-react-peak-scale); } }
+@keyframes story-combo-react-shake { 0%,100% { --story-react-edit-progress:0;--story-react-x:0px;--story-react-y:0px;--story-react-rotate:0deg;--story-react-scale:1; } 40%,80% { --story-react-edit-progress:-1;--story-react-x:calc(-1 * var(--story-react-offset-x));--story-react-y:calc(-1 * var(--story-react-offset-y));--story-react-rotate:calc(-1 * var(--story-react-angle));--story-react-scale:calc(2 - var(--story-react-peak-scale)); } 20%,60% { --story-react-edit-progress:1;--story-react-x:var(--story-react-offset-x);--story-react-y:var(--story-react-offset-y);--story-react-rotate:var(--story-react-angle);--story-react-scale:var(--story-react-peak-scale); } }
+@keyframes story-combo-react-nod { 0%,100% { --story-react-edit-progress:0;--story-react-x:0px;--story-react-y:0px;--story-react-rotate:0deg;--story-react-scale:1; } 45% { --story-react-edit-progress:1;--story-react-x:var(--story-react-offset-x);--story-react-y:var(--story-react-offset-y);--story-react-rotate:var(--story-react-angle);--story-react-scale:var(--story-react-peak-scale); } }
+@keyframes story-combo-exit-fade-out { from {--story-exit-opacity:1;} to {--story-exit-opacity:0;} }
+@keyframes story-combo-exit-slide-out { from {--story-exit-opacity:1;--story-exit-x:0px;--story-exit-y:0px;} to {--story-exit-opacity:0;--story-exit-x:var(--story-exit-distance-x);--story-exit-y:var(--story-exit-distance-y);} }
+@keyframes story-combo-exit-shrink-out { from {--story-exit-opacity:1;--story-exit-scale:1;} to {--story-exit-opacity:0;--story-exit-scale:var(--story-exit-target-scale);} }
+@keyframes story-combo-exit-path { from {--story-exit-progress:0;--story-exit-opacity:1;--story-exit-scale:1;} to {--story-exit-progress:1;--story-exit-opacity:0;--story-exit-scale:var(--story-exit-target-scale);} }
+
+/* A single scalar per independent track drives exact cubic coordinates. */
+@property --story-enter-path-progress { syntax:"<number>"; initial-value:0; inherits:false; }
+@property --story-idle-path-progress { syntax:"<number>"; initial-value:0; inherits:false; }
+@property --story-react-path-progress { syntax:"<number>"; initial-value:0; inherits:false; }
+@property --story-react-path-0 { syntax:"<number>"; initial-value:0; inherits:false; }
+@property --story-react-path-1 { syntax:"<number>"; initial-value:0; inherits:false; }
+@property --story-react-path-2 { syntax:"<number>"; initial-value:0; inherits:false; }
+@property --story-react-path-3 { syntax:"<number>"; initial-value:0; inherits:false; }
+@property --story-react-path-4 { syntax:"<number>"; initial-value:0; inherits:false; }
+@property --story-react-path-5 { syntax:"<number>"; initial-value:0; inherits:false; }
+@keyframes story-combo-enter-path-fade-in { 0%{--story-enter-path-progress:1;--story-enter-rotate:calc(1 * var(--story-enter-angle));--story-enter-scale:var(--story-enter-peak-scale);--story-enter-opacity:0;}100%{--story-enter-path-progress:0;--story-enter-rotate:0deg;--story-enter-scale:1;--story-enter-opacity:1;} }
+@keyframes story-combo-enter-path-rise-in { 0%{--story-enter-path-progress:1;--story-enter-rotate:calc(1 * var(--story-enter-angle));--story-enter-scale:var(--story-enter-peak-scale);--story-enter-opacity:0;}100%{--story-enter-path-progress:0;--story-enter-rotate:0deg;--story-enter-scale:1;--story-enter-opacity:1;} }
+@keyframes story-combo-idle-path-breathe { 0%{--story-idle-path-progress:0;--story-idle-rotate:0deg;--story-idle-scale:1;}50%{--story-idle-path-progress:1;--story-idle-rotate:calc(1 * var(--story-idle-angle));--story-idle-scale:var(--story-idle-peak-scale);}100%{--story-idle-path-progress:0;--story-idle-rotate:0deg;--story-idle-scale:1;} }
+@keyframes story-combo-idle-path-float { 0%{--story-idle-path-progress:0;--story-idle-rotate:0deg;--story-idle-scale:1;}50%{--story-idle-path-progress:1;--story-idle-rotate:calc(1 * var(--story-idle-angle));--story-idle-scale:var(--story-idle-peak-scale);}100%{--story-idle-path-progress:0;--story-idle-rotate:0deg;--story-idle-scale:1;} }
+@keyframes story-combo-idle-path-sway { 0%{--story-idle-path-progress:0;--story-idle-rotate:0deg;--story-idle-scale:1;}25%{--story-idle-path-progress:1;--story-idle-rotate:calc(1 * var(--story-idle-angle));--story-idle-scale:var(--story-idle-peak-scale);}75%{--story-idle-path-progress:-1;--story-idle-rotate:calc(-1 * var(--story-idle-angle));--story-idle-scale:calc(2 - var(--story-idle-peak-scale));}100%{--story-idle-path-progress:0;--story-idle-rotate:0deg;--story-idle-scale:1;} }
+@keyframes story-combo-react-path-pulse { 0%{--story-react-edit-progress:0;--story-react-path-progress:0;--story-react-rotate:0deg;--story-react-scale:1;}50%{--story-react-edit-progress:1;--story-react-path-progress:1;--story-react-rotate:calc(1 * var(--story-react-angle));--story-react-scale:var(--story-react-peak-scale);}100%{--story-react-edit-progress:0;--story-react-path-progress:0;--story-react-rotate:0deg;--story-react-scale:1;} }
+@keyframes story-combo-react-path-nod { 0%{--story-react-edit-progress:0;--story-react-path-progress:0;--story-react-rotate:0deg;--story-react-scale:1;}45%{--story-react-edit-progress:1;--story-react-path-progress:1;--story-react-rotate:calc(1 * var(--story-react-angle));--story-react-scale:var(--story-react-peak-scale);}100%{--story-react-edit-progress:0;--story-react-path-progress:0;--story-react-rotate:0deg;--story-react-scale:1;} }
+@keyframes story-combo-react-path-shake { 0%{--story-react-edit-progress:0;--story-react-path-progress:0;--story-react-rotate:0deg;--story-react-scale:1;}20%{--story-react-edit-progress:1;--story-react-path-progress:1;--story-react-rotate:calc(1 * var(--story-react-angle));--story-react-scale:var(--story-react-peak-scale);}40%{--story-react-edit-progress:-1;--story-react-path-progress:-1;--story-react-rotate:calc(-1 * var(--story-react-angle));--story-react-scale:calc(2 - var(--story-react-peak-scale));}60%{--story-react-edit-progress:1;--story-react-path-progress:1;--story-react-rotate:calc(1 * var(--story-react-angle));--story-react-scale:var(--story-react-peak-scale);}80%{--story-react-edit-progress:-1;--story-react-path-progress:-1;--story-react-rotate:calc(-1 * var(--story-react-angle));--story-react-scale:calc(2 - var(--story-react-peak-scale));}100%{--story-react-edit-progress:0;--story-react-path-progress:0;--story-react-rotate:0deg;--story-react-scale:1;} }
+
+@property --story-react-edit-progress { syntax:"<number>"; initial-value:0; inherits:false; }

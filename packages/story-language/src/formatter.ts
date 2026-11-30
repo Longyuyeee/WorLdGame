@@ -4,6 +4,7 @@ import type {
   StorySemanticSnapshot,
   StorySyntaxNode
 } from "./model";
+import { choiceAvailabilityMetadata } from "./choice-availability";
 
 function withMetadata(id: string | undefined, trailingMetadata: string): string {
   return [id === undefined ? "" : `@id(${id})`, trailingMetadata]
@@ -34,7 +35,7 @@ function formatNode(node: StorySyntaxNode): string {
     }
     case "choice-option": {
       const metadata = withMetadata(node.id, node.trailingMetadata);
-      return `  ${node.labelRaw} -> ${node.targetLabel}${metadata.length === 0 ? "" : ` ${metadata}`}`;
+      return `  ${node.labelRaw} -> ${node.targetLabel}${choiceAvailabilityMetadata(node)}${metadata.length === 0 ? "" : ` ${metadata}`}`;
     }
     case "label":
       return `label ${node.name}${node.id===undefined?"":` @id(${node.id})`}${node.trailingMetadata.length===0?"":` ${node.trailingMetadata}`}`;

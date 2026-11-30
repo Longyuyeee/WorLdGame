@@ -45,7 +45,7 @@ it("creates an isolated actual-content preview without audio or changes to the a
   expect(preview.scripts[scene.id]?.statements.some(item => item.command === "audio")).toBe(false);
   expect(preview.scripts[scene.id]?.statements.some(item => item.text === "实际正文")).toBe(true);
   expect(project.scripts[scene.id]?.statements).toHaveLength(3);
-  expect(skinPreviewProject(original, "reading", "preview_test")).toBeNull();
+  expect(skinPreviewProject(original, "reading", "preview_test")?.scripts).not.toEqual(original.scripts);
 });
 it("starts a real choice preview whose sample options all reach an isolated ending", () => {
   const preview = skinPreviewProject(branchAuthoringFixture(), "choice", "preview_choice")!;

@@ -1,0 +1,27 @@
+import { act,render } from "@testing-library/react";
+import { expect,it } from "vitest";
+import { createProjectTemplate } from "@world-studio/project-domain";
+import { readStoryMotion } from "@world-studio/story-core";
+import { createPlayerCore,createPlayerCoreSessionSaveV1,createPlayerCoreSnapshotV1,dispatchPlayerCoreIntentV1,loadPlayerCoreSessionSaveV1 } from "@world-studio/player-core";
+import { PlayerShell } from "./PlayerShell";
+import { derivePlayerStagePresentationV1 } from "./player-presentation-adapter";
+import { characterReactionKeyframes } from "./character-reaction-sequence";
+import { characterMotionRender } from "./character-motion-space";
+import { storyMotionStyle } from "./story-motion-style";
+const media=[{assetId:"actor",displayName:"人物",mimeType:"image/png",url:"data:image/png;base64,AA=="}];
+const curve="motionOffsetX=4 motionOffsetY=-3 motionRotation=1 motionScale=1.01 motionUnit=stage motionPath=bezier motionControl1X=0 motionControl1Y=-4 motionControl2X=4 motionControl2Y=2";
+function project(){const p=createProjectTemplate("阶段曲线","018f08d8-71a1-7bc2-a627-2f4a843ee150"),sceneId=p.manifest.entrySceneId;return {...p,assets:{...p.assets,assets:[{assetId:"actor",kind:"character"}]},scripts:{[sceneId]:{schemaVersion:1 as const,sceneId,statements:[{id:"show",kind:"direction",command:"show",summary:`action=show asset=actor slot=main motion=float motionLoop=true ${curve} motionEnter=rise-in motionEnterOffsetX=-18 motionEnterOffsetY=2 motionEnterRotation=-3 motionEnterScale=0.96 motionEnterPath=bezier motionEnterControl1X=-4 motionEnterControl1Y=-10 motionEnterControl2X=-15 motionEnterControl2Y=-8 motionReaction=nod motionReactionDuration=1000ms motionReactionOffsetX=8 motionReactionOffsetY=0 motionReactionRotation=-4 motionReactionScale=1 motionReactionPath=bezier motionReactionControl1X=2 motionReactionControl1Y=-10 motionReactionControl2X=6 motionReactionControl2Y=-8 motionReaction2=shake motionReaction2Duration=500ms motionReaction2Repeat=2 motionReaction2Delay=300ms motionSequence=after-entry`},{id:"one",kind:"narration",textId:"words1",text:"第一句"},{id:"keep",kind:"direction",command:"show",summary:"action=show asset=actor slot=main motion=none motionHandoff=keep"},{id:"two",kind:"narration",textId:"words2",text:"继续表现"},{id:"end",kind:"end",endingName:"完成"}]}}};}
+it("renders mixed curved phases with native clocks, independent reaction progress and muted playback",async()=>{
+ const p=project(),view=render(<PlayerShell project={p} mediaAssets={media} editorPreview={{autoStart:true}}/>);await act(async()=>{});
+ const actor=view.container.querySelector('[data-stage-slot="main"]') as HTMLElement;expect(view.container.querySelector('main')).toHaveAttribute("data-player-muted","true");expect(actor).toHaveAttribute("data-story-composite","true");expect(actor.style.animationName).toContain("story-combo-enter-path-rise-in");expect(actor.style.animationName).toContain("story-combo-idle-path-float");expect(actor.style.animationIterationCount).toBe("1, infinite, 1");expect(actor.style.animationTimingFunction).toBe("ease-in-out, ease-in-out, linear");
+ expect(actor.style.getPropertyValue("--story-enter-x")).toContain("--story-enter-path-progress");expect(actor.style.getPropertyValue("--story-idle-y")).toContain("--story-stage-height");expect(actor.style.getPropertyValue("--story-react-x")).toContain("--story-react-path-0");expect(actor.style.getPropertyValue("--story-react-x")).toContain("--story-react-path-1");
+ const definition=characterReactionKeyframes(derivePlayerStagePresentationV1(createPlayerCoreSnapshotV1(dispatchPlayerCoreIntentV1(createPlayerCore(p),p,{kind:"primary"})),media).characters[0]!.motion!)!;expect(definition).toContain("--story-react-path-0:1");expect(definition).toContain("--story-react-path-1:-1");expect(definition).not.toContain("--story-react-x:");expect(definition).toMatch(/100%\{--story-react-path-0:0;--story-react-path-1:0;/);
+});
+it("preserves all path data and phase origins through keep, history and session save",()=>{
+ const p=project();let core=dispatchPlayerCoreIntentV1(createPlayerCore(p),p,{kind:"primary"});const original=derivePlayerStagePresentationV1(createPlayerCoreSnapshotV1(core),media).characters[0]!;core=dispatchPlayerCoreIntentV1(core,p,{kind:"primary"});const kept=derivePlayerStagePresentationV1(createPlayerCoreSnapshotV1(core),media).characters[0]!;expect(kept.motion).toEqual(original.motion);expect(kept.motionKey).toBe(original.motionKey);
+ const saved=createPlayerCoreSessionSaveV1(core);if(!saved.ok)throw Error("save failed");const loaded=loadPlayerCoreSessionSaveV1(createPlayerCore(p),saved.serialized);if(!loaded.ok)throw Error("load failed");expect(derivePlayerStagePresentationV1(createPlayerCoreSnapshotV1(loaded.state),media).characters[0]).toEqual(kept);
+ const forward=dispatchPlayerCoreIntentV1(dispatchPlayerCoreIntentV1(core,p,{kind:"back"}),p,{kind:"forward"});expect(derivePlayerStagePresentationV1(createPlayerCoreSnapshotV1(forward),media).characters[0]).toEqual(kept);
+});
+it("normalizes standalone curves for rendering while retaining repeat and original portable motion",()=>{
+ const m=readStoryMotion("show","show",{motion:"nod",motionRepeat:"3",...Object.fromEntries(curve.split(" ").map(s=>s.split("=")))})!,rendered=characterMotionRender(m)!;expect(m.composition).toBeUndefined();expect(rendered.composition?.reaction?.shape).toEqual(m.shape);expect(storyMotionStyle(rendered).animationIterationCount).toBe("3");expect(storyMotionStyle(rendered).animationTimingFunction).toBe("ease-in-out");
+});

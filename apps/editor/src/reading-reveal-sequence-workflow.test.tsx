@@ -1,0 +1,24 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { applyWebPlayerAppearance, createProjectTemplate, DEFAULT_WEB_PLAYER_APPEARANCE, defaultWebPlayerSkin, readWebPlayerAppearance, saveProject, loadProject, type CanonicalProject, type WebReadingObject } from "@world-studio/project-domain";
+import { PlayerAppearanceSettings } from "./PlayerAppearanceSettings";
+vi.mock("./player-skin-preview",()=>({PlayerSkinPreview:({project,previewNotice}:{project:CanonicalProject|null;previewNotice?:ReactNode})=><aside>{previewNotice}<output data-testid="preview">{JSON.stringify(project?readWebPlayerAppearance(project)?.skin?.readingObjects?.text:null)}</output></aside>}));
+const body:WebReadingObject={appearance:{normal:{font:"serif",color:"#123456"}},reveal:{effect:"custom",interval:65,duration:420,x:-12,y:10,scale:72,rotate:-28,blur:6,easing:"ease-out"},textMotion:{effect:"wave",amplitude:3,period:2200,stagger:110}};
+const project=()=>applyWebPlayerAppearance(createProjectTemplate("分组编排","018f08d8-71a1-7bc2-a627-2f4a843ee541"),{...DEFAULT_WEB_PLAYER_APPEARANCE,skin:{...defaultWebPlayerSkin(),readingObjects:{text:body}}});
+const click=(name:string)=>fireEvent.click(screen.getByRole("button",{name}));
+const change=(label:string,value:string)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
+const preview=():WebReadingObject=>JSON.parse(screen.getByTestId("preview").textContent!);
+function open(){fireEvent.click(within(screen.getByRole("navigation",{name:"游戏界面分区"})).getByRole("button",{name:/阅读与选项/u}));click("正文");click("文字效果");click("逐字呈现");}
+it("previews a word sequence without dirtying, inspects real groups, applies with undo, and saves a reusable snapshot",()=>{
+ const initial=project(),apply=vi.fn(),dirty=vi.fn();render(<PlayerAppearanceSettings project={initial} onChange={apply} onDirtyChange={dirty}/>);open();fireEvent.click(screen.getByText("从可调起点开始 · 六种单字入场"));click("载入当前自定入场");fireEvent.click(screen.getByText("起点分组与出现顺序 · 逐字 · 从前往后"));
+ change("起点文字出现分组","word");change("起点文字出现顺序","reverse");change("起点文字组间隔 ms","680");fireEvent.click(screen.getByText("起点分组与时间示意"));change("起点编排示例文字","Hello world, moon!");expect(within(screen.getByRole("list",{name:"起点文字分组时间示意"})).getAllByRole("listitem")).toHaveLength(3);expect(screen.getByText(/3组 · 3批开始 · 完整呈现约1780 ms/u)).toBeVisible();
+ click("静音试看出现起点");expect(preview().reveal).toMatchObject({group:"word",order:"reverse",groupInterval:680,interval:65,duration:420,x:-12,y:10,scale:72,rotate:-28,blur:6});expect(preview().textMotion).toEqual(body.textMotion);expect(dirty.mock.calls.every(([value])=>!value)).toBe(true);click("返回当前外观草稿");expect(preview()).toEqual(body);
+ click("应用出现起点到正文");const result=preview();fireEvent.click(screen.getByLabelText("撤销外观调整"));expect(preview()).toEqual(body);fireEvent.click(screen.getByLabelText("重做外观调整"));expect(preview()).toEqual(result);
+ fireEvent.click(screen.getByText("将这个起点保存复用"));change("出现预设名称","逆序词语");click("保存为正文出现预设");fireEvent.click(screen.getByLabelText("应用玩家外观"));const saved=loadProject(saveProject(apply.mock.lastCall![0])),skin=readWebPlayerAppearance(saved)!.skin!;expect(skin.readingObjects!.text!.reveal).toEqual(result.reveal);expect(skin.readingEffectPresets![0]!.value).toEqual({reveal:result.reveal});expect(saved.scripts).toEqual(initial.scripts);
+},20000);
+it("edits cadence without losing character speed and borrows only the selected sequence order",()=>{
+ const initial=project(),appearance=readWebPlayerAppearance(initial)!,source={id:"readingfx_sequence",name:"中心词语",kind:"text" as const,value:{reveal:{effect:"fade" as const,interval:30,duration:600,group:"word" as const,order:"center" as const,groupInterval:400}}};
+ render(<PlayerAppearanceSettings project={applyWebPlayerAppearance(initial,{...appearance,skin:{...appearance.skin!,readingEffectPresets:[source]}})} onChange={vi.fn()} onDirtyChange={()=>{}}/>);open();fireEvent.click(screen.getByText("分组与出现顺序 · 逐字 · 从前往后"));change("文字出现分组","word");change("文字组间隔 ms","760");expect(screen.queryByLabelText("逐字间隔 ms")).toBeNull();change("文字出现分组","character");expect(screen.getByLabelText("逐字间隔 ms")).toHaveValue(65);change("文字出现分组","word");expect(screen.getByLabelText("文字组间隔 ms")).toHaveValue(760);
+ click("效果库");change("正文效果取用方式","fields");for(const name of ["文字描边","文字阴影"])fireEvent.click(screen.getByLabelText(`正文取用参数：${name}`));fireEvent.click(screen.getByLabelText("正文取用参数：文字出现顺序"));click("静音试看取用结果");expect(preview()).toEqual({...body,reveal:{...body.reveal!,group:"word",order:"center",groupInterval:760}});click("返回当前外观草稿");click("使用正文效果预设");expect(preview().reveal).toMatchObject({effect:"custom",interval:65,duration:420,group:"word",order:"center",groupInterval:760,rotate:-28,blur:6});
+},20000);

@@ -6,7 +6,7 @@ interface Props {
   readonly titles: ReadonlyMap<string, string>;
   readonly sceneTitles: ReadonlyMap<string, string>;
   readonly sceneId: string;
-  readonly onOpen: (sceneId: string, statementId?: string) => void;
+  readonly onOpen: (sceneId: string, statementId?: string, edit?: boolean) => void;
 }
 
 export function SceneFlowPanel({ steps, titles, sceneTitles, sceneId, onOpen }: Props) {
@@ -14,9 +14,9 @@ export function SceneFlowPanel({ steps, titles, sceneTitles, sceneId, onOpen }: 
   const start = Math.min(page * 40, Math.max(0, Math.floor((steps.length - 1) / 40) * 40));
   return <section id="scene-flow-panel" className="scene-flow-panel" aria-label="场景内分支走向" tabIndex={-1}>
     <h3>场景内分支走向</h3>
-    <p>按实际执行顺序查看。条件只走其中一路；调用的“执行返回后”不是立即执行。点击步骤或目标可编辑，静态连接不保证本次可达。</p>
+    <p>点击步骤或目标可进入编辑。实际走向取决于条件和试玩过程。</p>
     <ol start={start + 1}>{steps.slice(start, start + 40).map((step) => <li key={step.id}>
-      <button type="button" aria-label={`编辑流程步骤：${step.id}`} onClick={() => onOpen(sceneId, step.id)}>{titles.get(step.id) ?? step.id}</button>
+      <button type="button" aria-label={`编辑流程步骤：${step.id}`} onClick={() => onOpen(sceneId, step.id, true)}>{titles.get(step.id) ?? step.id}</button>
       <ul>{step.targets.map((target, index) => <li key={index}>
         <span>{target.label} → </span>
         {target.sceneId !== undefined && !target.missing

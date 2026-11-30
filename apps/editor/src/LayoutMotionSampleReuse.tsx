@@ -1,0 +1,7 @@
+import { WEB_LAYOUT_MOTION_TRACKS,type WebLayoutMotionCustom,type WebLayoutMotionTrack } from "@world-studio/project-domain";
+import type { LayoutMotionPose } from "./layout-motion-sampling";
+import type { LayoutMotionEndpoint } from "./layout-motion-stage";
+
+export function LayoutMotionSampleReuse({custom,pose,fields,onFields,onUse}:{custom:WebLayoutMotionCustom;pose:LayoutMotionPose;fields:readonly WebLayoutMotionTrack[];onFields:(fields:readonly WebLayoutMotionTrack[])=>void;onUse:(endpoint:LayoutMotionEndpoint)=>void}){
+ return <section className="layout-motion-sample-reuse" aria-label="取样姿态局部复用"><h3>只把选中的属性用作端点</h3><div className="layout-motion-sample-options">{Object.entries(WEB_LAYOUT_MOTION_TRACKS).map(([key,d])=>{const track=key as WebLayoutMotionTrack;return <label key={key}><input type="checkbox" aria-label={`取样属性：${d.label}`} disabled={!custom.tracks[track]} checked={!!custom.tracks[track] && fields.includes(track)} onChange={e=>onFields(e.target.checked?[...fields,track]:fields.filter(k=>k !== track))}/><span>{d.label}<small>{custom.tracks[track]?`${Number(pose[track].toFixed(3))} ${d.unit}`:"未启用"}</small></span></label>;})}</div><div className="layout-motion-sample-actions"><button type="button" disabled={!fields.length} onClick={()=>onUse("from")}>选中取样用作起点</button><button type="button" disabled={!fields.length} onClick={()=>onUse("to")}>选中取样用作终点</button></div><p>仅改选中属性的指定一端，其他值保持。超限会提示并限制到边界。</p></section>;
+}

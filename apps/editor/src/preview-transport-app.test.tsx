@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -53,7 +54,7 @@ describe("S0.15 Preview transport integration", () => {
 
   it("blocks playback while an invalid Script draft protects the last valid preview", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+    chooseEditorControl("tab", "脚本");
     const editor = screen.getByLabelText("权威脚本编辑器");
     fireEvent.change(editor, {
       target: { value: String((editor as HTMLTextAreaElement).value).replace(
@@ -63,7 +64,9 @@ describe("S0.15 Preview transport integration", () => {
     });
     fireEvent.blur(editor);
 
-    expect(screen.getByText("草稿未提交")).toBeVisible();
-    expect(screen.getByRole("button", { name: "开始预览" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "打开预览" }));
+    const preview = within(screen.getByRole("dialog", { name: "试玩预览" }));
+    expect(preview.getByText("草稿未提交")).toBeVisible();
+    expect(preview.getByRole("button", { name: "开始预览" })).toBeDisabled();
   });
 });

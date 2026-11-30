@@ -129,10 +129,10 @@ describe("preview media runtime", () => {
     expect(missing.diagnostics).toEqual(["missing: hide requires an active hero slot"]);
     const resourceBearing = derivePreviewStagePlan([
       { kind: "direction", id: "show", command: "show", summary: "action=show asset=hero slot=hero" },
-      { kind: "direction", id: "hide", command: "show", summary: "action=hide slot=hero asset=stale" }
+      { kind: "direction", id: "hide", command: "show", summary: "action=hide slot=hero transitionAsset=stale" }
     ], 1);
     expect(resourceBearing.characters).toEqual([expect.objectContaining({ statementId: "show", assetId: "hero" })]);
-    expect(resourceBearing.diagnostics).toEqual(["hide: action=hide does not accept asset"]);
+    expect(resourceBearing.diagnostics).toEqual(["hide: action=hide does not accept transitionAsset"]);
   });
 
   it("moves an active slot without replacing its resource and rewinds to the authored geometry", () => {
@@ -271,7 +271,7 @@ describe("preview media runtime", () => {
       { kind: "direction", id: "bad_transition", command: "background", summary: "action=set asset=bg_new transition=spin duration=450ms" }
     ], 1);
     expect(plan.background).toMatchObject({ statementId: "old_bg", assetId: "bg_old" });
-    expect(plan.diagnostics).toContain("bad_transition: transition must be fade, dissolve, or slide");
+    expect(plan.diagnostics).toContain("bad_transition: 背景转场类型无效");
   });
 
   it("does not execute empty moves or moves targeting inactive slots", () => {

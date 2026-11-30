@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { App } from './App';
@@ -23,7 +24,7 @@ it('does not insert content or open direction dialogs from IME shortcut keys bef
   expect(screen.getByTestId('workspace-shell')).toHaveAttribute('data-source-revision', revision);
   expect(field()).toBe(input);
   fireEvent.keyDown(input, { key: '1', altKey: true, keyCode: 229 });
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getAllByRole('dialog')).toEqual([screen.getByRole('dialog', { name: '编辑旁白' })]);
   fireEvent.compositionEnd(input);
 });
 
@@ -35,7 +36,7 @@ it('auto-applies narration without remounting its input or losing whitespace; un
   expect(field()).toBe(input); expect(input).toHaveValue(text);
   fireEvent.click(screen.getByRole('button', { name: '撤销' })); expect(field()).toHaveValue('开场第一段');
   fireEvent.click(screen.getByRole('button', { name: '重做' })); expect(field()).toHaveValue(text);
-  fireEvent.click(screen.getByRole('tab', { name: 'Script' }));
+  chooseEditorControl("tab", "脚本");
   expect((screen.getByLabelText('权威脚本编辑器') as HTMLTextAreaElement).value).toContain('@sid(first) @id(text_first)');
 });
 
@@ -64,6 +65,9 @@ it('retains empty text for correction and prevents both paragraph and scene loss
   fireEvent.keyDown(field(), { key: 'Escape' }); expect(field()).toHaveValue('开场第一段');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '下一段文字' })); expect(field()).toHaveValue('第二段对白');
+  fireEvent.keyDown(field(), { key: 'Escape' });
+  expect(screen.queryByRole('dialog', { name: '编辑对白' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('button', { name: '选择对白：第二段对白' })).toHaveFocus());
 });
 
 it('does not navigate or commit composition text even through the pointer controls', () => {

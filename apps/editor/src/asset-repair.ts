@@ -1,3 +1,4 @@
+import {sceneVoiceMarkerAssets,stageParticleBurstTextureIds} from "@world-studio/story-core";
 import type { StoryProject } from "@world-studio/story-core";
 import { inspectDirectiveArguments } from "@world-studio/story-language";
 import { AssetBlobError, type AssetIndexEntry, type AssetBlobStore } from "@world-studio/project-persistence";
@@ -8,10 +9,12 @@ export function assetSourceUsages(project: StoryProject) {
   return project.scenes.flatMap((scene) => scene.statements.flatMap((statement) => {
     if (statement.kind !== "direction") return [];
     const inspection = inspectDirectiveArguments(statement.summary);
-    return ["asset", "transitionAsset"].flatMap((parameter) => {
+    const markerUsages = inspection.duplicateKeys.includes("voiceMarkers") ? [] : sceneVoiceMarkerAssets(inspection.parameters.voiceMarkers)
+      .map(assetId => ({assetId,sceneId:scene.id,sceneTitle:scene.title,statementId:statement.id,parameter:"voiceMarkers"}));
+    return [...markerUsages,...(!inspection.duplicateKeys.includes("effectParticleBursts")?stageParticleBurstTextureIds(inspection.parameters.effectParticleBursts).map(assetId=>({assetId,sceneId:scene.id,sceneTitle:scene.title,statementId:statement.id,parameter:"effectParticleBursts"})):[]),...["asset", "transitionAsset", "effectTextureAssetId"].flatMap((parameter) => {
       const assetId = inspection.parameters[parameter];
       return !assetId || inspection.duplicateKeys.includes(parameter) ? [] : [{ assetId, sceneId: scene.id, sceneTitle: scene.title, statementId: statement.id, parameter }];
-    });
+    })];
   }));
 }
 

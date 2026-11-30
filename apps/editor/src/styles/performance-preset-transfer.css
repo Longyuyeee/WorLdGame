@@ -1,0 +1,104 @@
+.performance-transfer-dialog .performance-parts-body{grid-template-columns:410px minmax(360px,1fr)}.performance-transfer-dialog .performance-parts-form>nav{flex-wrap:wrap}.performance-transfer-dialog .performance-parts-form>nav button{padding:6px 8px;font-size:11px}.performance-transfer-dialog .performance-transfer-check{flex-direction:row;align-items:flex-start;gap:7px}.performance-transfer-dialog .performance-transfer-import{padding:6px 8px;background:#f2edf8;border-radius:8px;font-size:11px}.performance-transfer-dialog .performance-transfer-import input{font-size:10px;min-height:26px;padding:4px}.performance-transfer-conflicts{padding:10px 12px;margin:12px 0;border:1px solid #e3d0a3;border-radius:10px;background:#fff8e9;font-size:12px;color:#8d6a34}.performance-transfer-conflicts ul{padding-left:17px;margin:6px 0;line-height:1.7}.performance-transfer-dialog details input{margin:8px 0}.performance-transfer-dialog fieldset .performance-transfer-check span{overflow-wrap:anywhere}@media(max-width:950px){.performance-transfer-dialog .performance-parts-body{grid-template-columns:350px minmax(260px,1fr)}}@media(max-width:680px){.performance-transfer-dialog .performance-parts-body{grid-template-columns:1fr}}
+.performance-file-entry{width:100%;margin:5px 0;background:linear-gradient(105deg,#eee8fa,#eaf7f3)!important;color:#65527c!important;font-weight:600!important}
+.joint-transfer-dialog .joint-transfer-stage { display: grid; gap: 7px; }
+.joint-transfer-action { border: 1px solid var(--wg-color-border-subtle); border-radius: 8px; padding: 7px 9px; }
+.joint-transfer-action-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.joint-transfer-action-options :is(input,select) { min-width: 0; width: 100%; }
+.joint-stage-parameter-fields > fieldset > details { padding: 8px 0 0; }
+.joint-parameter-diff { border: 1px solid var(--wg-color-border-subtle); border-radius: 8px; padding: 8px; }
+.joint-parameter-diff dl { display: grid; gap: 6px; margin: 8px 0 0; }
+.joint-parameter-diff dd { margin: 2px 0; overflow-wrap: anywhere; }
+.joint-transfer-compare { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.joint-transfer-compare button[aria-pressed="true"] {
+  color: var(--studio-accent);
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+}
+.joint-parameter-diff[aria-label='新增舞台动作'] > button { margin-inline-start: 8px; }
+.app-shell .writer-dialog.joint-transfer-timing-dialog[open] {
+  width: min(960px, calc(100vw - 32px));
+}
+.joint-transfer-timing-dialog .writer-dialog-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.joint-transfer-timing-dialog .performance-timing {
+  flex: 1 1 auto;
+  max-height: none;
+  margin: 0 !important;
+  padding: 10px 14px 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--wg-color-bg-surface-1);
+}
+.joint-transfer-timing-dialog .performance-timing-canvas {
+  max-height: min(45dvh, 420px);
+}
+.joint-transfer-timing-dialog .performance-timing-canvas svg { min-width: 280px; }
+.joint-transfer-timing-dialog .performance-timing-options label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.joint-transfer-timing-dialog .performance-timing-pan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.joint-transfer-timing-dialog .performance-timing-help,
+.joint-transfer-timing-dialog .performance-timing-status {
+  font-size: 12px;
+  color: var(--wg-color-text-secondary);
+}
+.joint-transfer-timing-dialog footer,
+.joint-transfer-timing-dialog footer > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.joint-transfer-timing-dialog footer {
+  flex: none;
+  justify-content: space-between;
+  padding: 12px 22px;
+  border-top: 1px solid var(--wg-color-border-subtle);
+}
+.joint-transfer-timing-dialog footer > p[role='alert'] {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--wg-color-danger, #9c2c40);
+}
+.app-shell .joint-transfer-timing-dialog .joint-transfer-timing-apply:enabled {
+  color: white;
+  background: var(--studio-accent, #6f4ca4);
+  border-color: var(--studio-accent, #6f4ca4);
+}
+.app-shell .writer-dialog.joint-transfer-playback-dialog[open] {
+  width: min(1080px, calc(100vw - 32px));
+  height: min(760px, calc(100dvh - 32px));
+}
+.joint-transfer-playback-dialog > .writer-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 14px;
+}
+.joint-transfer-playback-dialog .joint-timing-playback-stage { min-height: 160px; }
+.joint-timing-playback-stage .skin-preview-content > header,
+.joint-timing-playback-stage .skin-preview-tools > span { display: none; }
+.joint-timing-playback-stage .skin-preview-tools { margin-top: 0; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .app-shell .writer-dialog:is(.joint-transfer-timing-dialog, .joint-transfer-playback-dialog)[open] { width: calc(100vw - 16px); }
+  .joint-transfer-timing-dialog > header,
+  .joint-transfer-timing-dialog footer,
+  .joint-transfer-playback-dialog > header,
+  .joint-transfer-playback-dialog > .writer-dialog-body { padding: 10px 12px; }
+  .joint-transfer-timing-dialog .performance-timing { padding: 6px 2px 0; }
+}
+@media (max-height: 660px) {
+  .joint-transfer-timing-dialog > header,
+  .joint-transfer-playback-dialog > header { padding-block: 10px; }
+}

@@ -1,0 +1,17 @@
+.preview-viewport {
+  margin: 0 0 8px;
+  padding: 6px 9px;
+  border: 1px solid var(--border, #dcd5e7);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent, #8567ce) 5%, var(--surface, #fff));
+  font-size: 12px;
+}
+.preview-viewport summary { cursor: pointer; line-height: 1.7; }
+.preview-viewport summary span { margin-inline-start: 8px; }
+.preview-viewport-mismatch { font-weight: 600; }
+.preview-viewport-body { display: grid; gap: 7px; padding-block: 7px 3px; }
+.preview-viewport label { display: grid; gap: 4px; min-width: 0; }
+.preview-viewport :is(select, input) { width: 100%; min-width: 0; box-sizing: border-box; }
+.preview-viewport-dimensions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.preview-viewport-dimensions > :is(button, small) { grid-column: 1 / -1; }
+.preview-viewport-body > small { line-height: 1.6; }

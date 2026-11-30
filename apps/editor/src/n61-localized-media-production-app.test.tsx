@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CanonicalProject } from "@world-studio/project-domain";
@@ -60,25 +60,25 @@ describe("N61-E6 localized media production", () => {
     fireEvent.click(screen.getByRole("button", { name: "关闭资源保险库" }));
 
     fireEvent.click(screen.getByRole("button", { name: "翻译与配音" }));
-    const production = screen.getByRole("region", { name: "语言媒体与配音" });
-    fireEvent.change(within(production).getByRole("combobox", { name: "媒体与配音语言" }), { target: { value: "en" } });
-    const sourceVoiceRow = within(production).getByText("text_hello").closest("tr")!;
-    expect(sourceVoiceRow.querySelector('[data-status="missing"]')).toHaveTextContent("缺失");
-    fireEvent.change(within(sourceVoiceRow).getByRole("combobox", { name: "text_hello 的 en 配音资源" }), { target: { value: "voice_english" } });
-    fireEvent.click(within(sourceVoiceRow).getByRole("button", { name: "绑定 text_hello 的 en 配音" }));
-
-    fireEvent.change(within(production).getByRole("combobox", { name: "媒体与配音语言" }), { target: { value: "zh-Hans" } });
-    const targetVoiceRow = within(production).getByText("text_hello").closest("tr")!;
-    expect(targetVoiceRow.querySelector('[data-status="missing"]')).toHaveTextContent("缺失");
-    fireEvent.change(within(targetVoiceRow).getByRole("combobox", { name: "text_hello 的 zh-Hans 配音资源" }), { target: { value: "voice_chinese" } });
-    fireEvent.click(within(targetVoiceRow).getByRole("button", { name: "绑定 text_hello 的 zh-Hans 配音" }));
-    fireEvent.change(within(targetVoiceRow).getByRole("combobox", { name: "text_hello 的 zh-Hans 配音状态" }), { target: { value: "reviewed" } });
-
-    const visualRow = within(production).getByText("base_scene").closest("tr")!;
-    expect(visualRow.querySelector('[data-status="missing"]')).toHaveTextContent("缺失");
-    fireEvent.change(within(visualRow).getByRole("combobox", { name: "base_scene 的 zh-Hans 语言资源" }), { target: { value: "chinese_scene" } });
-    fireEvent.click(within(visualRow).getByRole("button", { name: "绑定 base_scene 的 zh-Hans 资源" }));
-    expect(within(production).getByRole("status")).toHaveTextContent("已绑定 chinese_scene");
+    fireEvent.click(screen.getByRole("button", { name: "配音" }));
+    fireEvent.change(screen.getByLabelText("媒体与配音语言"), { target: { value: "en" } });
+    fireEvent.click(screen.getByRole("button", { name: "编辑配音：Welcome back." }));
+    fireEvent.change(screen.getByLabelText("text_hello 的 en 配音资源"), { target: { value: "voice_english" } });
+    expect(screen.getByRole("button", { name: "返回条目列表" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "绑定 text_hello 的 en 配音" }));
+    fireEvent.click(screen.getByRole("button", { name: "返回条目列表" }));
+    fireEvent.change(screen.getByLabelText("媒体与配音语言"), { target: { value: "zh-Hans" } });
+    fireEvent.click(screen.getByRole("button", { name: "编辑配音：Welcome back." }));
+    fireEvent.change(screen.getByLabelText("text_hello 的 zh-Hans 配音资源"), { target: { value: "voice_chinese" } });
+    fireEvent.click(screen.getByRole("button", { name: "绑定 text_hello 的 zh-Hans 配音" }));
+    fireEvent.change(screen.getByLabelText("text_hello 的 zh-Hans 配音状态"), { target: { value: "reviewed" } });
+    fireEvent.click(screen.getByRole("button", { name: "返回条目列表" }));
+    fireEvent.click(screen.getByRole("button", { name: "语言画面" }));
+    fireEvent.click(screen.getByRole("button", { name: "编辑语言画面：Base Scene" }));
+    fireEvent.change(screen.getByLabelText("base_scene 的 zh-Hans 语言资源"), { target: { value: "chinese_scene" } });
+    fireEvent.click(screen.getByRole("button", { name: "绑定 base_scene 的 zh-Hans 资源" }));
+    expect(screen.getByText(/绑定已应用到工程/u)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "返回条目列表" }));
 
     fireEvent.click(screen.getByRole("button", { name: "保存到本机" }));
     await waitFor(() => expect(savedProject).toBeDefined());
@@ -92,10 +92,14 @@ describe("N61-E6 localized media production", () => {
     render(<App initialProject={savedProject!} autosaveDebounceMs={60_000} />);
     fireEvent.click(await screen.findByRole("button", { name: "素材" }));
     fireEvent.click(screen.getByRole("button", { name: "翻译与配音" }));
-    const reopened = await screen.findByRole("region", { name: "语言媒体与配音" });
-    fireEvent.change(within(reopened).getByRole("combobox", { name: "媒体与配音语言" }), { target: { value: "zh-Hans" } });
-    expect(within(reopened).getByRole("combobox", { name: "text_hello 的 zh-Hans 配音资源" })).toHaveValue("voice_chinese");
-    expect(within(reopened).getByRole("combobox", { name: "text_hello 的 zh-Hans 配音状态" })).toHaveValue("reviewed");
-    expect(within(reopened).getByRole("combobox", { name: "base_scene 的 zh-Hans 语言资源" })).toHaveValue("chinese_scene");
+    fireEvent.click(screen.getByRole("button", { name: "配音" }));
+    fireEvent.change(screen.getByLabelText("媒体与配音语言"), { target: { value: "zh-Hans" } });
+    fireEvent.click(screen.getByRole("button", { name: "编辑配音：Welcome back." }));
+    expect(screen.getByLabelText("text_hello 的 zh-Hans 配音资源")).toHaveValue("voice_chinese");
+    expect(screen.getByLabelText("text_hello 的 zh-Hans 配音状态")).toHaveValue("reviewed");
+    fireEvent.click(screen.getByRole("button", { name: "返回条目列表" }));
+    fireEvent.click(screen.getByRole("button", { name: "语言画面" }));
+    fireEvent.click(screen.getByRole("button", { name: "编辑语言画面：Base Scene" }));
+    expect(screen.getByLabelText("base_scene 的 zh-Hans 语言资源")).toHaveValue("chinese_scene");
   }, 30_000);
 });

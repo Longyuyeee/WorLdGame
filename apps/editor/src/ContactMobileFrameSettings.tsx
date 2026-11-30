@@ -1,0 +1,10 @@
+import {useState} from 'react';
+import {defaultContactAvatarFrame,resolveContactIdentity,webLayoutVariableValues,type CanonicalProject,type WebCustomListItem} from '@world-studio/project-domain';
+import {ContactAvatarFrameDialog} from './ContactAvatarFrameDialog';
+import type {AssetLibraryReader} from './asset-library-card';
+export function ContactMobileFrameSettings({project,item,stateId,reader,onChange}:{project:CanonicalProject;item:WebCustomListItem;stateId?:string;reader:AssetLibraryReader|null;onChange:(item:WebCustomListItem)=>void}){
+ const [open,setOpen]=useState(false),state=item.contact?.identity?.states.find(s=>s.id===stateId),frame=stateId?state?.avatarFrameMobile:item.avatarFrameMobile,fallback=state?.avatarFrame??item.avatarFrameMobile??item.avatarFrame??defaultContactAvatarFrame(),label=stateId?'此状态手机':'基础手机';
+ const change=(value:typeof frame)=>{if(stateId){const identity=item.contact?.identity;if(!identity)return;onChange({...item,contact:{...item.contact!,identity:{...identity,states:identity.states.map(s=>{if(s.id!==stateId)return s;const {avatarFrameMobile:_,...rest}=s;return value?{...rest,avatarFrameMobile:value}:rest;})}}});}else{const {avatarFrameMobile:_,...rest}=item;onChange(value?{...rest,avatarFrameMobile:value}:rest);}};
+ const identity=item.contact?.identity,base=resolveContactIdentity(identity?{...item,contact:{...item.contact!,identity:{...identity,states:[]}}}:item,project,webLayoutVariableValues(project.variables.variables)),assetId=state?.avatarAssetId??base.assetId;
+ return <details><summary>{label}头像取景{frame?' · 独立设置':''}</summary><p>手机可以独立调整焦点、缩放、形状和聊天头像大小。未独立设置时，优先沿用当前状态的通用取景，再沿用基础取景。</p><button type='button' onClick={()=>setOpen(true)}>编辑{label}头像取景</button>{frame&&<button type='button' onClick={()=>change(undefined)}>取消{label}独立取景</button>}{open&&<ContactAvatarFrameDialog project={project} reader={reader} assetId={assetId} value={frame??fallback} label={`${label}头像取景`} onClose={()=>setOpen(false)} onApply={value=>{change(value);setOpen(false);}}/>}</details>;
+}

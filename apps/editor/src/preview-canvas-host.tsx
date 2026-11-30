@@ -12,6 +12,7 @@ import type { StageEasing } from "@world-studio/story-language";
 import { PREVIEW_RENDER_HOST_CAPABILITIES, type PreviewRenderFrame } from "./preview-render-host";
 import { PreviewVisualHost } from "./preview-visual-host";
 import { mapClientPointToStage, type StageDesignPoint } from "./stage-surface";
+import { backgroundArtworkStyle, type BackgroundAppearance } from "@world-studio/story-core";
 
 type LoadedPreviewCharacter = LoadedPreviewMedia["characters"][number];
 
@@ -175,6 +176,17 @@ function drawFallbackBackground(context: CanvasRenderingContext2D, designWidth: 
   context.fillRect(0, 0, designWidth, designHeight);
 }
 
+function drawBackgroundArtwork(context: CanvasRenderingContext2D, image: PreviewCanvasImage, width: number, height: number, look: BackgroundAppearance | undefined) {
+  if (!look) { drawCover(context, image, width, height); return; }
+  context.save();
+  context.translate(width * (.5 + look.x / 100), height * (.5 + look.y / 100)); context.scale(look.scale, look.scale); context.rotate(look.rotation * Math.PI / 180); context.translate(-width / 2, -height / 2);
+  const matrix = context.getTransform?.(), filterScale = matrix ? Math.hypot(matrix.a, matrix.b) : 1;
+  context.filter = backgroundArtworkStyle(look).filter.replace(`blur(${look.blur}px)`, `blur(${look.blur * filterScale}px)`);
+  if (look.fit !== "contain") drawCover(context, image, width, height);
+  else { const fit = Math.min(width / image.width, height / image.height), w = image.width * fit, h = image.height * fit; context.drawImage(image.source, (width-w)/2, (height-h)/2, w, h); }
+  context.restore();
+}
+
 function drawTransitionBackgrounds(
   context: CanvasRenderingContext2D,
   frame: PreviewRenderFrame,
@@ -190,23 +202,33 @@ function drawTransitionBackgrounds(
     : frame.previousBackground?.statementId === selectedStatementId
       ? frame.previousBackground
       : undefined;
-  const transition = transitionLayer?.transition;
-  const bounded = previewStageEasingProgress(transitionLayer?.easing ?? defaultEasing, progress);
+  const effect = transitionLayer?.backgroundEffect;
+  const transition = effect?.kind ?? transitionLayer?.transition;
+  const bounded = previewStageEasingProgress(effect?.easing ?? transitionLayer?.easing ?? defaultEasing, progress);
   const previous = images.previousBackground;
   const current = images.background;
+  const offset = (value: number) => { const distance = (effect?.distance ?? 100) / 100; const direction = effect?.direction ?? "right"; context.translate((direction === "right" ? 1 : direction === "left" ? -1 : 0) * designWidth * value * distance, (direction === "down" ? 1 : direction === "up" ? -1 : 0) * designHeight * value * distance); };
+  const clip = (value: number) => {
+    const direction = effect?.direction ?? "right"; context.beginPath();
+    if (transition === "iris") context.arc(designWidth / 2, designHeight / 2, Math.hypot(designWidth, designHeight) / Math.SQRT2 * 1.5 * value, 0, Math.PI * 2);
+    else if (direction === "left" || direction === "right") context.rect(direction === "right" ? designWidth * (1 - value) : 0, 0, designWidth * value, designHeight);
+    else context.rect(0, direction === "down" ? designHeight * (1 - value) : 0, designWidth, designHeight * value);
+    context.clip();
+  };
   if (transition === "fade") {
-    context.fillStyle = "#101827";
+    context.fillStyle = effect?.color ?? "#101827";
     context.fillRect(0, 0, designWidth, designHeight);
   } else if (previous === undefined) drawFallbackBackground(context, designWidth, designHeight);
   if (previous !== undefined) {
     context.save();
     context.globalAlpha = current !== undefined && transition === "fade"
       ? Math.max(0, 1 - bounded * 2)
-      : current === undefined && transition !== undefined
+      : current === undefined && (transition === "fade" || transition === "dissolve")
         ? 1 - bounded
         : 1;
-    if (current === undefined && transition === "slide") context.translate(-designWidth * bounded, 0);
-    drawCover(context, previous, designWidth, designHeight);
+    if (current === undefined && transition === "slide") { if (effect) offset(bounded); else context.translate(-designWidth * bounded, 0); }
+    if (current === undefined && (transition === "wipe" || transition === "iris")) clip(1 - bounded);
+    drawBackgroundArtwork(context, previous, designWidth, designHeight, frame.previousBackground?.backgroundEffect?.appearance);
     context.restore();
     context.globalAlpha = 1;
   }
@@ -215,8 +237,9 @@ function drawTransitionBackgrounds(
   if (transition === "fade") context.globalAlpha = bounded < 0.5 ? 0 : (bounded - 0.5) * 2;
   else if (transition === "dissolve") context.globalAlpha = bounded;
   else context.globalAlpha = 1;
-  if (transition === "slide") context.translate(designWidth * (1 - bounded), 0);
-  drawCover(context, current, designWidth, designHeight);
+  if (transition === "slide") offset(1 - bounded);
+  if (transition === "wipe" || transition === "iris") clip(bounded);
+  drawBackgroundArtwork(context, current, designWidth, designHeight, frame.background?.backgroundEffect?.appearance);
   context.restore();
   context.globalAlpha = 1;
 }
@@ -343,6 +366,7 @@ interface PreviewCanvasHostProps {
   readonly pixelWidth: number;
   readonly pixelHeight: number;
   readonly selectedStatementId: string;
+  readonly pickedCharacterSlots?: readonly string[] | undefined;
   readonly onSelect: (statementId: string) => void;
   readonly onStagePoint: (point: StageDesignPoint) => void;
   readonly onRuntimeError: (
@@ -390,6 +414,7 @@ export function PreviewCanvasHost({
   pixelWidth,
   pixelHeight,
   selectedStatementId,
+  pickedCharacterSlots,
   onSelect,
   onStagePoint,
   onRuntimeError,
@@ -483,7 +508,7 @@ export function PreviewCanvasHost({
     void Promise.allSettled(imageTasks).then(() => {
       if (controller.signal.aborted || movementProgress === 1) return;
       const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-      const duration = Math.max(0, ...(activeTransition?.transition === undefined ? [] : [previewCanvasDurationMs(activeTransition.duration, defaultDurationMilliseconds)]), ...(frame.camera?.movementFrom === undefined ? [] : [previewCanvasDurationMs(frame.camera.duration, defaultDurationMilliseconds)]), ...frame.characters
+      const duration = Math.max(0, ...(activeTransition?.backgroundEffect ? activeTransition.backgroundEffect.kind === "none" ? [] : [activeTransition.backgroundEffect.duration] : activeTransition?.transition === undefined ? [] : [previewCanvasDurationMs(activeTransition.duration, defaultDurationMilliseconds)]), ...(frame.camera?.movementFrom === undefined ? [] : [previewCanvasDurationMs(frame.camera.duration, defaultDurationMilliseconds)]), ...frame.characters
         .filter((character) => character.entering === true || character.movementFrom !== undefined || character.exiting === true)
         .map((character) => previewCanvasDurationMs(character.duration, defaultDurationMilliseconds)));
       if (reducedMotion || duration === 0) {
@@ -507,11 +532,13 @@ export function PreviewCanvasHost({
     };
   }, [defaultDurationMilliseconds, defaultEasing, designHeight, designWidth, frame.generation, frame.planKey, frame.status, frame.errorCount, pixelHeight, pixelWidth, selectedStatementId]);
 
-  if (fallback) return <PreviewVisualHost
+  // SVG luminance masks preserve the imported texture at the full stage resolution.
+  if (fallback || frame.stageEffects?.length || frame.background?.backgroundEffect?.appearanceMotion?.enabled || frame.background?.backgroundEffect?.kind === "mask" || frame.previousBackground?.backgroundEffect?.kind === "mask") return <PreviewVisualHost
     frame={{ ...frame, backend: PREVIEW_RENDER_HOST_CAPABILITIES.fallbackBackend }}
     designWidth={designWidth}
     designHeight={designHeight}
     selectedStatementId={selectedStatementId}
+    pickedCharacterSlots={pickedCharacterSlots}
     onSelect={onSelect}
     onStagePoint={onStagePoint}
     onRuntimeError={onRuntimeError}
@@ -545,7 +572,7 @@ export function PreviewCanvasHost({
       {frame.characters.map((character) => <PreviewCanvasHitProxy
         key={character.slot}
         character={character}
-        selected={selectedStatementId === character.statementId}
+        selected={pickedCharacterSlots ? pickedCharacterSlots.includes(character.slot ?? "primary") : selectedStatementId === character.statementId}
         designWidth={designWidth}
         designHeight={designHeight}
         onSelect={onSelect}

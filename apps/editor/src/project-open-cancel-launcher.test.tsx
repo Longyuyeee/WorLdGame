@@ -1,0 +1,22 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
+import { createProjectTemplate, saveProject } from '@world-studio/project-domain';
+import { StudioLauncher } from './studio-launcher';
+import { IndexedDbProjectWorkspace } from './indexeddb-project-workspace';
+import { BrowserRecentProjectStore } from './browser-project-registry';
+import * as compilation from './editor-project-compilation';
+afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+it('does not register or enter a canceled compilation when its result arrives late', async () => {
+  const factory = new IDBFactory(); vi.stubGlobal('indexedDB', factory);
+  const project = createProjectTemplate('等待打开验证', 'late-project-open'), workspace = new IndexedDbProjectWorkspace(factory, 'late-open', '等待打开验证'), registry = new BrowserRecentProjectStore();
+  await workspace.writeFiles(saveProject(project), null); const before = await workspace.readFiles();
+  await registry.save([{ projectId: project.manifest.projectId, title: project.manifest.title, reference: workspace.reference, lastOpenedAtMs: 1 }]);
+  const original = compilation.openCompiledLifecycleProject; let release: () => void = () => {}, ready: () => void = () => {};
+  const gate = new Promise<void>(resolve => { release = resolve; }), compiled = new Promise<void>(resolve => { ready = resolve; });
+  vi.spyOn(compilation, 'openCompiledLifecycleProject').mockImplementationOnce(async source => { const result = await original(source); ready(); await gate; return result; });
+  render(<StudioLauncher />); fireEvent.click(await screen.findByRole('button', { name: '打开项目：等待打开验证' })); await compiled;
+  fireEvent.click(screen.getByRole('button', { name: '返回项目列表' })); expect(screen.getByRole('button', { name: '打开项目：等待打开验证' })).toBeEnabled();
+  await act(async () => release()); expect((await registry.load())[0]?.lastOpenedAtMs).toBe(1); expect((await workspace.readFiles()).files).toEqual(before.files);
+  expect(screen.queryByRole('heading', { name: '等待打开验证' })).toBeNull(); expect(screen.getByRole('main', { name: '项目首页' })).toBeVisible();
+}, 15000);

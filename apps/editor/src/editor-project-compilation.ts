@@ -30,12 +30,16 @@ export async function compileLifecycleProject(workspace: ProjectWorkspace, sessi
   return { session, compiler: { cacheStatus: result.cacheStatus, projectHash, compilation: result.compilation } };
 }
 
-export async function openCompiledLifecycleProject(workspace: ProjectWorkspace): Promise<CompiledLifecycleProject> {
+export async function openCompiledLifecycleProject(workspace: ProjectWorkspace, signal?: AbortSignal): Promise<CompiledLifecycleProject> {
+  signal?.throwIfAborted();
   if (workspace.readSelectedFiles === undefined) {
     const session = await openProject(workspace);
-    return compileLifecycleProject(workspace, session);
+    signal?.throwIfAborted();
+    const result = await compileLifecycleProject(workspace, session);
+    signal?.throwIfAborted(); return result;
   }
   const manifest = await workspace.readSelectedFiles([PROJECT_MANIFEST_PATH]);
+  signal?.throwIfAborted();
   const probe = probeProject(manifest.files);
   if (probe.status === "future-read-only") {
     return {
@@ -57,9 +61,11 @@ export async function openCompiledLifecycleProject(workspace: ProjectWorkspace):
     };
   }
   const result = await compileProjectWorkspace(workspace, "debug");
+  signal?.throwIfAborted();
   const projectHash = semanticHash(result.project);
   await publishTrustedRouteOverview(workspace, result.project, result.compilation, result.hostVersion);
   if (result.compilation.ok) await publishTrustedLazyEditIndex(workspace, result.project, result.hostVersion);
+  signal?.throwIfAborted();
   return {
     session: {
       project: result.project,

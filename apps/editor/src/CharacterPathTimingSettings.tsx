@@ -1,0 +1,34 @@
+import { useEffect,useState } from "react";
+import { storyMotionExitPathPoint,storyMotionPathSegments,type StoryMotionClip,type StoryMotionExitPath,type StoryMotionPathEasing } from "@world-studio/story-language";
+import { useMotionViewState } from "./motion-editing-view";
+import { editCharacterPathLeg } from "./character-path-route";
+import { characterPathMilliseconds,PATH_EASING_LABELS,setCharacterPathMilliseconds } from "./character-path-timing";
+export interface CharacterPathTiming {duration:number;easing:StoryMotionClip["easing"];fraction:number;description:string;onChange:(path:StoryMotionExitPath,duration:number,easing:StoryMotionClip["easing"])=>void;}
+const num=(v:string)=>v === ""?NaN:Number(v),display=(v:number)=>Number.isFinite(v)?v:"",ms=(v:number)=>`${Number(v.toFixed(1))}ms`;
+export function CharacterPathTimingSettings({path,index,prefix,timing,onChange,onSelect}:{path:StoryMotionExitPath;index:number;prefix:string;timing?:CharacterPathTiming|undefined;onChange:(path:StoryMotionExitPath)=>void;onSelect:(index:number)=>void}) {
+  const [open,setOpen]=useMotionViewState(`${prefix}/path-timing-open`,false),[cursor,setCursor]=useMotionViewState(`${prefix}/path-timing-cursor`,0),[task,setTask]=useMotionViewState<"edit"|"preview">(`${prefix}/path-timing-task`,"edit");
+  const parts=storyMotionPathSegments(path),selected=parts[index]!,total=parts.reduce((n,p)=>n+p.time+p.hold,0),times=characterPathMilliseconds(path,timing?.duration ?? 1000,timing?.fraction ?? 1),current=times[index]!;
+  const [move,setMove]=useState(String(display(Math.round(current.move)))),[hold,setHold]=useState(String(display(Math.round(current.hold)))),[error,setError]=useState("");
+  useEffect(()=>{setMove(String(display(Math.round(current.move))));setHold(String(display(Math.round(current.hold))));setError("");},[index,current.move,current.hold]);
+  const valid=Number.isFinite(total) && parts.every(p=>Number.isFinite(p.time) && p.time>=.01 && p.time<=100 && Number.isFinite(p.hold) && p.hold>=0 && p.hold<=100 && [p.x,p.y,p.control1X,p.control1Y,p.control2X,p.control2Y].every(Number.isFinite)),progress=cursor/1000;
+  const samples=valid?Array.from({length:41},(_,i)=>storyMotionExitPathPoint(path,i/40)):[],at=valid?storyMotionExitPathPoint(path,progress):{x:0,y:0};
+  const xs=[0,...samples.map(p=>p.x)],ys=[0,...samples.map(p=>p.y)],left=Math.min(...xs)-2,top=Math.min(...ys)-2,w=Math.max(4,Math.max(...xs)-left+2),h=Math.max(4,Math.max(...ys)-top+2);
+  const active=parts.findIndex(p=>progress<=p.holdEnd),held=active>=0 && progress>=parts[active]!.end;
+  return <details className="path-route-timing" open={open}><summary onClick={e=>{e.preventDefault();setOpen(v=>!v);}}>本段移动与停留用时</summary>
+    <nav className="motion-clip-task-nav" aria-label={`${prefix}路径节奏任务`}><button type="button" aria-pressed={task === "edit"} onClick={()=>setTask("edit")}>调整本段用时</button><button type="button" aria-pressed={task === "preview"} disabled={!valid} onClick={()=>setTask("preview")}>查看路径节奏</button></nav>
+    {task === "edit" && <>
+    <label>本段路径缓动<select aria-label={`${prefix}本段路径缓动`} value={selected.easing ?? "linear"} onChange={e=>{const easing=e.target.value as StoryMotionPathEasing;onChange(editCharacterPathLeg(path,index,{easing}));}}>{Object.entries(PATH_EASING_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+    <small>按图中正向路径控制进度；反向经过时加减速相反。只影响位移，旋转、缩放与淡变沿用阶段节奏；线性进度也不保证曲线等距离匀速。</small>
+    {timing && <div className="path-time-absolute"><strong>{timing.description}</strong><div className="motion-shape-values"><label>本段移动（毫秒）<input aria-label={`${prefix}本段移动毫秒`} type="number" min={1} max={5000} step={1} value={move} onChange={e=>{setMove(e.target.value);setError("");}}/></label><label>到点停留（毫秒）<input aria-label={`${prefix}本段停留毫秒`} type="number" min={0} max={5000} step={1} value={hold} onChange={e=>{setHold(e.target.value);setError("");}}/></label></div>
+      <p>当前分配：移动约{ms(current.move)}、停留约{ms(current.hold)}。单次阶段{ms(timing.duration)}{timing.fraction<1?`，首程约${ms(timing.duration*timing.fraction)}`:""}。{timing.easing !== "linear"?"当前整体缓动会改变实际时间，以上为线性换算值。":""}</p>
+      <button type="button" disabled={!valid || !Number.isFinite(timing.duration)} onClick={()=>{try{const next=setCharacterPathMilliseconds(path,timing.duration,timing.fraction,index,num(move),num(hold));timing.onChange(next.path,next.duration,"linear");setError("");}catch(e){setError(e instanceof Error?e.message:"无法设置用时。");}}}>应用本段用时</button>
+      {error && <p role="alert">{error}</p>}<details className="path-time-help"><summary>用时与缓动的规则</summary><small>保留其他段的毫秒分配并重算阶段总时长，允许100–5000ms；毫秒取整可能产生小于1ms的偏差。应用时将本阶段整体缓动设为线性，让各段用时可控；段内缓动保留，次数、延迟与其他阶段保持。</small></details>
+    </div>}
+    <details className="path-time-shares"><summary>按份数微调</summary><div className="motion-shape-values"><label>移动用时（份）<input aria-label={`${prefix}本段移动份数`} type="number" min={.01} max={100} step={.01} value={display(selected.time)} onChange={e=>onChange(editCharacterPathLeg(path,index,{time:num(e.target.value)}))}/></label><label>到点停留（份）<input aria-label={`${prefix}本段停留份数`} type="number" min={0} max={100} step={.01} value={display(selected.hold)} onChange={e=>onChange(editCharacterPathLeg(path,index,{hold:num(e.target.value)}))}/></label></div><p>按份数重新分配当前阶段的路径进度；不改变阶段总时长。停留只固定位置；原路返回也会经过停留。</p></details>
+    </>}
+    {task === "preview" && valid && <div className="path-time-preview"><strong>正向路径节奏示意 · 不播放声音</strong>{timing && <small>单次阶段{ms(timing.duration)} · 首程约{ms(timing.duration*timing.fraction)} · 下图按线性阶段进度展示段内缓动；实际演出还受整体缓动影响。</small>}<div className="path-time-bar" aria-label={`${prefix}路径用时分布`}>{parts.map((p,i)=><span key={i} style={{flex:p.time+p.hold}}><button type="button" aria-label={`${prefix}定位第${i+1}段用时`} aria-pressed={i === index} onClick={()=>{onSelect(i);setCursor(i === 0?0:Math.min(1000,Math.floor(p.start*1000)+1));}} style={{flex:p.time}}>{i+1}</button>{p.hold>0 && <span style={{flex:p.hold}} title={`第${i+1}段停留`}>停</span>}</span>)}</div>
+      <svg className="path-time-map" viewBox={`${left} ${top} ${w} ${h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`${prefix}路径等时间位置示意`}><polyline points={samples.map(p=>`${p.x},${p.y}`).join(" ")}/>{samples.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r={Math.max(w,h)*.007}/>)}<circle className="path-time-cursor" cx={at.x} cy={at.y} r={Math.max(w,h)*.023}/></svg>
+      <label>拖动查看路径位置<input aria-label={`${prefix}路径节奏预览进度`} type="range" min={0} max={1000} step={1} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/></label><output>第{active+1}段 · {held?"到点停留":"移动中"} · 正向进度{Number((progress*100).toFixed(1))}% · 坐标({Number(at.x.toFixed(2))}, {Number(at.y.toFixed(2))})</output><small>圆点按相同路径时间间隔取样，重叠表示停留；不是游戏完整演出。入场从末端反向回站位；往返、镜像与完整阶段请用右侧真实静音预览。</small>
+    </div>}
+  </details>;
+}

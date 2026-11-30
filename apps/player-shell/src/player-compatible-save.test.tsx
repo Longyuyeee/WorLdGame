@@ -65,9 +65,12 @@ it("loads verified old slots, writes checkpoints/manual/recovery with the origin
 it("keeps an unverified old recovery disabled and a failed explicit read leaves all data and title unchanged", async () => {
   const data = stores(), view = render(<PlayerShell project={fixture("1.0.1")} saveStore={data.save} recoveryStore={data.recover} />);
   await waitFor(() => expect(screen.getAllByRole("button", { name: "恢复上次进度" })[0]).toBeDisabled());
-  fireEvent.click(screen.getByRole("button", { name: "读取存档" }));
+  expect(screen.queryByRole('button', { name: /继续最近存档/u })).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: /查看旧版存档/u }));
   const dialog = screen.getByRole("dialog", { name: "存读档槽位" });
-  fireEvent.click(within(dialog).getByRole("button", { name: "快速" }));
+  expect(within(dialog).getByRole('button', { name: '快速' })).toHaveAttribute('aria-pressed', 'true');
+  expect(view.container.querySelector('main')).toHaveAttribute('data-player-status', 'title');
+  expect(data.rows.get('quick-1')).toEqual(data.original);
   await waitFor(() => expect(within(dialog).getByRole('button', { name: '读取' })).toBeEnabled());
   fireEvent.click(within(dialog).getByRole("button", { name: "读取" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("尚未核对的游戏版本");

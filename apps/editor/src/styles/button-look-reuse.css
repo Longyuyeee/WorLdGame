@@ -1,0 +1,110 @@
+.button-look-shelf {
+  margin-block: 8px;
+  min-width: 0;
+}
+
+.button-look-shelf summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.button-look-shelf .reading-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.button-look-target-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.button-look-target-row > button {
+  white-space: nowrap;
+}
+
+.button-look-target-row > button[aria-pressed="true"] {
+  border-color: var(--accent, #68449c);
+  background: var(--surface-soft, #f1ecfb);
+}
+
+.button-look-batch .button-look-target-row > button:first-child {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  text-align: start;
+}
+
+.button-look-batch .button-look-target-row + .button-look-target-row {
+  margin-top: 6px;
+}
+
+.button-look-batch > header button,
+.button-look-batch > footer button,
+.button-look-batch .native-batch-inspector button,
+.button-look-batch .button-look-template-tools input,
+.button-look-batch .native-batch-inspector select,
+.button-look-batch .native-batch-result-summary select,
+.button-look-package > header button,
+.button-look-package > footer button,
+.button-look-package .native-batch-inspector :is(button, select, input:not([type="checkbox"])),
+.button-look-package .native-batch-result-summary select {
+  min-height: 34px;
+}
+
+.button-look-template-tools {
+  padding: 8px 10px;
+  border: 1px solid var(--border, #ded6e8);
+  border-radius: 8px;
+}
+
+.button-look-template-tools summary {
+  cursor: pointer;
+}
+
+.button-look-template-tools label {
+  margin-top: 8px;
+}
+
+.button-look-package > footer {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.button-look-package > footer > button:first-child {
+  margin-inline-end: auto;
+}
+
+.button-look-package .native-batch-inspector .button-package-profile-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.button-profile-review li {
+  overflow-wrap: anywhere;
+  margin-block: 3px;
+}
+
+.button-look-branch {
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.button-look-branch-note {
+  display: block;
+  margin: 8px 12px 4px;
+}
+
+.button-look-feedback {
+  border-top: 1px solid var(--border, #ded6e8);
+  padding-top: 8px;
+  margin-block: 8px;
+}

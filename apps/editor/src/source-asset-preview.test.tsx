@@ -20,6 +20,8 @@ function setup(reader = { read: vi.fn(async () => bytes as Uint8Array | null) })
   media(); const apply = vi.fn(), source = project(), view = render(<WebAssetSourcesDialog project={source} initialAssetId="voice" reader={reader} assetIndex={index} onApply={apply} onClose={vi.fn()} onReplace={vi.fn()} />);
   return { reader, apply, source, view };
 }
+const closePreview = () => fireEvent.click(screen.getByRole('button', { name: '关闭当前素材预览' }));
+const openChooser = () => fireEvent.click(screen.getByRole('button', { name: '选择其他素材（2）' }));
 it('only reads after an explicit preview request and preserves source drafts when closing it', async () => {
   const f = setup(); expect(f.reader.read).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('来源事实'), { target: { value: '尚未应用的来源' } }); fireEvent.click(screen.getByRole('button', { name: '试听当前音频' }));
@@ -27,14 +29,15 @@ it('only reads after an explicit preview request and preserves source drafts whe
   expect(f.apply).not.toHaveBeenCalled(); expect(screen.getByLabelText('发行条件状态')).toHaveValue('pending');
   fireEvent.click(screen.getByRole('button', { name: '关闭当前素材预览' })); expect(revoke).toHaveBeenCalledWith('blob:preview'); expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled(); expect(audio).not.toHaveAttribute('src'); expect(screen.getByLabelText('来源事实')).toHaveValue('尚未应用的来源');
 });
-it('stops and releases the previous audio on selection, without starting the next audio', async () => {
+it('changes the selected asset after closing the preview without starting the next audio', async () => {
   const f = setup(); fireEvent.click(screen.getByRole('button', { name: '试听当前音频' })); await screen.findByLabelText('试听 当前对白');
-  fireEvent.click(screen.getByRole('button', { name: /另一句对白/ })); expect(screen.queryByLabelText('试听 当前对白')).toBeNull(); expect(revoke).toHaveBeenCalledOnce(); expect(f.reader.read).toHaveBeenCalledOnce(); expect(screen.getByRole('button', { name: '试听当前音频' })).toHaveAttribute('aria-expanded', 'false');
+  closePreview(); openChooser(); fireEvent.click(screen.getByRole('button', { name: /另一句对白/ }));
+  expect(screen.queryByLabelText('试听 当前对白')).toBeNull(); expect(revoke).toHaveBeenCalledOnce(); expect(f.reader.read).toHaveBeenCalledOnce(); expect(screen.queryByRole('dialog', { name: '素材试听' })).toBeNull();
 });
-it('stops hidden detail audio when opening the mobile selection list and requires a new request on return', async () => {
+it('does not restart a closed media preview on returning from the chooser', async () => {
   const f = setup(); fireEvent.click(screen.getByRole('button', { name: '试听当前音频' })); await screen.findByLabelText('试听 当前对白');
-  fireEvent.click(screen.getByRole('button', { name: '选择其他素材（2）' })); expect(screen.queryByLabelText('试听 当前对白')).toBeNull(); expect(revoke).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole('button', { name: '查看当前素材详情' })); expect(f.reader.read).toHaveBeenCalledOnce(); expect(screen.getByRole('button', { name: '试听当前音频' })).toHaveAttribute('aria-expanded', 'false');
+  closePreview(); openChooser(); expect(screen.queryByLabelText('试听 当前对白')).toBeNull(); expect(revoke).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: '关闭' })); expect(f.reader.read).toHaveBeenCalledOnce(); expect(screen.queryByRole('dialog', { name: '素材试听' })).toBeNull();
 });
 it.each(['pagehide', 'visibilitychange'])('stops preview on %s without applying or approving a record', async type => {
   const f = setup(); fireEvent.click(screen.getByRole('button', { name: '试听当前音频' })); await screen.findByLabelText('试听 当前对白');
@@ -45,7 +48,7 @@ it.each(['pagehide', 'visibilitychange'])('stops preview on %s without applying 
 it('ignores a late file reply after switching to another source record', async () => {
   let finish: (bytes: Uint8Array) => void = () => {}; const read = vi.fn(() => new Promise<Uint8Array>(resolve => { finish = resolve; }));
   media(); render(<WebAssetSourcesDialog project={project()} initialAssetId="voice" reader={{ read }} assetIndex={index} onApply={vi.fn()} onClose={vi.fn()} onReplace={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: '试听当前音频' })); await waitFor(() => expect(read).toHaveBeenCalledOnce()); fireEvent.click(screen.getByRole('button', { name: /另一句对白/ }));
+  fireEvent.click(screen.getByRole('button', { name: '试听当前音频' })); await waitFor(() => expect(read).toHaveBeenCalledOnce()); closePreview(); openChooser(); fireEvent.click(screen.getByRole('button', { name: /另一句对白/ }));
   await act(async () => finish(bytes)); expect(create).not.toHaveBeenCalled(); expect(screen.queryByRole('audio')).toBeNull();
 });
 it.each([null, new Uint8Array([3, 2, 1]), new Uint8Array([1])])('rejects missing, wrong-digest or wrong-length bytes and allows an explicit retry', async invalid => {

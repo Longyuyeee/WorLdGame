@@ -1,0 +1,8 @@
+.native-member-field-scope,.native-member-field-take{margin-block:8px;border:1px solid var(--border,#ded6e8);border-radius:9px;padding:8px;font-size:12px}
+.native-member-field-scope summary,.native-member-field-take summary{cursor:pointer;font-weight:650}
+.native-member-field-scope ul,.native-member-field-take ul{list-style:none;margin:6px 0;padding:0;overflow-wrap:anywhere}
+.native-member-field-scope li,.native-member-field-take li{padding-block:3px}
+.native-member-field-take label{display:flex;align-items:start;gap:6px}
+.native-member-field-scope label select{min-width:0}
+.native-member-field-take input[type=checkbox]{flex-shrink:0}
+.native-member-field-actions{display:flex;flex-wrap:wrap;gap:6px;margin-block:6px}

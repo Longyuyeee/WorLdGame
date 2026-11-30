@@ -1,0 +1,30 @@
+import type {StageEffectSettings,StageParticleTarget} from "@world-studio/story-core";
+import type {StageEffectForm} from "./stage-effect-form";
+import {StageParticleRegionEditor,type StageParticleRegionValue} from "./StageParticleRegionEditor";
+import {PARTICLE_SPACE_STARTERS,PARTICLE_TRAIL_STARTERS,particleSpaceStarter,particleTrailStarter,particleSpaceError} from "./stage-particle-space";
+import {ParticleTargetPreviewControls} from "./ParticleTargetPreviewControls";
+import type {StageParticleTargetPreview} from "@world-studio/player-shell/stage-effects";
+export function StageParticleSpaceControls({form,targets,onChange,onPreview,showRegion,onShowRegion,onTargetPreview}:{form:StageEffectForm;targets:readonly StageParticleTarget[];onChange:(f:StageEffectForm)=>void;onPreview:(p:Partial<StageEffectSettings>|null)=>void;showRegion:boolean;onShowRegion:(v:boolean)=>void;onTargetPreview:(v:StageParticleTargetPreview|null)=>void}){
+ const actor=form.particleSpace==="actor",world=form.particleSimulationSpace==="world",target=targets.find(t=>t.slot===form.particleTargetSlot),missing=actor&&!target,spaceError=particleSpaceError(form);
+ const numeric=(key:"emitterX"|"emitterY"|"emitterWidth"|"emitterHeight"|"particleTargetOffsetX"|"particleTargetOffsetY",label:string,min:number,max:number)=><label key={key}>{label}<input aria-label={label} type="number" step={.1} min={min} max={max} value={form[key]} onChange={e=>onChange({...form,[key]:e.target.value})}/></label>;
+ const validRegion=["emitterX","emitterY","emitterWidth","emitterHeight"].every(k=>{const raw=form[k as "emitterX"],n=raw.trim()?Number(raw):NaN;return Number.isFinite(n)&&n>=(k==="emitterX"||k==="emitterY"?0:1)&&n<=(k==="emitterX"||k==="emitterY"?100:200);});
+ const region:StageParticleRegionValue|null=spaceError||!validRegion||missing?null:{emitterX:actor?50+Number(form.particleTargetOffsetX):Number(form.emitterX),emitterY:actor?50+Number(form.particleTargetOffsetY):Number(form.emitterY),emitterWidth:Number(form.emitterWidth),emitterHeight:Number(form.emitterHeight)};
+ const values=(r:StageParticleRegionValue)=>actor?{particleTargetOffsetX:Math.round((r.emitterX-50)*10)/10,particleTargetOffsetY:Math.round((r.emitterY-50)*10)/10,emitterWidth:r.emitterWidth,emitterHeight:r.emitterHeight}:r;
+ return <section className="particle-space-controls" aria-label="粒子发射参照与范围"><h4>从哪里发射，跟随谁移动</h4>
+ <label>发射参照<select aria-label="粒子发射参照" value={form.particleSpace} onChange={e=>onChange({...form,particleSpace:e.target.value as "stage"|"actor",...(e.target.value==="actor"&&!form.particleTargetSlot&&targets[0]?{particleTargetSlot:targets[0].slot}:{})})}><option value="stage">舞台 · 固定位置</option><option value="actor">角色 · 以站位为发射参照</option></select></label>
+ {actor&&<><label>目标角色<select aria-label="粒子目标角色" value={form.particleTargetSlot??""} onChange={e=>onChange({...form,particleTargetSlot:e.target.value})}>{!form.particleTargetSlot&&<option value="">{targets.length?"请选择角色":"本步暂无可选角色"}</option>}{form.particleTargetSlot&&!target&&<option value={form.particleTargetSlot}>{form.particleTargetSlot} · 本步不在场</option>}{targets.map(t=><option value={t.slot} key={t.slot}>{t.label??t.slot}（{t.slot}）</option>)}</select></label>
+ <label>发射布局起点<select aria-label="粒子角色发射起点" value="" disabled={!form.particleTargetSlot&&!targets.length} onChange={e=>onChange(particleSpaceStarter(form,e.target.value,targets))}><option value="">选择布局，继续改偏移与范围</option>{PARTICLE_SPACE_STARTERS.map(p=><option key={p.name} value={p.name}>{p.icon} {p.name}</option>)}</select></label>
+ <label>角色移动后<select aria-label="粒子角色跟随方式" value={form.particleSimulationSpace} onChange={e=>onChange({...form,particleSimulationSpace:e.target.value as "local"|"world"})}><option value="local">整组跟随 · 已发出的粒子一起移动</option><option value="world">出生后留在舞台 · 新粒子跟随发射点</option></select></label>
+ <p className="particle-space-behavior">{world?"适合拖尾与残光：每片粒子记住出生位置，继续按方向、风力和生命曲线运动；角色离场时停止产生可见的新粒子，已有粒子自然结束。":"适合角色光团：所有存活粒子随站位一起平移；角色缺席时整组隐藏，重新出现不重播。"}</p>
+ {world&&form.particleEmission==="burst"&&<small>当前为单次爆发，移动后不会再次补发。需要连续拖尾时，到“发射”选择持续补发，或使用下方的拖尾起点。</small>}
+ <details className="particle-starter-picker"><summary>选一个随行或拖尾起点</summary><label>组合起点<select aria-label="粒子随行与拖尾起点" value="" disabled={!form.particleTargetSlot&&!targets.length} onChange={e=>onChange(particleTrailStarter(form,e.target.value,targets))}><option value="">选择后继续调参</option>{PARTICLE_TRAIL_STARTERS.map(p=><option key={p.name} value={p.name}>{p.icon} {p.name}</option>)}</select></label><small>会调整参照、持续发射、移动用时与基础方向，关闭风摆；保留纹理、生命曲线、颜色及整层节奏。可一次撤销。</small></details>
+ <ParticleTargetPreviewControls onPreview={onTargetPreview}/>
+ {missing&&<p role="status">{form.particleTargetSlot?`目标 ${form.particleTargetSlot} 本步不在场，${world?"暂不产生可见的新粒子，已有粒子继续结束；绑定会保留，目标回来后仅后续新发射的粒子可见，单次爆发不会补发。":"预览暂时隐藏；绑定会保留，后续该站位入场即可显示。"}`:"本步没有可选角色。先在前一步添加角色入场，再回来选择目标。"}</p>}
+ <small>下方示意以图中心代表角色站位点，偏移和范围按舞台尺寸计算。镜头统一作用于角色和特效；角色缩放、转身与独立动作不改变参照。静止画面中两种跟随方式相同，可展开移动参照试看，或在角色移动的剧情中静音试玩。</small></>}
+ {region?<StageParticleRegionEditor key={actor?`actor:${target!.slot}`:"stage"} value={region} direction={Number(form.particleDirection)||0} target={actor?{...target!,x:50,y:50}:undefined} centerBounds={actor?{minX:-50,maxX:150,minY:-50,maxY:150}:undefined} onPreview={r=>onPreview(r?values(r):null)} onCommit={r=>onChange({...form,...Object.fromEntries(Object.entries(values(r)).map(([k,n])=>[k,String(n)]))})}/>:<p role="status">{missing?"目标在场时，可直接拖动发射区域；现在仍可填写偏移和尺寸。":"先修正发射参照、偏移和范围数值，再直接调整。"}</p>}
+ <div className="effect-values">{actor?<>{numeric("particleTargetOffsetX","相对角色横向偏移百分比",-100,100)}{numeric("particleTargetOffsetY","相对角色纵向偏移百分比",-100,100)}</>:<>{numeric("emitterX","发射中心横向百分比",0,100)}{numeric("emitterY","发射中心纵向百分比",0,100)}</>}{numeric("emitterWidth","发射范围宽度百分比",1,200)}{numeric("emitterHeight","发射范围高度百分比",1,200)}</div>
+ <label className="effect-toggle"><input type="checkbox" aria-label="显示粒子发射范围参考" checked={showRegion} onChange={e=>onShowRegion(e.target.checked)}/>在真实预览中显示范围与方向</label>
+ {spaceError&&<p role="alert">角色参照需选择有效站位；相对偏移为−100%到100%，留空或超出范围时不能应用。</p>}
+ <small>舞台中心与角色偏移分别保留，切换参照可返回原位置。范围尺寸共用；粒子从范围内出生，随后按自己的方向、风力与生命变化运动。</small>
+ </section>;
+}

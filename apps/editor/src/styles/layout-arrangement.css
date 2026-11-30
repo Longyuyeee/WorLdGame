@@ -1,0 +1,33 @@
+.layout-arrangement-dialog .native-batch-body{grid-template-columns:minmax(340px,430px) minmax(0,1fr);height:min(700px,72dvh)}
+.layout-arrangement-dialog .object-editing-task-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:static}
+.layout-arrangement-dialog .object-editing-tasks{position:sticky;top:0;background:var(--surface,#fff);z-index:3;padding-bottom:7px}
+.layout-arrangement-dialog .object-editing-task-context{font-size:11px}
+.layout-arrangement-dialog .arrangement-add{display:flex;align-items:end;gap:8px;padding:8px 10px;border:1px solid #d5c5e8;border-radius:10px;background:var(--surface-soft,#f6f2fb);margin-bottom:10px}
+.arrangement-add label{flex:1;margin:0!important}.arrangement-add button{font-size:12px;min-height:38px}
+.layout-arrangement-dialog .arrangement-primary{background:#68449c;color:white;border-color:#68449c}
+.arrangement-buttons{display:flex;flex-wrap:wrap;gap:5px}.arrangement-buttons button{font-size:11px;min-height:32px}
+.arrangement-align{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-block:10px}.arrangement-align button{font-size:11px;min-height:36px}
+.layout-arrangement-dialog .arrangement-align button[aria-pressed=true]{background:#68449c;color:#fff}
+.layout-arrangement-dialog details{border:1px solid var(--border,#ddd);border-radius:9px;padding:8px;margin-block:8px;font-size:12px}
+.layout-arrangement-dialog summary{cursor:pointer;font-weight:600}
+.arrangement-targets{padding-left:18px}.arrangement-targets li{display:flex;gap:4px;align-items:center;margin-block:5px}.arrangement-targets li span{flex:1;font-size:11px}.arrangement-targets button{font-size:10px;padding:4px;min-height:30px}
+.arrangement-sequence{padding:0;list-style:none;display:grid;gap:8px}.arrangement-sequence li{padding:10px;border:1px solid var(--border,#ddd);border-radius:10px;background:var(--surface-soft,#f7f3fb)}
+.arrangement-size{display:flex;gap:8px;align-items:center}.arrangement-size label{flex:1}.arrangement-size>input{width:90px}
+.arrangement-change{display:grid;gap:6px;padding:10px;border:1px solid var(--border,#ddd);border-radius:9px;margin-block:8px;font-size:11px;line-height:1.6}.arrangement-change span{background:var(--surface-soft,#f7f3fb);padding:5px;border-radius:5px;overflow-wrap:anywhere}
+.layout-arrangement-dialog .native-batch-result-summary label{white-space:nowrap}
+.layout-arrangement-dialog .skin-preview--fit>.skin-preview-content{overflow:hidden}.layout-arrangement-dialog .skin-preview--fit .skin-preview-holder{min-height:0;flex:1 1 0%}
+@media(max-width:760px){.layout-arrangement-dialog .native-batch-body{display:flex;flex-direction:column;overflow:auto}.layout-arrangement-dialog .native-batch-inspector{overflow:visible}.layout-arrangement-dialog .native-batch-preview{min-height:380px}}
+
+.layout-arrangement-dialog .native-batch-result-summary>label:has(input){order:4}
+.layout-arrangement-dialog .native-batch-result-summary>span{order:5}
+.layout-arrangement-dialog .native-batch-result-summary select{min-height:30px;padding-block:3px;font-size:12px}
+.layout-arrangement-dialog .skin-preview>.skin-preview-content>.skin-preview-tools>span,.layout-arrangement-dialog .skin-preview>.skin-preview-content>.skin-preview-tools>select{display:none}
+
+.layout-arrangement-dialog .skin-layout-canvas-tools[aria-label="排版选区移动"]{min-height:0;padding:4px;margin:0;border:0;background:transparent;font-size:12px}
+.layout-arrangement-dialog .skin-layout-canvas-tools[aria-label="排版选区移动"]:has(>[role="status"]:empty){display:none}
+
+.layout-arrangement-dialog .arrangement-library-entry{width:100%;margin-bottom:10px;color:#68449c;border-color:#cdb9e4;font-size:12px}
+.arrangement-starters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.arrangement-starters article{border:1px solid var(--border,#ddd);background:var(--surface-soft,#f6f2fb);border-radius:10px;padding:10px}.arrangement-starters strong{font-size:12px}.arrangement-starters button{font-size:11px;min-height:30px}.arrangement-starters>p{grid-column:1/-1}
+.arrangement-recipe-steps{list-style:none;padding:0}.arrangement-recipe-steps li{border-bottom:1px solid var(--border,#ddd)}.arrangement-recipe-steps small{display:block;font-size:10px;opacity:.75}.arrangement-library-message{padding:8px;background:var(--surface-soft,#f6f2fb);border-radius:8px}
+
+.layout-arrangement-dialog .arrangement-take-nav{position:static;display:grid;grid-template-columns:1fr 1fr;gap:5px}.layout-arrangement-dialog .arrangement-take-nav button[aria-pressed=true]{background:#68449c;color:white;border-color:#68449c}

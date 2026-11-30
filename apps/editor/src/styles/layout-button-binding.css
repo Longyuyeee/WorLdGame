@@ -1,0 +1,66 @@
+.layout-binding-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.layout-binding-summary > div { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.layout-binding-summary span { color: var(--wg-color-text-secondary); }
+.layout-binding-rule { color: var(--wg-color-text-secondary); line-height: 1.55; }
+.app-shell .layout-binding-dialog[open] { width: min(780px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+.layout-binding-dialog > header div { min-width: 0; overflow-wrap: anywhere; }
+.layout-binding-dialog > header button { flex: none; }
+.layout-binding-dialog > .writer-dialog-body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.layout-binding-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.layout-binding-choices, .layout-binding-outcome { padding: 16px 20px; min-width: 0; }
+.layout-binding-choices, .layout-binding-outcome { overflow-y: auto; overscroll-behavior: contain; }
+.app-shell .layout-binding-dialog .layout-binding-choices fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.layout-binding-choices legend { margin-bottom: 8px; font-weight: 650; }
+.layout-binding-option-group { display: grid; gap: 6px; }
+.layout-binding-option-group h4 { font-size: 13px; margin: 8px 0 2px; color: var(--wg-color-text-secondary); }
+.app-shell .layout-binding-choices label {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 7px 11px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 9px;
+  background: var(--wg-color-bg-surface-1);
+  cursor: pointer;
+}
+.layout-binding-choices small { color: var(--wg-color-text-secondary); margin-inline-start: auto; }
+.app-shell .layout-binding-choices input[type="radio"] { width: 16px; height: 16px; min-height: 16px; margin: 0; padding: 0; flex: 0 0 16px; accent-color: var(--studio-accent); }
+.app-shell .layout-binding-choices label[data-selected="true"] {
+  border-color: var(--studio-accent);
+  background: color-mix(in srgb, var(--studio-accent) 11%, var(--wg-color-bg-surface-1));
+}
+.layout-binding-choices label:has(input:disabled) { color: var(--wg-color-text-secondary); cursor: default; }
+.layout-binding-outcome { display: grid; gap: 10px; align-content: start; border-inline-start: 1px solid var(--wg-color-border-subtle); background: var(--wg-color-bg-surface-2); }
+.layout-binding-outcome h3, .layout-binding-outcome p { margin: 0; }
+.layout-binding-outcome h3 { font-size: 16px; }
+.layout-binding-outcome p, .layout-binding-outcome small { line-height: 1.55; }
+.layout-binding-result { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--wg-color-border-subtle); border-radius: 10px; background: var(--wg-color-bg-surface-1); }
+.layout-binding-result strong { color: var(--studio-accent); }
+.layout-binding-destination { display: grid; gap: 6px; min-width: 0; }
+.layout-binding-destination select { min-width: 0; width: 100%; min-height: 44px; }
+.layout-binding-footer { display: flex; flex: none; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--wg-color-border-subtle); }
+.layout-binding-footer button { min-height: 44px; }
+.app-shell .layout-binding-footer .layout-binding-apply:not(:disabled) { color: white; background: var(--studio-accent); border-color: var(--studio-accent); font-weight: 650; }
+@media (max-width: 600px) {
+  .layout-binding-body { display: flex; flex-direction: column; overflow: auto; }
+  .layout-binding-choices, .layout-binding-outcome, .layout-binding-dialog > header, .layout-binding-footer { padding: 12px 14px; }
+  .layout-binding-choices, .layout-binding-outcome { flex: none; overflow-y: visible; }
+  .layout-binding-outcome { order: -1; border-inline-start: 0; border-bottom: 1px solid var(--wg-color-border-subtle); }
+}

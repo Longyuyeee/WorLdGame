@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { App } from './App';
@@ -15,7 +16,7 @@ it('shows variable meaning and scope while committing stable IDs', () => {
   fireEvent.change(input,{target:{value:'trust_scene'}});
   expect(within(input).getByRole('option',{name:'好感度 · 数值 · 场景 · trust_scene'})).toHaveValue('trust_scene');
   fireEvent.click(screen.getByRole('button',{name:'应用修改'}));
-  fireEvent.click(screen.getByRole('tab',{name:'Script'}));
+  chooseEditorControl("tab", "脚本");
   expect((screen.getByLabelText('权威脚本编辑器') as HTMLTextAreaElement).value).toContain('trust_scene');
   expect((screen.getByLabelText('权威脚本编辑器') as HTMLTextAreaElement).value).not.toContain('好感度');
 });

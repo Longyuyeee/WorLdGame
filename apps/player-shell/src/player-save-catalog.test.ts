@@ -74,7 +74,7 @@ describe("save catalog display boundary", () => {
     await store.write(slot());
     const v1 = createWorldPlayerSaveSlotV1(common());
     const { checkpointStepId: _checkpoint, schemaVersion: _schema, migratedFromSchemaVersion: _migration, ...v2Source } = slot();
-    const v2 = createWorldPlayerSaveSlotV2({ ...v2Source, kind: "manual", slotId: "manual-2" });
+    const v2 = createWorldPlayerSaveSlotV2({ ...v2Source, customMetadata: {}, kind: "manual", slotId: "manual-2" });
     await raw(factory, "catalog\0manual-1", v1);
     await raw(factory, "catalog\0manual-2", v2);
     vi.stubGlobal("TextEncoder", class { encode() { throw Error("catalog must not encode payload"); } });

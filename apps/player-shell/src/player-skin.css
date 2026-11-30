@@ -9,6 +9,8 @@
 .player-shell[data-player-skin="1"] .player-title-cover { opacity: var(--skin-cover-opacity); }
 .player-shell[data-player-skin="1"] :is(.player-title-screen .player-eyebrow, .player-dialogue__speaker) { color: var(--skin-speaker); }
 .player-shell[data-player-skin="1"] .player-primary { color: var(--skin-button-text); border-radius: var(--skin-button-radius); }
+.player-shell[data-skin-title-action-radius] .player-title-screen [data-title-start],
+.player-shell[data-skin-title-action-radius] .player-title-actions button { border-radius: var(--skin-title-action-radius); }
 .player-shell[data-player-skin="1"] .player-title-actions { justify-content: inherit; }
 .player-shell[data-player-skin="1"] .player-dialogue { left: max(12px, calc((100% - var(--skin-window-width)) / 2)); right: max(12px, calc((100% - var(--skin-window-width)) / 2)); border-radius: var(--skin-window-radius); padding: var(--skin-window-padding); border-color: var(--skin-border); color: var(--skin-text); background: var(--skin-window); background-image: var(--skin-window-image); background-size: 100% 100%; }
 .player-shell[data-player-skin="1"] .player-dialogue__speaker { font-family: var(--skin-font-name); font-size: var(--skin-name-size); }

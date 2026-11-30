@@ -51,7 +51,7 @@ async function author() {
   await p.goto(ui); await p.getByLabel('导入工程 ZIP', { exact: true }).setInputFiles(path.join(baseline, 'before-rain-stops-project.zip')); await ready(); await nav('检查'); await p.getByLabel('导入校订记录', { exact: true }).setInputFiles(path.join(baseline, 'before-rain-stops.worldreview')); await button(p, '待跟进 25').waitFor();
   for (const issue of issues) {
     await scene(issue.scene); await view('写作'); await p.locator(`#statement-card-${issue.statementId}`).click();
-    if (await button(p, '打开预览').count()) await button(p, '打开预览').click(); const options = p.locator('.preview-run-options'); if (!await options.evaluate(el => el.open)) await options.locator('summary').click(); await button(p, '从当前场景运行').click();
+    if (await button(p, '打开预览').count()) await button(p, '打开预览').click(); await p.getByRole('button', { name: '选择试玩起点', exact: true }).click(); await button(p, '从当前场景运行').click();
     for (let i = 0; i < 100 && await p.getByTestId('preview-step').getAttribute('data-statement-id') !== issue.statementId; i++) await next();
     assert.equal(await p.getByTestId('preview-step').getAttribute('data-statement-id'), issue.statementId); await button(p, '记录问题').click(); await p.getByLabel('校订问题描述', { exact: true }).fill(issue.reason); await p.getByLabel('校订问题类型', { exact: true }).selectOption('stage'); await button(p, '保存校订记录').click(); await button(p, '退出试玩').click();
   }

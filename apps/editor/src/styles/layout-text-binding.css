@@ -1,0 +1,16 @@
+.layout-text-binding { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; margin-block: 10px; border: 1px solid var(--border-color, #88769d66); border-radius: 14px; background: color-mix(in srgb, var(--accent-color, #9877d4) 7%, transparent); min-width: 0; }
+.layout-text-binding label { display: grid; gap: 6px; min-width: 0; }
+.layout-text-binding .layout-text-binding-switch { display: flex; align-items: center; gap: 8px; }
+.layout-text-binding-switch input { width: auto; flex: none; }
+.layout-text-binding-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.layout-text-binding input:not([type=checkbox]), .layout-text-binding select, .layout-text-binding textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.layout-text-binding-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.layout-text-binding-presets button { font-size: 12px; }
+.layout-text-binding-result { margin: 0; padding: 10px; background: #8060ad18; border-radius: 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.layout-text-binding small { line-height: 1.6; }
+.app-shell .skin-editor :is(.layout-workspace, .layout-template-dialog) .layout-text-binding { box-sizing: border-box; max-width: 100%; }
+.app-shell .skin-editor :is(.layout-workspace, .layout-template-dialog) .layout-text-binding label { min-width: 0; }
+.app-shell .skin-editor :is(.layout-workspace, .layout-template-dialog) .layout-text-binding :is(button,select,input:not([type=checkbox]),textarea) { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px; white-space: normal; }
+.app-shell .skin-editor :is(.layout-workspace, .layout-template-dialog) .layout-text-binding-switch { display: flex; align-items: center; min-height: 44px; }
+.app-shell .skin-editor :is(.layout-workspace, .layout-template-dialog) .layout-text-binding-switch input[type=checkbox] { width: 18px; min-width: 18px; height: 18px; min-height: 18px; padding: 0; margin: 0; flex: 0 0 18px; }
+@media (max-width: 480px) { .layout-text-binding-fields { grid-template-columns: 1fr; } }

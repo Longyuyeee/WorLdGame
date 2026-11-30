@@ -1,0 +1,50 @@
+.layout-conditions { display: grid; gap: 12px; min-width: 0; }
+.layout-action-list { display: grid; gap: 5px; padding: 0; list-style: none; margin: 0; max-height: 220px; overflow-y: auto; }
+.layout-action-list button { display: flex; align-items: center; gap: 8px; text-align: left; width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.layout-action-list button > span { flex-shrink: 0; color: #8970d5; }
+.layout-action-list button[aria-pressed="true"] { background: #8970d512; border-color: #8970d5; }
+.layout-action-detail { display: grid; gap: 12px; padding: 12px; margin: 0; min-width: 0; border: 1px solid var(--border, #ddd6ee); border-radius: 12px; }
+.layout-action-detail > label { display: grid; gap: 6px; min-width: 0; }
+.layout-condition-targets { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+.layout-condition-targets button { display: grid; gap: 4px; padding: 8px 3px; white-space: normal; font-size: 11px; }
+.layout-condition-targets button > span { color: #8970d5; font-size: 19px; }
+.layout-condition-targets button:nth-child(2) > span { color: #269a91; }
+.layout-condition-targets button:nth-child(3) > span { color: #d58831; }
+.layout-condition-targets button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent, #8567ce) 12%, transparent); border-color: var(--accent, #8567ce); }
+.layout-condition-targets small { font-size: 10px; opacity: .7; }
+.layout-condition-switch { display: flex !important; align-items: center; gap: 8px; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-condition-switch { min-height: 44px; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-condition-switch > input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-width: 18px; min-height: 18px; max-height: 18px; padding: 0; margin: 0; accent-color: var(--accent, #7960dc); }
+.layout-condition-rules { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.layout-condition-rules li { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border, #ddd6ee); border-radius: 12px; min-width: 0; background: #8871c807; }
+.layout-condition-rules label, .layout-conditions > label { display: grid; gap: 6px; min-width: 0; }
+.layout-condition-comparison, .layout-condition-row-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.layout-condition-result { border-left: 3px solid #8970d5; padding: 10px; background: #8970d509; font-size: 12px; line-height: 1.7; }
+.layout-condition-rules [role="alert"] { color: #b94e44; }
+.app-shell .layout-conditions :is(button,select,input:not([type="checkbox"])), .app-shell .skin-preview .layout-state-experiment :is(button,select,input), .layout-state-experiment-dialog :is(button,select,input) { min-height: 44px; box-sizing: border-box; min-width: 0; max-width: 100%; }
+.layout-state-experiment { border: 1px solid var(--border, #ddd6ee); border-radius: 12px; margin: 0 0 12px; padding: 10px; min-width: 0; }
+.layout-state-experiment > header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.layout-state-experiment > header > small { font-size: 10px; opacity: .7; }
+.layout-state-experiment > header > button { padding: 6px; font-size: 11px; white-space: normal; }
+.layout-state-experiment .layout-state-results { margin: 5px 0 0; }
+.layout-state-summary { margin-top: 6px; font-size: 11px; }
+.layout-state-summary > summary { cursor: pointer; padding: 5px 0; }
+.layout-state-summary .layout-state-results { max-height: 140px; overflow-y: auto; }
+.layout-state-experiment-dialog { width: min(640px, calc(100vw - 32px)); max-height: min(680px, 90dvh); box-sizing: border-box; padding: 22px; border: 1px solid var(--border, #ddd6ee); border-radius: 18px; color: var(--text-primary, #262335); background: var(--surface, #fff); overflow: auto; }
+.layout-state-experiment-dialog::backdrop { background: #19132e88; }
+.layout-state-experiment-dialog > header, .layout-state-experiment-dialog > footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.layout-state-experiment-dialog h3 { font-size: 17px; margin: 0; }
+.layout-state-experiment-dialog > p { font-size: 12px; line-height: 1.8; }
+.layout-state-experiment-dialog > footer { position: sticky; bottom: -22px; padding-block: 12px; background: inherit; }
+.layout-state-experiment-dialog > footer > button:last-child { color: #fff; background: var(--accent, #7960dc); border-color: transparent; }
+.layout-state-test-values { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 10px; }
+.layout-state-test-values label { display: grid; gap: 6px; font-size: 12px; min-width: 0; }
+.layout-state-test-values :is(input,select) { width: 100%; padding: 8px; border: 1px solid var(--border, #ddd6ee); border-radius: 8px; color: inherit; background: var(--surface, #fff); }
+.layout-state-results { display: grid; gap: 5px; padding: 0; list-style: none; font-size: 11px; }
+.layout-state-results li { overflow-wrap: anywhere; }
+.skin-editor .layout-workspace .layout-property-nav { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.skin-editor .layout-workspace .layout-property-nav button { min-height: 44px; }
+.app-shell .skin-editor .skin-preview .layout-state-experiment .layout-state-experiment-dialog :is(button,select,input) { min-height: 44px; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-conditions :is(button,select,input:not([type="checkbox"])) { min-height: 44px; }
+.layout-state-nav { grid-template-columns: repeat(auto-fit,minmax(64px,1fr)); }
+.skin-editor .layout-workspace .layout-state-nav button { min-height: 44px; }

@@ -12,16 +12,19 @@ it("applies a previewed line effect only on explicit confirmation and protects r
   const p = props(); p.onApply.mockImplementationOnce(() => { throw Error("事务被拒绝"); });
   render(<MotionPresetDialog {...p} />);
   fireEvent.click(screen.getByRole("button", { name: "文字轻提" }));
+  fireEvent.click(screen.getByRole("button", { name: "调参数" }));
   fireEvent.change(screen.getByLabelText("动效时长"), { target: { value: "1200" } });
   expect(p.onApply).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "应用到当前剧情" }));
   expect(screen.getByRole("status")).toHaveTextContent("事务被拒绝");
   expect(p.onClose).not.toHaveBeenCalled(); expect(screen.getByLabelText("动效时长")).toHaveValue(1200);
   fireEvent.click(screen.getByRole("button", { name: "应用到当前剧情" }));
-  expect(p.onClose).toHaveBeenCalledOnce(); expect(p.onApply.mock.calls[1]![0]).toHaveLength(2);
+  expect(p.onClose).not.toHaveBeenCalled(); expect(p.onApply.mock.calls[1]![0]).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "返回故事" })); expect(p.onClose).toHaveBeenCalledOnce();
 });
 it("stores a named project preset without applying it to the story", () => {
   const p = props(); render(<MotionPresetDialog {...p} />);
+  fireEvent.click(screen.getByRole("button", { name: "保存复用" }));
   fireEvent.change(screen.getByLabelText("动效预设名称"), { target: { value: "回信的强调" } });
   fireEvent.click(screen.getByRole("button", { name: "保存为工程预设" }));
   expect(readMotionPresets(p.onProjectChange.mock.calls[0]![0])).toMatchObject([{ name: "回信的强调", target: "text" }]);
@@ -29,14 +32,13 @@ it("stores a named project preset without applying it to the story", () => {
 });
 it("shows only relevant controls and blocks invalid drafts before mutation", () => {
   const p = props(); render(<MotionPresetDialog {...p} />);
+  fireEvent.click(screen.getByRole("button", { name: "调参数" }));
   fireEvent.change(screen.getByLabelText("动效时长"), { target: { value: "9999" } });
   expect(screen.getByRole("button", { name: "应用到当前剧情" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "保存复用" }));
   expect(screen.getByRole("button", { name: "保存为工程预设" })).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("动效对象"), { target: { value: "character" } });
-  expect(screen.queryByLabelText("动效重复次数")).not.toBeInTheDocument();
-  expect(screen.queryByLabelText("动效强度")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "轻柔呼吸" }));
-  expect(screen.getByLabelText("动效重复次数")).toHaveValue(3);
-  fireEvent.click(screen.getByRole("button", { name: "停止人物动效" }));
+  fireEvent.click(screen.getByRole("button", { name: "选效果" }));
+  fireEvent.click(screen.getByRole("button", { name: "停止文字动效" }));
+  fireEvent.click(screen.getByRole("button", { name: "调参数" }));
   expect(screen.queryByLabelText("动效时长")).not.toBeInTheDocument();
 });

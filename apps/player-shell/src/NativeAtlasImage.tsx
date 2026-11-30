@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState, type ImgHTMLAttributes, type 
 import { releaseAnimationsOnDetach } from "./owned-animations";
 import { acquireNativeAtlasImage, acquireOrdinaryCanvasImage, nativeAtlasDiagnostics, waitForOrdinaryImageRelease, type NativeAtlasSource } from "./native-atlas";
 import { IMAGE_LOAD_TIMEOUT_MS } from "./image-load-policy";
-import { ImageResourceBudgetError, OrdinaryImageRetiringError } from "./image-resource-policy";
+import { ImageRenderBudgetBusyError, ImageResourceBudgetError, OrdinaryImageRetiringError } from "./image-resource-policy";
+import { useCharacterFace, type PlayerPortraitFace } from "./use-character-face";
+import { useExternalPortrait, type ExternalPortraitView } from "./use-external-portrait";
 
 const identities = new WeakMap<NativeAtlasSource["group"], number>();
 let nextIdentity = 0;
@@ -11,19 +13,104 @@ function identity(atlas: NativeAtlasSource) {
   return `${identities.get(atlas.group)}:${atlas.assetId}`;
 }
 
-export function NativeAtlasImage({ atlas, canvasSampling, onResourceFailure, onResourceState, hideResourceError, motionOwner, ...props }: ImgHTMLAttributes<HTMLImageElement> & { atlas?: NativeAtlasSource | undefined; canvasSampling?: boolean | undefined; hideResourceError?: boolean | undefined; motionOwner?: boolean | undefined; onResourceFailure?: (() => void) | undefined; onResourceState?: ((state: "loading" | "ready" | "error" | "timeout" | "budget" | "released") => void) | undefined }) {
-  return atlas || canvasSampling ? <AtlasCanvas key={`${atlas ? identity(atlas) : "ordinary"}:${props.src}`} atlas={atlas} motionOwner={motionOwner} hideResourceError={hideResourceError} onResourceFailure={onResourceFailure} onResourceState={onResourceState} imageProps={props} /> : <img {...props} ref={motionOwner ? releaseAnimationsOnDetach : undefined} />;
+type NativeAtlasImageProps = ImgHTMLAttributes<HTMLImageElement> & {
+  atlas?: NativeAtlasSource | undefined; canvasSampling?: boolean | undefined; face?: PlayerPortraitFace | undefined;
+  hideResourceError?: boolean | undefined; motionOwner?: boolean | undefined; onMotionDetach?: ((element: HTMLElement) => void) | undefined;
+  onResourceFailure?: (() => void) | undefined;
+  onResourceState?: ((state: "loading" | "ready" | "error" | "timeout" | "budget" | "released") => void) | undefined;
+};
+
+const portraitFallbackRelease = new EventTarget();
+
+export function ExternalPortraitImage({ external, ...props }: NativeAtlasImageProps & { external: ExternalPortraitView | undefined; "data-stage-slot"?: string | undefined }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const state = useExternalPortrait(external, canvas);
+  const ready = state.status === "ready";
+  const { src: _src, alt, atlas: _atlas, canvasSampling: _sampling, face: _face, motionOwner, hideResourceError: _hide,
+    onMotionDetach, onResourceState: _state, onResourceFailure: _failure, onLoad: _load, onError: _error,
+    onAnimationEnd, style, "data-stage-slot": slot, ...canvasProps } = props;
+  const fallbackFailure = useRef<"error" | "timeout" | "budget" | undefined>(undefined);
+  const [fallbackAttempt, setFallbackAttempt] = useState(0);
+  const callbacks = useRef({ status: state.status, report: _state, fail: _failure });
+  callbacks.current = { status: state.status, report: _state, fail: _failure };
+  useEffect(() => {
+    const retry = () => {
+      if (callbacks.current.status === "ready" || fallbackFailure.current !== "budget") return;
+      fallbackFailure.current = undefined;
+      setFallbackAttempt(attempt => attempt + 1);
+    };
+    portraitFallbackRelease.addEventListener("release", retry);
+    return () => portraitFallbackRelease.removeEventListener("release", retry);
+  }, []);
+  useEffect(() => {
+    if (state.status === "ready") {
+      fallbackFailure.current = undefined;
+      callbacks.current.report?.("ready");
+      // The unmounted substitute has returned its image budget to the stage.
+      portraitFallbackRelease.dispatchEvent(new Event("release"));
+    } else if (state.status === "failed" && fallbackFailure.current) {
+      callbacks.current.report?.(fallbackFailure.current);
+      callbacks.current.fail?.();
+      if (fallbackFailure.current !== "budget") fallbackFailure.current = undefined;
+    }
+  }, [state.status]);
+  const ownCanvas = useCallback((element: HTMLCanvasElement | null) => {
+    canvas.current = element;
+    if (!element) return;
+    const release = motionOwner ? releaseAnimationsOnDetach(element) : undefined;
+    return () => { onMotionDetach?.(element); release?.(); };
+  }, [motionOwner, onMotionDetach]);
+  return <>
+    {!ready && <NativeAtlasImage key={fallbackAttempt} {...props}
+      onResourceState={value => {
+        if (callbacks.current.status === "ready") return;
+        if (value === "error" || value === "timeout" || value === "budget") fallbackFailure.current = value;
+        else if (value === "ready") fallbackFailure.current = undefined;
+        if (callbacks.current.status === "loading" && value === fallbackFailure.current) return;
+        callbacks.current.report?.(value);
+      }}
+      onResourceFailure={() => { if (callbacks.current.status !== "loading") callbacks.current.fail?.(); }}
+      onError={event => {
+        if (callbacks.current.status === "loading") fallbackFailure.current ??= "error";
+        else _error?.(event);
+      }}
+      data-external-portrait={state.status === "loading" ? "preparing" : "fallback"} />}
+    {external && <canvas {...canvasProps as unknown as CanvasHTMLAttributes<HTMLCanvasElement>}
+      ref={ownCanvas} width={external.width} height={external.height} data-stage-slot={ready ? slot : undefined}
+      aria-hidden={!ready || props["aria-hidden"]} aria-label={alt} role="img"
+      data-external-portrait={ready ? external.engine : undefined}
+      onAnimationEnd={ready ? onAnimationEnd as CanvasHTMLAttributes<HTMLCanvasElement>["onAnimationEnd"] : undefined}
+      style={ready ? style : { ...style, visibility: "hidden" }} />}
+  </>;
 }
-function AtlasCanvas({ atlas, imageProps, onResourceFailure, onResourceState, hideResourceError, motionOwner }: { atlas: NativeAtlasSource | undefined; imageProps: ImgHTMLAttributes<HTMLImageElement>; motionOwner: boolean | undefined; hideResourceError: boolean | undefined; onResourceFailure: (() => void) | undefined; onResourceState: ((state: "loading" | "ready" | "error" | "timeout" | "budget" | "released") => void) | undefined }) {
+
+export function NativeAtlasImage({ atlas, canvasSampling, face, external: _external, onResourceFailure, onResourceState, hideResourceError, motionOwner, onMotionDetach, ...props }: NativeAtlasImageProps & { external?: ExternalPortraitView | undefined }) {
+  const ownImage=useCallback((element:HTMLImageElement|null)=>{if(!element)return;const release=motionOwner?releaseAnimationsOnDetach(element):undefined;return ()=>{onMotionDetach?.(element);release?.();};},[motionOwner,onMotionDetach]);
+  return atlas || canvasSampling || face ? <AtlasCanvas key={`${atlas ? identity(atlas) : "ordinary"}:${props.src}:${face?.rigKey ?? ""}`} atlas={atlas} face={face} motionOwner={motionOwner} onMotionDetach={onMotionDetach} hideResourceError={hideResourceError} onResourceFailure={onResourceFailure} onResourceState={onResourceState} imageProps={props} /> : <img {...props} ref={ownImage} />;
+}
+function AtlasCanvas({ atlas, imageProps, face, onResourceFailure, onResourceState, hideResourceError, motionOwner, onMotionDetach }: { atlas: NativeAtlasSource | undefined; imageProps: ImgHTMLAttributes<HTMLImageElement>; face: PlayerPortraitFace | undefined; motionOwner: boolean | undefined; onMotionDetach:((element:HTMLElement)=>void)|undefined; hideResourceError: boolean | undefined; onResourceFailure: (() => void) | undefined; onResourceState: ((state: "loading" | "ready" | "error" | "timeout" | "budget" | "released") => void) | undefined }) {
   const report=useRef(onResourceState);report.current=onResourceState;
   const ref = useRef<HTMLCanvasElement>(null), [failed, setFailed] = useState(false);
-  const ownCanvas = useCallback((element: HTMLCanvasElement | null) => { ref.current = element; if (element && motionOwner) return releaseAnimationsOnDetach(element); }, [motionOwner]);
+  const ownCanvas = useCallback((element: HTMLCanvasElement | null) => { ref.current = element; if(!element)return;const release=motionOwner?releaseAnimationsOnDetach(element):undefined;return ()=>{onMotionDetach?.(element);release?.();}; }, [motionOwner,onMotionDetach]);
+  const ownFallback=useCallback((element:HTMLImageElement|null)=>{if(!element)return;const release=motionOwner?releaseAnimationsOnDetach(element):undefined;return ()=>{onMotionDetach?.(element);release?.();};},[motionOwner,onMotionDetach]);
   const [resourceError, setResourceError] = useState<"failed" | "timeout" | "budget" | null>(null), [attempt, setAttempt] = useState(0);
   const [fallbackUrl, setFallbackUrl] = useState(imageProps.src ?? "");
   const [preparing, setPreparing] = useState(true);
+  const faceState = useCharacterFace(face, ref);
+  const loadStatic = faceState === "unused" || faceState === "failed";
   const failureCallback = useRef(onResourceFailure); failureCallback.current = onResourceFailure;
   const events = useRef({ ready: () => {}, fail: () => {} });
   useEffect(() => {
+    if (loadStatic) return;
+    setPreparing(faceState === "loading");
+    if (faceState === "ready" && ref.current) {
+      ref.current.dataset.nativeAtlas = "layered-portrait";
+      ref.current.dataset.canvasSampling = "ready";
+    }
+    report.current?.(faceState === "ready" ? "ready" : "loading");
+  }, [faceState, loadStatic]);
+  useEffect(() => {
+    if (!loadStatic) return;
     let active = true, release: (() => void) | undefined, releaseFallback: (() => void) | undefined;
     const controller = new AbortController();
     const canvas = ref.current;
@@ -51,8 +138,10 @@ function AtlasCanvas({ atlas, imageProps, onResourceFailure, onResourceState, hi
       let image;
       try { image = await acquireOrdinaryCanvasImage(url,canvas,controller.signal); }
       catch (error) {
-        if (!(error instanceof OrdinaryImageRetiringError)) throw error;
-        await waitForOrdinaryImageRelease(controller.signal); controller.signal.throwIfAborted();
+        const budgetBusy = error instanceof ImageRenderBudgetBusyError;
+        if (!budgetBusy && !(error instanceof OrdinaryImageRetiringError)) throw error;
+        await waitForOrdinaryImageRelease(controller.signal, budgetBusy);
+        controller.signal.throwIfAborted();
         image = await acquireOrdinaryCanvasImage(url,canvas,controller.signal);
       }
       return {image,mode:atlas?"fallback":"ordinary"};
@@ -64,10 +153,10 @@ function AtlasCanvas({ atlas, imageProps, onResourceFailure, onResourceState, hi
       canvas.dataset.nativeAtlasAccountedBytes = String(nativeAtlasDiagnostics().accountedBytes);
     }).catch(error => { if (!active)return;if(error instanceof ImageResourceBudgetError)fail("budget");else if(error instanceof DOMException&&error.name==="TimeoutError")fail("timeout");else setFailed(true); });
     return () => { active = false; clearTimeout(timer); controller.abort(); free(); report.current?.("released"); };
-  }, [atlas?.group, atlas?.assetId, imageProps.src, attempt]);
+  }, [atlas?.group, atlas?.assetId, imageProps.src, attempt, loadStatic]);
   if (resourceError && hideResourceError) return null;
   if(resourceError)return <div role="alert" style={{position:"absolute",zIndex:20,inset:"30% 10% auto",padding:16,background:"#181827",color:"white"}}>{resourceError === "timeout" ? "画面加载超时，已停止自动推进。可以重试或手动继续。" : resourceError === "budget" ? "画面资源超过安全预算或仍在释放，已停止自动推进。可稍后重试或手动继续。" : "画面资源未能加载，请重试；若仍失败，请重新下载完整游戏。"}<button type="button" style={{minHeight:44,pointerEvents:"auto"}} onClick={event=>{event.stopPropagation();setResourceError(null);setFailed(false);setPreparing(true);setAttempt(value=>value+1);}}>重试画面资源</button></div>;
-  if (failed) return <img {...imageProps} ref={motionOwner ? releaseAnimationsOnDetach : undefined} src={fallbackUrl} aria-busy={preparing} onLoad={event=>{events.current.ready();imageProps.onLoad?.(event);}} onError={event=>{events.current.fail();imageProps.onError?.(event);}} data-native-atlas={atlas?"fallback":"ordinary"} data-canvas-sampling="emergency-img" title="Canvas 暂不可用，已降级普通图片；缩放采样可能不同" />;
+  if (failed) return <img {...imageProps} ref={ownFallback} src={fallbackUrl} aria-busy={preparing} onLoad={event=>{events.current.ready();imageProps.onLoad?.(event);}} onError={event=>{events.current.fail();imageProps.onError?.(event);}} data-native-atlas={atlas?"fallback":"ordinary"} data-canvas-sampling="emergency-img" title="Canvas 暂不可用，已降级普通图片；缩放采样可能不同" />;
   const { src: _src, alt, onError: _onError, onLoad: _onLoad, ...rest } = imageProps;
   return <><canvas {...rest as unknown as CanvasHTMLAttributes<HTMLCanvasElement>} ref={ownCanvas} role="img" aria-label={alt} aria-busy={preparing} data-native-atlas="loading" />{preparing&&<span role="status" style={{position:"absolute",zIndex:20,top:12,left:12,background:"#181827",color:"white",padding:8,pointerEvents:"none"}}>正在准备画面资源…</span>}</>;
 }

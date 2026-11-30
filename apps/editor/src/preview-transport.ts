@@ -1,4 +1,5 @@
 import type { StoryStatement } from "@world-studio/story-core";
+import { inspectDirectiveArguments } from "@world-studio/story-language";
 
 export type PreviewSpeedId = "half" | "normal" | "double" | "quad" | "instant";
 export type PreviewStopReason = "manual" | "manual-step" | "choice" | "ending" | "scene-end" | "blocked";
@@ -79,7 +80,7 @@ function baseStepDelayMs(statement: StoryStatement): number {
     case "narration":
       return Math.min(5_000, Math.max(1_200, 900 + [...statement.text].length * 55));
     case "direction":
-      return 1_800;
+      return statement.command === "camera" && inspectDirectiveArguments(statement.summary).parameters.sceneAt !== undefined ? 0 : 1_800;
     case "wait": {
       const milliseconds = /ms$/i.test(statement.duration) ? Number.parseFloat(statement.duration) : Number.parseFloat(statement.duration) * 1_000;
       return Number.isFinite(milliseconds) ? Math.max(0, milliseconds) : 0;

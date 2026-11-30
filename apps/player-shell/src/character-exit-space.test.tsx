@@ -1,0 +1,21 @@
+import { act,fireEvent,render,screen } from "@testing-library/react";
+import { expect,it } from "vitest";
+import { createProjectTemplate } from "@world-studio/project-domain";
+import { createPlayerCore,createPlayerCoreSessionSaveV1,createPlayerCoreSnapshotV1,dispatchPlayerCoreIntentV1,loadPlayerCoreSessionSaveV1 } from "@world-studio/player-core";
+import { PlayerShell } from "./PlayerShell";
+import { derivePlayerStagePresentationV1 } from "./player-presentation-adapter";
+const media=[{assetId:"actor",displayName:"人物",mimeType:"image/png",url:"data:image/png;base64,AA=="}];
+function project(){const p=createProjectTemplate("路径退场","018f08d8-71a1-7bc2-a627-2f4a843ee150"),id=p.manifest.entrySceneId;return {...p,assets:{...p.assets,assets:[{assetId:"actor",kind:"character"}]},scripts:{[id]:{schemaVersion:1 as const,sceneId:id,statements:[{id:"show",kind:"direction",command:"show",summary:"action=show asset=actor slot=main x=25 y=80 scale=0.9 motion=none motionExit=shrink-out motionExitDuration=1400ms motionExitUnit=stage motionExitPivotX=25 motionExitPivotY=75 motionExitPath=bezier motionExitEndX=18 motionExitEndY=-6 motionExitControl1X=0 motionExitControl1Y=-14 motionExitControl2X=18 motionExitControl2Y=8 motionExitAfter=at-time motionExitDelay=500ms motionExitScale=0.4"},{id:"one",kind:"narration",textId:"one_words",text:"沿曲线离开"},{id:"two",kind:"narration",textId:"two_words",text:"仍可继续阅读"},{id:"keep",kind:"direction",command:"show",summary:"action=show asset=actor slot=main x=25 y=80 scale=0.9 motion=none motionHandoff=keep"},{id:"three",kind:"narration",textId:"three_words",text:"保持退场"},{id:"end",kind:"end",endingName:"完成"}]}}};}
+it("renders a single eased exit progress, finishes hidden and keeps the same performance through reading",async()=>{
+ const p=project(),view=render(<PlayerShell project={p} mediaAssets={media} editorPreview={{autoStart:true}}/>);await act(async()=>{});
+ const actor=view.container.querySelector('[data-stage-slot="main"]') as HTMLElement;expect(view.container.querySelector('main')).toHaveAttribute("data-player-muted","true");expect(actor).toHaveAttribute("data-story-space","true");expect(actor.style.animationName).toBe("story-combo-exit-path");expect(actor.style.animationTimingFunction).toBe("ease-in-out");expect(actor.style.animationDelay).toBe("500ms");
+ expect(actor.style.getPropertyValue("--story-exit-x")).toContain("var(--story-exit-progress)");expect(actor.style.getPropertyValue("--story-exit-x")).toContain("var(--story-stage-width, 0px)");expect(actor.style.getPropertyValue("--story-exit-target-scale")).toBe("0.4");
+ const end=new Event("animationend",{bubbles:true});Object.defineProperty(end,"animationName",{value:"story-combo-exit-path"});fireEvent(actor,end);expect(actor).toHaveAttribute("data-story-exit-finished","true");
+ fireEvent.click(screen.getByRole("button",{name:"继续下一句"}));await act(async()=>{});expect(screen.getByText("仍可继续阅读")).toBeVisible();expect(view.container.querySelector('[data-stage-slot="main"]')).toBe(actor);expect(actor).toHaveAttribute("data-story-exit-finished","true");
+});
+it("preserves full path, units, center and exit identity through keep, history and a session save",()=>{
+ const p=project();let core=dispatchPlayerCoreIntentV1(createPlayerCore(p),p,{kind:"primary"});core=dispatchPlayerCoreIntentV1(core,p,{kind:"primary"});core=dispatchPlayerCoreIntentV1(core,p,{kind:"primary"});
+ const stage=derivePlayerStagePresentationV1(createPlayerCoreSnapshotV1(core),media).characters[0]!;expect(stage.motion?.composition?.exit).toMatchObject({unit:"stage",pivotX:25,pivotY:75,path:{x:18,y:-6,control2Y:8}});expect(stage.exitStartDelay).toBe(500);
+ const save=createPlayerCoreSessionSaveV1(core);if(!save.ok)throw Error("save failed");const loaded=loadPlayerCoreSessionSaveV1(createPlayerCore(p),save.serialized);if(!loaded.ok)throw Error("load failed");expect(derivePlayerStagePresentationV1(createPlayerCoreSnapshotV1(loaded.state),media).characters[0]).toEqual(stage);
+ const back=dispatchPlayerCoreIntentV1(core,p,{kind:"back"}),forward=dispatchPlayerCoreIntentV1(back,p,{kind:"forward"});expect(derivePlayerStagePresentationV1(createPlayerCoreSnapshotV1(forward),media).characters[0]).toEqual(stage);
+});

@@ -1,0 +1,33 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { applyWebPlayerAppearance, createProjectTemplate, defaultWebLayoutMotionCue, defaultWebPageLayout, defaultWebPlayerLayout, defaultWebPlayerSkin, DEFAULT_WEB_PLAYER_APPEARANCE, readWebPlayerAppearance, type WebLayoutComponent } from "@world-studio/project-domain";
+import { withProjectSettings } from "@world-studio/gal-settings";
+import { PlayerShell } from "./PlayerShell";
+import { PlayerLayoutComponents } from "./PlayerLayout";
+const originalAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "animate");
+afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); if (originalAnimate) Object.defineProperty(HTMLElement.prototype, "animate", originalAnimate); else Reflect.deleteProperty(HTMLElement.prototype, "animate"); });
+const row: WebLayoutComponent = { id: "layout_1", kind: "button", text: "获得线索", action: "preferences", assetId: "", fit: "contain", desktop: defaultWebPageLayout("reading").desktop.primary, mobile: null, interaction: { then: "none", operations: [{ variableId: "score", operation: "add", value: 5 }, { variableId: "flag", operation: "toggle" }] }, conditions: { selected: { match: "all", rules: [{ variableId: "flag", operator: "eq", value: true }] } } };
+function fixture(then: "none" | "action" = "none") {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000); vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(560);
+  const base = createProjectTemplate("按钮变量", "layout-variable-shell"), id = base.manifest.entrySceneId;
+  return applyWebPlayerAppearance({ ...base, settings: withProjectSettings(base.settings, { text: { revealMode: "instant" } }), variables: { schemaVersion: 1, variables: [{ id: "score", name: "好感度", type: "number", defaultValue: 10, scope: "story" }, { id: "flag", name: "已解锁", type: "boolean", defaultValue: false, scope: "story" }] }, scripts: { [id]: { ...base.scripts[id]!, statements: [{ id: "one", textId: "text_one", kind: "narration", text: "停留在当前这句话" }, { id: "two", textId: "text_two", kind: "narration", text: "下一句话" }, { id: "end", kind: "end", endingName: "结束" }] } } }, { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin: { ...defaultWebPlayerSkin(), layout: { ...defaultWebPlayerLayout(), title: { ...defaultWebPageLayout("title"), enabled: true, components: [{ ...row, interaction: { ...row.interaction!, then } }] }, reading: { ...defaultWebPageLayout("reading"), enabled: true, components: [{ ...row, interaction: { ...row.interaction!, then } }] } } } });
+}
+it("changes actual game variables and selection while staying on the line, then advances normally", async () => {
+  const animate = vi.fn((_frames: Keyframe[], _options: KeyframeAnimationOptions) => ({ finished: new Promise<void>(() => {}), cancel: vi.fn() })); Object.defineProperty(HTMLElement.prototype, "animate", { configurable: true, value: animate }); vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1200);
+  const source = fixture(), appearance = readWebPlayerAppearance(source)!, skin = appearance.skin!, layout = skin.layout!;
+  const base = applyWebPlayerAppearance(source, { ...appearance, skin: { ...skin, layout: { ...layout, reading: { ...layout.reading, components: [{ ...row, motion: { emphasis: { ...defaultWebLayoutMotionCue("emphasis", "glow"), trigger: "condition", condition: { target: "selected", mode: "each", initial: false } } } }] } } } });
+  const { container } = render(<PlayerShell project={base} />); expect(screen.getByRole("button", { name: row.text })).toBeDisabled(); fireEvent.click(screen.getByRole("button", { name: "开始故事" }));
+  const reading = screen.getByRole("button", { name: "继续下一句" }); reading.scrollTop = 128; fireEvent.scroll(reading); expect(reading.scrollTop).toBe(128);
+  const button = screen.getByRole("button", { name: row.text }); expect(button).toBeEnabled(); fireEvent.click(button); await waitFor(() => expect(screen.getByRole("button", { name: row.text })).toHaveAttribute("aria-pressed", "true")); expect(screen.getByRole("button", { name: "继续下一句" })).toHaveTextContent("停留在当前这句话"); expect(screen.queryByRole("heading", { name: "玩家设置" })).toBeNull();
+  expect(container.querySelector("main")).toHaveAttribute("data-history-cursor", "2"); expect(animate).toHaveBeenCalledOnce(); expect(animate.mock.calls[0]![1]).toMatchObject({ id: "layout-emphasis" }); expect(reading.scrollTop).toBe(128); reading.scrollTop = 640; fireEvent.scroll(reading); fireEvent.click(screen.getByRole("button", { name: "继续下一句" })); await waitFor(() => expect(screen.getByRole("button", { name: "继续下一句" })).toHaveTextContent("下一句话"));
+});
+it("runs the original action only after the variable group succeeds", async () => {
+  render(<PlayerShell project={fixture("action")} />); fireEvent.click(screen.getByRole("button", { name: "开始故事" })); fireEvent.click(screen.getByRole("button", { name: row.text })); await screen.findByRole("heading", { name: "玩家设置" }); fireEvent.click(screen.getByRole("button", { name: "返回故事" })); expect(screen.getByRole("button", { name: row.text })).toHaveAttribute("aria-pressed", "true"); expect(screen.getByRole("button", { name: "继续下一句" })).toHaveTextContent("停留在当前这句话");
+});
+it("simulates title-button actions without starting or mutating formal game state", () => {
+  const project = fixture(), view = render(<PlayerShell project={project} editorPreview={{ autoStart: false }} />); fireEvent.click(screen.getByRole("button", { name: row.text })); expect(screen.getByRole("button", { name: row.text })).toHaveAttribute("aria-pressed", "true"); expect(screen.getByText(/界面试验：好感度：10 → 15/)).toBeVisible(); expect(view.container.querySelector("main")).toHaveAttribute("data-history-cursor", "0"); expect(view.container.querySelector("main")).toHaveAttribute("data-player-muted", "true"); expect(project.variables.variables[0]!.defaultValue).toBe(10);
+});
+it("permits variable-only actions without an unavailable page action and keeps the normal action uncalled", () => {
+  const change = vi.fn(), page = vi.fn(); render(<PlayerLayoutComponents rows={[{ component: row, rect: { left: 0, top: 0, width: 200, height: 60 }, inline: false }]} media={[]} disabled={false} actionEnabled={() => false} onAction={page} onVariableAction={change} variableValues={{ score: 10, flag: false }} />); const button = screen.getByRole("button"); expect(button).toBeEnabled(); fireEvent.click(button); expect(change).toHaveBeenCalledOnce(); expect(page).not.toHaveBeenCalled();
+});

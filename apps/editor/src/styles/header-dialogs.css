@@ -1,0 +1,145 @@
+.app-shell .workspace-header .editor-preferences-trigger,
+.app-shell .workspace-header .project-menu-trigger,
+.app-shell .workspace-header .history-boundary-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wg-color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.app-shell .workspace-header :is(.editor-preferences-trigger, .project-menu-trigger, .history-boundary-trigger):hover {
+  border-color: var(--wg-color-border-subtle);
+  background: var(--wg-color-bg-surface-2);
+}
+.app-shell .workspace-header .project-menu-trigger { max-width: 100%; color: var(--wg-color-text-primary); font-weight: 650; }
+.project-menu-trigger span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-menu-trigger svg, .editor-preferences-trigger svg { width: 16px; height: 16px; flex: 0 0 auto; }
+
+.app-shell .editor-preferences-dialog[open] {
+  width: min(640px, calc(100vw - 20px));
+  height: min(584px, calc(100dvh - 32px));
+}
+.app-shell .editor-preferences-dialog > .writer-dialog-body {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.app-shell :is(.project-menu-dialog, .history-boundary-dialog, .backup-confirm-dialog)[open] { width: min(540px, calc(100vw - 20px)); }
+.app-shell .backup-workspace-dialog[open] { width: min(690px, calc(100vw - 20px)); }
+.editor-preferences-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px;
+  margin: 10px 14px 6px;
+  border-radius: 9px;
+  background: var(--wg-color-bg-surface-2);
+}
+.editor-preferences-content {
+  min-height: 0;
+  padding: 6px 14px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.app-shell .editor-preferences-tabs button { min-height: 38px; border-radius: 7px; }
+.app-shell .editor-preferences-tabs button[aria-pressed="true"] { border-color: var(--studio-accent); background: var(--studio-accent-soft); color: var(--studio-accent); }
+.editor-preferences-appearance, .editor-preferences-dialog .workspace-navigation,
+.editor-preferences-dialog .workspace-navigation__lower { display: grid; gap: 10px; min-width: 0; }
+.editor-preferences-dialog .workspace-navigation { position: static; padding: 0; margin: 0; }
+.editor-preferences-dialog .editor-theme-control { margin: 0; }
+.editor-preferences-dialog .editor-theme-control > p { display: none; }
+.editor-preferences-dialog .editor-theme-control > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.editor-preferences-dialog .editor-theme-control button {
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 5px;
+}
+.editor-preferences-dialog .theme-swatch { width: 22px; height: 22px; flex-basis: 22px; }
+.editor-preferences-dialog h3 { font-size: 14px; margin: 0; }
+.editor-motion-settings { display: grid; gap: 7px; border-top: 1px solid var(--wg-color-border-subtle); padding-top: 11px; }
+.app-shell .editor-preferences-dialog :is(.workspace-mode-switcher, .experience-switcher, .mode-switcher, .motion-preference) {
+  display: flex;
+  position: static;
+  inset: auto;
+  transform: none;
+  flex-wrap: wrap;
+  justify-content: start;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 9px;
+  background: var(--wg-color-bg-surface-2);
+  box-shadow: none;
+}
+.app-shell .editor-preferences-dialog .workspace-mode-switcher { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.app-shell .editor-preferences-dialog .motion-preference { display: grid; justify-items: start; padding: 8px; }
+.editor-preferences-dialog .motion-preference__options { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; background: transparent; }
+.app-shell .editor-preferences-dialog :is(.workspace-mode-button, .experience-button, .mode-tab, .motion-preference__button) { min-height: 36px; min-width: 0; padding: 6px 8px; }
+.app-shell .editor-preferences-dialog :is(.workspace-mode-button, .experience-button, .mode-tab, .motion-preference__button).is-active { background: var(--studio-accent-soft); border-color: var(--studio-accent); color: var(--studio-accent); }
+.editor-preferences-dialog :is(.workspace-mode-summary, .experience-switcher output, .motion-preference__summary) {
+  display: block;
+  color: var(--wg-color-text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.app-shell .editor-preferences-dialog .mobile-history-actions { margin: 0; }
+.editor-preferences-dialog .mobile-backup-entry { display: none; }
+
+.app-shell .project-menu-dialog .project-switcher__panel { position: static; width: auto; margin: 0; padding: 0; border: 0; box-shadow: none; }
+.app-shell .project-menu-dialog .project-switcher__panel button { border: 1px solid transparent; min-height: 50px; padding-block: 7px; }
+.app-shell .project-menu-dialog .project-switcher__panel button:hover:not(:disabled) { border-color: var(--wg-color-border-subtle); background: var(--wg-color-bg-surface-2); }
+.project-menu-dialog .project-switcher__panel button small { font-size: 11px; }
+.history-boundary-dialog p, .backup-summary, .backup-empty, .backup-confirm-dialog p { color: var(--wg-color-text-secondary); font-size: 13px; line-height: 1.7; }
+.history-boundary-dialog .writer-dialog-body > p:first-child, .backup-summary:first-child, .backup-confirm-dialog .writer-dialog-body > p:first-child { margin-top: 0; }
+.backup-workspace-list { display: grid; gap: 7px; list-style: none; margin: 0; padding: 0; }
+.backup-workspace-list > li {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr) auto auto;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 9px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 9px;
+  background: var(--wg-color-bg-surface-2);
+}
+.backup-workspace-list li > div { display: grid; min-width: 0; gap: 3px; }
+.backup-workspace-list small { font-size: 11px; color: var(--wg-color-text-secondary); overflow-wrap: anywhere; }
+.backup-version-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--feature-bg); color: var(--feature-fg); }
+.backup-version-icon > svg { width: 18px; height: 18px; }
+.backup-version-scope { font-size: 11px; color: var(--studio-amber); }
+.backup-version-scope[data-assets="true"] { color: var(--studio-teal); }
+.app-shell .backup-workspace-list button { min-height: 36px; padding: 5px 8px; font-size: 12px; }
+.backup-confirm-dialog footer { display: flex; flex-wrap: wrap; justify-content: end; gap: 7px; padding-top: 11px; border-top: 1px solid var(--wg-color-border-subtle); }
+
+@media (max-width: 700px) {
+  .app-shell .workspace-header .editor-preferences-trigger { width: 38px; padding: 6px; justify-content: center; }
+  .editor-preferences-trigger > span { display: none; }
+  .app-shell .workspace-header .history-boundary-trigger { padding-inline: 4px; font-size: 10px; }
+  .editor-preferences-dialog .mobile-backup-entry { display: inline-flex; justify-self: start; }
+  .app-shell .editor-preferences-dialog .workspace-mode-switcher { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .backup-workspace-list > li { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 4px 8px; }
+  .backup-workspace-list .backup-version-icon { grid-row: span 2; width: 31px; height: 31px; }
+  .backup-version-scope { grid-column: 2; grid-row: 2; }
+  .backup-workspace-list button { grid-column: 3; grid-row: 1 / span 2; }
+}

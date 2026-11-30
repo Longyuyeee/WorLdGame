@@ -290,6 +290,9 @@ button { font: inherit; }
 .player-primary:hover { transform: translateY(-2px); box-shadow: 0 20px 54px rgba(168,85,247,.28); }
 .player-primary:focus-visible, .player-secondary:focus-visible, .player-dialogue:focus-visible, .player-choice button:focus-visible { outline: 3px solid #67e8f9; outline-offset: 4px; }
 .player-hint { margin-top: 14px; color: rgba(255,255,255,.38); font-size: 12px; }
+@media (hover: none) and (pointer: coarse) {
+  .player-hint { display: none; }
+}
 .player-secondary { min-height: 48px; margin-top: 24px; padding: 0 20px; border: 1px solid rgba(103,232,249,.35); border-radius: 14px; color: #cffafe; background: rgba(34,211,238,.1); cursor: pointer; }
 .player-secondary:hover { border-color: #67e8f9; background: rgba(34,211,238,.18); }
 
@@ -314,6 +317,8 @@ button { font: inherit; }
 .player-choice p { margin: 0 0 2px; padding: 12px; color: var(--player-ink, #f8f7ff); background: var(--player-panel, #111425); border: 1px solid var(--player-muted, #c1bed2); border-radius: 12px; font-size: clamp(20px, 3vw, 32px); font-weight: 750; line-height: 1.35; text-align: center; }
 .player-choice-surface { position: absolute; z-index: 2; top: 70px; bottom: 70px; left: max(6px, calc((100% - 736px) / 2)); right: max(6px, calc((100% - 736px) / 2)); display: flex; flex-direction: column; justify-content: safe center; gap: 12px; padding: 8px; overflow-y: auto; overscroll-behavior: contain; }
 .player-choice-surface > * { flex-shrink: 0; }
+.player-choice-page-links { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.player-choice-page-links:empty { display: none; }
 .player-choice-surface .player-choice { width: 100%; align-self: stretch; }
 .player-choice-surface .player-media-error { position: static; width: 100%; max-width: none; margin: 0; }
 .player-choice button { display: flex; min-height: 58px; align-items: center; gap: 16px; padding: 10px 18px; border: 1px solid rgba(255,255,255,.15); border-radius: 16px; color: white; text-align: left; background: rgba(13,16,38,.78); cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .18s ease; }

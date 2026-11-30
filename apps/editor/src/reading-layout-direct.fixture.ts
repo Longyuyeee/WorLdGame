@@ -1,0 +1,5 @@
+import {applyWebPlayerAppearance,readWebPlayerAppearance,defaultWebPlayerLayout,type WebPlayerSkin} from '@world-studio/project-domain';
+import {readingLineFixture,readingLineScope} from './reading-line-fixture';
+export function readingLayoutDirectFixture(){
+ const original=readingLineFixture(),appearance=readWebPlayerAppearance(original)!,layout=defaultWebPlayerLayout(),page={...layout.reading,enabled:true,components:[{id:'layout_bookmark',kind:'button' as const,name:'书签按钮',text:'打开菜单',assetId:'',action:'menu' as const,fit:'contain' as const,desktop:{anchor:'top-left' as const,x:0,y:0,width:20,height:10},mobile:{anchor:'top-left' as const,x:0,y:0,width:40,height:10}},{id:'layout_note',kind:'text' as const,name:'页角便签',text:'月台来信',assetId:'',action:'menu' as const,fit:'contain' as const,desktop:{anchor:'top-center' as const,x:0,y:0,width:20,height:10},mobile:null}]},skin:WebPlayerSkin={...appearance.skin!,layout:{...layout,reading:page}},project=applyWebPlayerAppearance(original,{...appearance,skin});return {project,skin,page,scope:readingLineScope(project)};
+}

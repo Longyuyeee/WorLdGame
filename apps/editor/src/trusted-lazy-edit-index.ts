@@ -104,7 +104,7 @@ function extensionDeclarations(
 
 function directionAssetIds(summary: string): readonly string[] {
   const ids: string[] = [];
-  for (const match of summary.matchAll(/(?:^|\s)(?:asset|transitionAsset)=([^\s]+)/gu)) if (match[1] !== undefined && SAFE_ID.test(match[1]) && !ids.includes(match[1])) ids.push(match[1]);
+  for (const match of summary.matchAll(/(?:^|\s)(?:asset|transitionAsset|effectTextureAssetId)=([^\s]+)/gu)) if (match[1] !== undefined && SAFE_ID.test(match[1]) && !ids.includes(match[1])) ids.push(match[1]);
   return ids;
 }
 

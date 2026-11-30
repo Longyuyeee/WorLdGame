@@ -1,0 +1,23 @@
+import {expect,it} from 'vitest';
+import {loadProject,saveProject,readWebPlayerAppearance,webReadingLinePerformance} from '@world-studio/project-domain';
+import {compileProject} from '@world-studio/project-compiler';
+import {performanceFixture} from './performance-arrangement.fixture';
+import {performanceApplication,type PerformanceArrangement} from './performance-arrangement';
+import {commitJointPerformance,jointPerformancePreview,readJointPerformances,readingEditingSkin,saveJointPerformance,withJointReading} from './joint-performance';
+import {createStudioSessionFromCanonical,type StudioAction} from './studio-session';
+import {setReadingLineValue} from './reading-line-performance';
+function fixture(){const project=performanceFixture(),session=createStudioSessionFromCanonical(project),scene=session.project.scenes[0]!,scope={sceneId:scene.id,textId:'words'},skin=setReadingLineValue(readingEditingSkin(project),scope,{looks:{text:{normal:{font:'serif',fontSize:28,color:'#45312c'}},dialogue:{normal:{background:'#fff3df',radius:16}}},text:{reveal:{effect:'typewriter',interval:60,duration:220}}}),stage:PerformanceArrangement={cues:[{id:'zoom',command:'camera',parameters:{action:'move',zoom:'1.25',duration:'100ms'},at:50}],waitForEnd:true,hold:20,restoreText:true};let n=0;const action:StudioAction={type:'p0-batch',commandId:'joint_1',operations:performanceApplication(scene.statements,'line',scene.id,stage,p=>`${p}_${++n}`),selectedStatementId:'line',jointReadingEdit:{skin}};return {project,session,scene,scope,skin,stage,action};}
+it('commits stage and reading atomically, then ordinary undo/redo restores both with selection',()=>{
+ const f=fixture(),applied=commitJointPerformance(f.project,f.session,f.action);expect(applied.project.scripts[f.scene.id]!.statements.length).toBeGreaterThan(f.project.scripts[f.scene.id]!.statements.length);expect(webReadingLinePerformance(readWebPlayerAppearance(applied.project)?.skin,f.scope)?.value.looks?.text?.normal?.fontSize).toBe(28);expect(compileProject(applied.project).ok).toBe(true);
+ const undone=commitJointPerformance(applied.project,applied.session,{type:'undo'},applied.history);expect(undone.project.scripts).toEqual(f.project.scripts);expect(readWebPlayerAppearance(undone.project)?.skin).toEqual(readWebPlayerAppearance(f.project)?.skin);expect(undone.session.selectedStatementId).toBe(f.session.selectedStatementId);const redo=commitJointPerformance(undone.project,undone.session,{type:'redo'},applied.history),saved=loadProject(saveProject(redo.project));expect(saved.scripts).toEqual(applied.project.scripts);expect(readWebPlayerAppearance(saved)?.skin).toEqual(f.skin);
+});
+it('rejects invalid resource dependencies and later reading edits without partially changing the stage',()=>{
+ const f=fixture(),bad=setReadingLineValue(f.skin,f.scope,{looks:{text:{normal:{font:'asset:missing'}}}});expect(()=>commitJointPerformance(f.project,f.session,{...f.action,jointReadingEdit:{skin:bad}} as StudioAction)).toThrow('字体');expect(f.session.project.scenes[0]!.statements).toHaveLength(4);
+ const applied=commitJointPerformance(f.project,f.session,f.action),changed=withJointReading(applied.project,setReadingLineValue(f.skin,f.scope,{text:{reveal:null}}));expect(()=>commitJointPerformance(changed,applied.session,{type:'undo'},applied.history)).toThrow('后续修改');expect(changed.scripts).toEqual(applied.project.scripts);
+});
+it('saves an independent combined snapshot, validates the library and preserves it through project round-trip',()=>{
+ const f=fixture(),saved=saveJointPerformance(f.project,'月台暖读',f.stage,f.skin,f.scope),preset=readJointPerformances(loadProject(saveProject(saved)))[0]!;expect(preset.stage).toEqual(f.stage);expect(preset.reading.looks?.text?.normal?.font).toBe('serif');expect(saved.scripts).toEqual(f.project.scripts);expect(readWebPlayerAppearance(saved)?.skin).toBeUndefined();expect(()=>saveJointPerformance(saved,' ',f.stage,f.skin,f.scope)).toThrow('参数');expect(readJointPerformances(saveJointPerformance(saved,'月台暖读',{...f.stage,hold:100},f.skin,f.scope))).toHaveLength(1);
+});
+it('previews both components using the original scene and text identity without writing the source project',()=>{
+ const f=fixture(),candidate=jointPerformancePreview(f.project,f.scene.statements,'line',f.stage,f.scene.id,f.skin);expect(candidate.manifest.entrySceneId).toBe(f.scene.id);expect(webReadingLinePerformance(readWebPlayerAppearance(candidate)?.skin,f.scope)?.value.looks?.dialogue?.normal?.background).toBe('#fff3df');expect(compileProject(candidate).ok).toBe(true);expect(readWebPlayerAppearance(f.project)?.skin).toBeUndefined();
+});

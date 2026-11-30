@@ -5,14 +5,37 @@
     "jsx": "react-jsx",
     "outDir": ".typecheck",
     "rootDir": "src",
-    "types": ["node", "vitest/globals", "vite/client", "@testing-library/jest-dom"]
+    "types": [
+      "node",
+      "vitest/globals",
+      "vite/client",
+      "@testing-library/jest-dom"
+    ]
   },
-  "include": ["src"],
+  "include": [
+    "src"
+  ],
   "references": [
-    { "path": "../../packages/story-core" },
-    { "path": "../../packages/project-persistence" },
-    { "path": "../../packages/gal-settings" },
-    { "path": "../../packages/project-domain" },
-    { "path": "../../packages/player-core" }
+    {
+      "path": "../../packages/story-core"
+    },
+    {
+      "path": "../../packages/project-persistence"
+    },
+    {
+      "path": "../../packages/gal-settings"
+    },
+    {
+      "path": "../../packages/project-domain"
+    },
+    {
+      "path": "../../packages/player-core"
+    },
+    {
+      "path": "../../packages/runtime"
+    },
+    {
+      "path": "../../packages/runtime-host"
+    }
   ]
 }

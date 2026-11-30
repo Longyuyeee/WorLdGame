@@ -25,7 +25,11 @@ describe("N51-E4 settings workspace App integration", () => {
     expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-settings-open", "true");
     expect(view.container.querySelector("[data-preview-profile]")).toBeNull();
 
-    fireEvent.click(screen.getByRole("radio", { name: "Web" }));
+    fireEvent.click(screen.getByRole("tab", { name: "游戏参数" }));
+    fireEvent.click(screen.getByRole("button", { name: "参数范围" }));
+    const scope = within(screen.getByRole("dialog", { name: "参数范围" }));
+    fireEvent.click(scope.getByRole("radio", { name: "Web" }));
+    fireEvent.click(scope.getByRole("button", { name: "切换范围" }));
     fireEvent.change(screen.getByRole("combobox", { name: "设置分区" }), { target: { value: "audio" } });
     fireEvent.change(screen.getByRole("spinbutton", { name: "主音量" }), { target: { value: "0.4" } });
     expect(screen.getByRole("navigation", { name: "主要功能" })).toHaveTextContent("发布");
@@ -35,6 +39,7 @@ describe("N51-E4 settings workspace App integration", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "保存工程" }));
     await waitFor(() => expect(onCanonicalProjectSave).toHaveBeenCalledTimes(1));
+    expect(await within(screen.getByRole("tabpanel", { name: "游戏参数" })).findByText("工程已保存", { exact: true })).toBeVisible();
     expect(onCanonicalProjectSave.mock.calls[0]?.[0].settings.platforms.web.audio?.master).toBe(0.4);
     expect(onCanonicalProjectSave.mock.calls[0]?.[0].manifest.projectId).toBe(canonical.manifest.projectId);
   });

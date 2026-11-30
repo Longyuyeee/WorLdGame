@@ -10,6 +10,7 @@ it("protects appearance drafts and keeps the applied appearance when editing tex
   expect(screen.getByRole("button", { name: "返回创作" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "应用玩家外观" }));
   await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false));
+  fireEvent.click(screen.getByRole("tab", { name: "游戏参数" }));
   fireEvent.change(screen.getByLabelText("设置分区"), { target: { value: "text" } });
   fireEvent.change(screen.getByLabelText("字体缩放"), { target: { value: "1.2" } });
   fireEvent.click(screen.getByRole("button", { name: "应用修改 · 1" }));

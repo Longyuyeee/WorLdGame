@@ -84,6 +84,21 @@ function sourceV3(overrides: Partial<WorldPlayerSaveSlotSourceV3> = {}): WorldPl
   return { ...sourceV2(), checkpointStepId: null, ...overrides };
 }
 
+it('round-trips the scene-bound player position alongside the verified session', async () => {
+  const scenePlayback = {
+    sceneId: 'branch_right',
+    camera: {elapsed:2700,recentCueId:'camera_close',active:true},
+    voice: {assetId:'voice_take',effectId:'effect.voice',elapsed:2440,ended:false},
+  };
+  const store = new IndexedDbWorldPlayerSaveStoreV3(new IDBFactory());
+  const slot = createWorldPlayerSaveSlotV3(sourceV3({customMetadata:{scenePlayback}}));
+  await store.write(slot);
+  expect((await store.read(slot.projectId,slot.slotId))?.customMetadata.scenePlayback).toEqual(scenePlayback);
+  expect(()=>createWorldPlayerSaveSlotV3(sourceV3({
+    customMetadata:{scenePlayback:{...scenePlayback,sceneId:'other_scene'}},
+  }))).toThrow('WORLD_PLAYER_SAVE_SLOT_INVALID');
+});
+
 describe('optional preview Blob storage rejection', () => {
   async function candidate() {
     const blob = new NodeBlob(['original-preview'], { type: 'image/png' }) as unknown as Blob;

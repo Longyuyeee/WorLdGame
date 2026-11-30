@@ -1,0 +1,5 @@
+import type {StoryMotionPhase} from '@world-studio/story-core';
+import {PERFORMANCE_PHASE_FIELD_LABELS,performancePhaseFields,type PerformanceFieldMode,type PerformancePhaseField} from './performance-phase-fields';
+export function PerformancePhaseFieldPolicies({phase,fields,prefix,onChange}:{phase:StoryMotionPhase;fields:Readonly<Partial<Record<PerformancePhaseField,PerformanceFieldMode>>>;prefix:string;onChange:(fields:Readonly<Partial<Record<PerformancePhaseField,PerformanceFieldMode>>>)=>void}){
+ return <div className='performance-field-policies' role='group' aria-label={`${prefix}逐字段`}>{performancePhaseFields(phase).filter(field=>['tracks','envelope'].includes(field)?phase==='reaction':field==='timing'?phase!=='reaction':true).map(field=><label key={field}>{PERFORMANCE_PHASE_FIELD_LABELS[field]}<select aria-label={`${prefix}字段：${field}`} value={fields[field]??'keep'} onChange={e=>onChange({...fields,[field]:e.target.value as PerformanceFieldMode})}><option value='keep'>保留目标值</option><option value='replace'>采用来源值</option>{field!=='kind'&&<option value='clear'>恢复默认／移除可选配置</option>}</select></label>)}</div>;
+}

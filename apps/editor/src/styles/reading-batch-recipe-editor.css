@@ -1,0 +1,153 @@
+.app-shell .reading-batch-recipe-editor[open] {
+  width: min(1150px, calc(100vw - 32px));
+  height: min(780px, calc(100dvh - 32px));
+}
+.reading-batch-recipe-editor > .writer-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.reading-batch-recipe-editor-mobile {
+  display: none;
+}
+.reading-batch-recipe-editor-body {
+  display: grid;
+  grid-template-columns: minmax(335px, 0.88fr) minmax(0, 1.12fr);
+  min-height: 0;
+  flex: 1;
+}
+.reading-batch-recipe-editor-settings, .reading-batch-recipe-editor-preview {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px;
+}
+.reading-batch-recipe-editor-settings > nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.reading-batch-recipe-editor-settings > nav > button {
+  display: grid;
+  justify-items: start;
+}
+.reading-batch-recipe-editor-settings > nav small {
+  font-size: 10px;
+}
+.reading-batch-recipe-editor-settings > .reading-batch-recipe-editor-devices > button {
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.reading-batch-recipe-editor-devices > button > small {
+  justify-self: end;
+  color: var(--wg-color-text-secondary);
+}
+.reading-batch-recipe-editor-controls {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  margin: 0;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 9px;
+}
+.reading-batch-recipe-editor-preview {
+  grid-template-rows: auto auto auto minmax(275px, 1fr);
+  gap: 8px;
+  border-inline-start: 1px solid var(--wg-color-border-subtle);
+  background: var(--wg-color-bg-surface-2);
+}
+.reading-batch-recipe-editor-preview > .skin-preview {
+  grid-row: 4;
+  min-width: 0;
+  padding: 10px;
+  overflow: hidden;
+}
+.app-shell .reading-batch-recipe-editor-preview > .skin-preview > .skin-preview-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  overflow: hidden;
+}
+.reading-batch-recipe-editor-preview > .skin-preview > .skin-preview-content > header {
+  grid-column: 2;
+  grid-row: 1;
+}
+.reading-batch-recipe-editor-preview > .skin-preview > .skin-preview-content > header > div,
+.reading-batch-recipe-editor-preview > .skin-preview > .skin-preview-content > .skin-preview-tools > span,
+.reading-batch-recipe-editor-preview > .skin-preview > .skin-preview-content > .skin-preview-example-note {
+  display: none;
+}
+.reading-batch-recipe-editor-preview > .skin-preview > .skin-preview-content > .skin-preview-tools {
+  grid-column: 1;
+  grid-row: 1;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.app-shell .reading-batch-recipe-editor-preview > .skin-preview > .skin-preview-content > .skin-preview-tools > select {
+  width: auto;
+}
+.app-shell .reading-batch-recipe-editor-preview > .skin-preview > .skin-preview-content > .skin-preview-holder {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 0;
+}
+.reading-batch-recipe-editor-preview h3 {
+  margin: 0 0 6px;
+}
+.reading-batch-recipe-editor-sample {
+  max-height: 5em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.reading-batch-recipe-editor-footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.reading-batch-recipe-editor-footer > small {
+  margin-inline-end: auto;
+}
+.reading-batch-recipe-editor-footer > small:empty {
+  display: none;
+}
+.app-shell .reading-batch-recipe-editor-footer .studio-primary:enabled {
+  color: white;
+  background: var(--studio-accent);
+  border-color: var(--studio-accent);
+}
+@media (max-width: 850px) {
+  .app-shell .reading-batch-recipe-editor[open] {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .reading-batch-recipe-editor-mobile {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--wg-color-border-subtle);
+  }
+  .reading-batch-recipe-editor-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reading-batch-recipe-editor-body[data-pane="settings"] > .reading-batch-recipe-editor-preview,
+  .reading-batch-recipe-editor-body[data-pane="preview"] > .reading-batch-recipe-editor-settings {
+    display: none;
+  }
+  .reading-batch-recipe-editor-settings, .reading-batch-recipe-editor-preview {
+    padding: 10px 12px;
+    border-inline-start: 0;
+  }
+}

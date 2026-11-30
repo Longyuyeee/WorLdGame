@@ -1,4 +1,41 @@
+import type { WebReadingToolbarFlow } from "@world-studio/project-domain";
+import { webButtonLookPreviewId, type WebSaveButtonSample } from "@world-studio/project-domain";
+import { useLayoutComponentMotion } from "./use-layout-component-motion";
+import { ReadingToolbarButton } from "./ReadingToolbarButton";
+import {NativeObjectStructure,nativeContentPreviewBlocks,type NativeContentPreview} from './NativeObjectStructure';
+import {WEB_NATIVE_REGION_SURFACES} from '@world-studio/project-domain';
+import {nativeObject} from './native-object';
+import {nativePartStyles,nativePartPreviewBlocks,playerButtonLookStyles} from './native-part-styles';
+import {hasWebReadingViewportLayout,resolveWebReadingDeviceSkin,resolveWebReadingViewportLayout,resolveWebReadingViewportSkin} from '@world-studio/project-domain';
+import {isWebReadingEventSource,type WebReadingEventSource,type ReadingEventSignal,type ReadingEventUsage} from '@world-studio/project-domain';
+import {useConditionalStageClock} from './use-conditional-stage-clock';
+import {conditionalStagePresentation} from './conditional-stage-presentation';
+import {useReadingEvents} from './use-reading-events';
+import {useReadingEventExecution,type ReadingEventView} from './use-reading-event-execution';
+import {resolveReadingEvents} from '@world-studio/project-domain';
+import {usePlayerTimedWait} from './use-player-timed-wait';
+import {resolveCustomItemOrigin} from '@world-studio/project-domain';
+import {webCustomPageTrail,type WebLayoutNavigation} from '@world-studio/project-domain';
+import {PlayerCustomPage} from './PlayerCustomPage';
+import {useReadingContext} from "./use-reading-context";
+import {defaultWebPlayerSkin,resolveWebReadingPerformanceSkin,webReadingSpeakerPerformance,webReadingLinePerformance,resolveWebReadingEnsembleMotion} from "@world-studio/project-domain";
+import { resolveWebChoiceOptionLook } from "@world-studio/project-domain";
+import { useChoiceMotionTest } from "./use-choice-motion-test";
+import { useChoiceInteractionState } from "./use-choice-interaction-state";
+import { useReadingMotionTest } from "./use-reading-motion-test";
+import {useCharacterPlaybackPreview,type CharacterPlaybackCommand} from "./character-playback-preview";
+import { PlayerReadingWindow } from "./PlayerReadingWindow";
+import { PlayerChoiceDecoration } from "./PlayerChoiceDecoration";
+import { useReadingTimingPreview, type ReadingTimingPreview } from "./use-reading-timing-preview";
+import { useReadingChoiceFeedback } from "./use-reading-choice-feedback";
+import { PlayerChoiceButton } from "./PlayerChoiceButton";
+import { resolveWebChoiceOptionButtonStateMotion } from "@world-studio/project-domain";
+import "./reading-choice-feedback.css";
+import { PlayerReadingIndicator, readingIndicatorLabel, readingChoiceNumber } from "./PlayerReadingIndicator";
+import { readingGlyphs, readingRevealPlan, readingRevealPhraseMatches, readingPartHasInk, readingTextEntranceStyle, readingTextEntranceTiming, ReadingTextGlyphs } from "./reading-text-reveal";
+import { readingObjectProps, type ReadingObjectPreview } from "./player-reading-objects";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { focusPlayerReturn } from "./PlayerLayoutExcerpt";
 import { releaseAnimationsOnDetach } from "./owned-animations";
 import { storyMotionStyle } from "./story-motion-style";
 import "./story-motion.css";
@@ -9,8 +46,11 @@ import { useReadingResume } from './use-reading-resume';
 import { useReplayReadingReturn } from './use-replay-reading-return';
 import { useSessionRead } from './use-session-read';
 import { notifyPlayerAutoVoiceFailure, startPlayerAutoClock } from "./auto-playback-clock";
+import { useSceneVoiceClock } from "./use-scene-voice-clock";
+import { useSceneCameraClock } from "./use-scene-camera-clock";
+import { seekScenePreviewStart, type ScenePlaybackPosition, type SceneRangePreview, type SceneVoicePosition } from "./scene-playback-position";
 import { readPlayerReadingPace, storePlayerReadingPace, readingMillisecondsPerUnit, type PlayerReadingPace } from './player-reading';
-import { useCompactReadingLayout, useReadingMediaQuery, useReadingSurface } from './use-reading-surface';
+import { useCompactReadingLayout, useReadingMediaQuery, useReadingViewportRule, useReadingSurface } from './use-reading-surface';
 import { applyPlayerPreferences } from './player-preferences';
 import { usePlayerPreferences } from './use-player-preferences';
 import { restorePlayerCollection, usePlayerCollection } from './use-player-collection';
@@ -19,6 +59,7 @@ import { usePlayerFullscreen } from './use-player-fullscreen';
 import { PlayerPreferencesPanel } from './PlayerPreferencesPanel';
 import { PlayerPublicationTools } from './PlayerPublicationTools';
 import { PlayerCreditsPanel } from './PlayerCreditsPanel';
+import { PlayerVersionPanel } from './PlayerVersionPanel';
 import { PlayerHistoryContent } from './PlayerHistoryContent';
 import { cycleHistoryPanelFocus } from './history-panel-focus';
 import { historyChoiceSelections } from './history-reading-context';
@@ -27,20 +68,22 @@ import { usePlayerAudioReadiness } from './use-audio-readiness';
 import { PlayerMusicPreview } from './PlayerMusicPreview';
 import { DEFAULT_WEB_CREDITS, readWebCredits, hasWebCredits } from '@world-studio/project-domain';
 import { cancelPlayerAudioRequest, requestPlayerAudioPlayback, cancelPlayerMediaRequest, requestPlayerMediaPlayback } from "./audio-playback-request";
+import { attachPlayerAudioClip, disposePlayerAudioClip, preparePlayerAudioClip, replayPlayerAudioClip } from './player-audio-clip';
 import { playerAudioFailureHint, playerAudioHasFailure } from './audio-failure';
-import { NativeAtlasImage } from "./NativeAtlasImage";
+import { PlayerCharacterImage } from "./PlayerCharacterImage";
 import { DeferredAtlasImage } from "./DeferredAtlasImage";
 import {
   createGalSettingsApplicationV1,
   createGalSettingsDocument,
   galAdvanceInputEnabledV1,
   galAudioGainV1,
-  galTextRevealDurationMillisecondsV1,
   type GalAdvanceInputV1,
   type GalAudioBusV1,
   type GalSettingsPlatform
 } from "@world-studio/gal-settings";
-import { semanticHash, sha256, readWebPlayerAppearance, webPlayerCoverAssets, type CanonicalProject } from "@world-studio/project-domain";
+import { semanticHash, sha256, readWebPlayerAppearance, webPlayerCoverAssets, WEB_PLAYER_FONT_ROLE_LABELS, type CanonicalProject } from "@world-studio/project-domain";
+import { useAppearanceFlowStyle } from "./use-appearance-flow-style";
+import { appearanceFlowCollectionSample, type AppearanceFlowSample } from "./appearance-flow-sample";
 import { ForegroundSessionError,ForegroundSessionRunner,runForegroundSessionTask } from "./foreground-session-client";
 import {
   createPlayerCore,
@@ -49,11 +92,16 @@ import {
   configurePlayerCoreLocaleV1,
   configurePlayerCoreHistoryPolicyV1,
   dispatchPlayerCoreIntentV1,
+  mergePlayerCoreMetaProgressV1,
   schedulePlayerCorePlaybackV1,
+  type PlayerCoreState,
   type PlayerCorePlaybackPolicyV1,
   type PlayerCoreIntentV1
 } from "@world-studio/player-core";
-import { derivePlayerStagePresentationV1, type PlayerMediaAssetSourceV1 } from "./player-presentation-adapter";
+import { derivePlayerStagePresentationV1, type PlayerMediaAssetSourceV1, type PlayerStageAudioV1 } from "./player-presentation-adapter";
+import { PlayerBackground } from "./PlayerBackground";
+import { PlayerStageEffects,type StageEffectPreview } from "./PlayerStageEffects";
+import type { BackgroundTransitionPreview } from "./background-transition";
 import { playerSaveLabel } from './player-save-label';
 import { PlayerSaveCard, PlayerSaveDetails } from './PlayerSaveCard';
 import { usePlayerSaveList } from './use-player-save-list';
@@ -61,6 +109,8 @@ import { PlayerSaveListNotice } from './PlayerSaveListNotice';
 import { PlayerSaveBackupPanel, type PlayerBackupPreparationControl } from "./PlayerSaveBackupPanel";
 import { awaitPlayerBackupValue } from './backup-operation';
 import { resolvePlayerLocalizedMediaV1 } from "./player-localized-media";
+import { EXTERNAL_PORTRAIT_MIMES, externalPortraitOf, layeredPortraitBindings, layeredPortraitDefaults, layeredPortraitOf, portraitMouthCues } from "@world-studio/project-domain";
+import { usePortraitLineClock } from "./use-character-face";
 import { parsePlayerRichTextV1, resolvePlayerTypographyV1 } from "./player-typography";
 import { usePlayerSkinFonts } from "./use-player-skin-fonts";
 import { playerSkinStyle } from "./player-skin";
@@ -108,14 +158,21 @@ import { PlayerDialogueIdentity } from "./PlayerDialogueIdentity";
 import { captureBrowserSavePreview } from "./browser-save-preview";
 import { saveReadingExcerpt } from "./save-reading-excerpt";
 import { PlayerLayoutBox, PlayerLayoutComponents, usePlayerLayout } from "./PlayerLayout";
-import { webLayoutActions, webLayoutIsAdditional, WEB_ADDITIONAL_LAYOUT_LABELS, type WebAdditionalLayoutSurface, type WebLayoutAction } from "@world-studio/project-domain";
+import type { LayoutStatePreview } from "./layout-component-appearance";
+import { webLayoutVariableValues, type WebLayoutVariableValues } from "@world-studio/project-domain";
+import { applyWebLayoutVariableActions, planWebLayoutInteraction, type WebLayoutComponent } from "@world-studio/project-domain";
+import { canApplyPlayerCoreLayoutVariablesV1 } from "@world-studio/player-core";
+import { webLayoutActions, webLayoutIsAdditional, webLayoutIsCollectionAction, WEB_ADDITIONAL_LAYOUT_LABELS, WEB_LAYOUT_COLLECTION_VIEWS, type WebAdditionalLayoutSurface, type WebLayoutAction, type WebLayoutCollectionAction } from "@world-studio/project-domain";
 import { PlayerPanelRegion, usePlayerPanelLayout, type PlayerLayoutPanel } from "./PlayerPanelLayout";
 import "./player-skin-template.css";
 // Load after the legacy page templates so opted-in viewport layouts keep their geometry.
 import "./player-panel-layout.css";
 import "./player-additional-layout.css";
+import "./player-reading-objects.css";
+import "./reading-text-effects.css";
+import "./reading-object-details.css";
 
-export interface PlayerEditorPreviewOptions { readonly autoStart: boolean; readonly initialPanel?: WebPlayerScreenId; readonly initialAdditionalView?: Exclude<WebAdditionalLayoutSurface, "additional">; }
+export interface PlayerEditorPreviewOptions {readonly sceneRange?:SceneRangePreview; readonly appearanceFlow?:boolean; readonly appearanceSample?:AppearanceFlowSample; readonly initialSaveIntent?:"save"|"load"; readonly initialSavePosition?: {view: "manual" | "auto" | "quick" | "checkpoint" | "backup"; page: 0 | 1}; readonly saveLookSample?:WebSaveButtonSample; readonly nativeContentPreview?:NativeContentPreview; readonly initialCustomPage?:string; readonly initialCustomListItem?:import("@world-studio/project-domain").CustomItemOrigin; readonly characterPlayback?:CharacterPlaybackCommand; readonly readingLineContext?:import("@world-studio/project-domain").WebReadingMotionContext;readonly readingLineBase?:"native"|"base"; readonly readingLineDraft?:boolean; readonly ignoreReadingLineOverrides?:boolean;readonly useProjectTextReveal?:boolean; readonly readingTimingPreview?: ReadingTimingPreview; readonly stageEffectPreview?:StageEffectPreview; readonly backgroundTransitionPreview?: BackgroundTransitionPreview; readonly autoStart: boolean; readonly readingObject?: ReadingObjectPreview; readonly readingObjectPicking?: boolean; readonly initialPanel?: WebPlayerScreenId; readonly initialAdditionalView?: Exclude<WebAdditionalLayoutSurface, "additional">; readonly layoutComponentState?: LayoutStatePreview; readonly layoutMotionPaused?: boolean; readonly layoutVariableValues?: WebLayoutVariableValues; readonly layoutVariablePreviewToken?: string; readonly readingEventTrace?: boolean; readonly readingEventStory?: boolean; }
 
 export interface PlayerShellProps {
   readonly project: CanonicalProject;
@@ -224,28 +281,63 @@ function storePlayerLocalePreference(projectId: string, locale: string): void {
 }
 
 const EMPTY_MEDIA_ASSETS: readonly PlayerMediaAssetSourceV1[] = [];
-export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetryMedia, hostActivity = "active", platform = "web", saveStore, recoveryStore, previewCapture, now = Date.now, playbackPolicy = DEFAULT_WORLD_PLAYER_PLAYBACK_POLICY_V1, memoryPressureRequest, onReleaseIdleResources, editorPreview }: PlayerShellProps) {
-  const appearance = readWebPlayerAppearance(project);
-  const skin = appearance?.skin;
-  const coverAllowed = appearance !== null && webPlayerCoverAssets(project).some(asset => String(asset.assetId ?? asset.id) === appearance.coverAssetId);
+export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_MEDIA_ASSETS, onRetryMedia, hostActivity = "active", platform = "web", saveStore, recoveryStore, previewCapture, now = Date.now, playbackPolicy = DEFAULT_WORLD_PLAYER_PLAYBACK_POLICY_V1, memoryPressureRequest, onReleaseIdleResources, editorPreview }: PlayerShellProps) {
+  const characterPreviewStage=useRef<HTMLDivElement>(null);
+  useCharacterPlaybackPreview(characterPreviewStage,editorPreview?.characterPlayback,editorPreview?.layoutVariablePreviewToken,project.manifest.projectId,hostActivity!=="active");
+  const liveReadingTiming = useReadingTimingPreview(editorPreview?.readingTimingPreview, editorPreview?.layoutVariablePreviewToken, project.manifest.projectId);
+  const projectAppearance = useMemo(() => readWebPlayerAppearance(project), [project]);
+  const { style: flowStyle, picking: flowPicking } = useAppearanceFlowStyle(!!editorPreview?.appearanceFlow, editorPreview?.layoutVariablePreviewToken, project.manifest.projectId);
+  const storedAppearance = flowStyle ? flowStyle.appearance : projectAppearance;
+  const mediaAssets = useMemo(()=>flowStyle?.media.length
+    ? [...initialMediaAssets.filter(asset=>!flowStyle.media.some(row=>row.assetId===asset.assetId)),...flowStyle.media] : initialMediaAssets,
+  [initialMediaAssets,flowStyle?.media]);
+  const styleProject = useMemo<CanonicalProject>(()=>flowStyle?.assets.length ? {...project,assets:{...project.assets,assets:[
+    ...project.assets.assets.filter(asset=>!flowStyle.assets.some(row=>(row.assetId??row.id)===(asset.assetId??asset.id))),...flowStyle.assets,
+  ]}} : project,[project,flowStyle?.assets]);
+  const libraryOnly = editorPreview?.readingLineBase ?? storedAppearance?.skin?.libraryOnly;
+  const appearance = libraryOnly === "native" && !liveReadingTiming ? null : storedAppearance;
+  const baseSkin = libraryOnly && !liveReadingTiming ? undefined : appearance?.skin;
+  const skin = useMemo(() => baseSkin && liveReadingTiming?.value ? { ...baseSkin, readingObjects: { ...baseSkin.readingObjects, text: liveReadingTiming.value.object } } : baseSkin, [baseSkin, liveReadingTiming?.value?.object]);
+  const nativeScreens = skin?.screens ?? storedAppearance?.skin?.screens;
+  const coverAllowed = appearance !== null && webPlayerCoverAssets(styleProject).some(asset => String(asset.assetId ?? asset.id) === appearance.coverAssetId);
   const cover = coverAllowed ? mediaAssets.find(asset => asset.assetId === appearance?.coverAssetId && ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType)) : undefined;
   const [failedCover, setFailedCover] = useState<string | null>(null);
-  const personal = usePlayerPreferences(project.manifest.projectId, !editorPreview);
+  const personal = usePlayerPreferences(project.manifest.projectId, !editorPreview, editorPreview?.appearanceSample?.preferences);
   const effectiveMuted = !!editorPreview || personal.preferences.muted;
   const baseSettings = useMemo(() => createGalSettingsApplicationV1(project.settings, platform), [platform, project.settings]);
   const settingsApplication = useMemo(() => applyPlayerPreferences(baseSettings, editorPreview ? { ...personal.preferences, muted: true, revealMode: "instant" } : personal.preferences), [baseSettings, personal.preferences, editorPreview]);
   const fullscreen = usePlayerFullscreen();
   useSkinButtonFeedback(fullscreen.element, !!skin?.images && Object.values(skin.images.buttons).some(Boolean));
   const [preferencesOpen, setPreferencesOpen] = useState(editorPreview?.initialPanel === 'preferences' || editorPreview?.initialPanel === 'credits');
-  const [infoView, setInfoView] = useState<'preferences' | 'credits'>(editorPreview?.initialPanel === 'credits' ? 'credits' : 'preferences');
+  const [infoView, setInfoView] = useState<'preferences' | 'credits' | 'publication'>(editorPreview?.initialPanel === 'credits' ? 'credits' : 'preferences');
+  const publicationOrigin = useRef<{ menu: boolean; projectId: string } | null>(null);
   const infoTrigger = useRef<HTMLElement | null>(null);
   const credits = useMemo(() => { try { return readWebCredits(project); } catch { return DEFAULT_WEB_CREDITS; } }, [project]);
   const preferencesPanel = useRef<HTMLDivElement | null>(null), preferencesTrigger = useRef<HTMLButtonElement | null>(null);
-  const [state, setState] = useState(() => { const initial = createLocalizedPlayerCore(project, settingsApplication.history, !editorPreview); return editorPreview?.autoStart ? dispatchPlayerCoreIntentV1(initial, project, { kind: "primary" }) : initial; });
+  const sceneRange=editorPreview?.sceneRange;
+  const [initialScene] = useState(() => {
+    const initial = createLocalizedPlayerCore(project, settingsApplication.history, !editorPreview);
+    const collection = editorPreview?.appearanceSample?.collection;
+    const seeded = collection ? mergePlayerCoreMetaProgressV1(initial, { ...collection, projectId: initial.projectId }) : initial;
+    const started=editorPreview?.autoStart ? dispatchPlayerCoreIntentV1(seeded, project, { kind: "primary" }) : seeded;
+    return sceneRange ? seekScenePreviewStart(started,sceneRange) : {state:started,blocked:false};
+  });
+  const [state, setState] = useState(initialScene.state);
+  const [rangeCompleted,setRangeCompleted]=useState(false);
+  const [conditionalEpoch,setConditionalEpoch]=useState(0);
+  const [sceneRestore,setSceneRestore]=useState<{epoch:number;position:ScenePlaybackPosition}|undefined>();
+  const restoredVoiceOwner=useRef<string|undefined>(undefined);
+  const [readingEventTimeline,setReadingEventTimeline]=useState<{usage?:ReadingEventUsage}>({});
+  const mainStoryEventUsage=useRef<ReadingEventUsage>({});
+  const [performanceSignal,setPerformanceSignal]=useState<ReadingEventSignal|null>(null),performanceSerial=useRef(0);
   const collection = usePlayerCollection(state, setState, !editorPreview);
   const replayArchive = usePlayerReplayArchive(state, setState, !editorPreview);
   const liveState = useRef(state);
   liveState.current = state;
+  const [layoutVariablePending, setLayoutVariablePending] = useState(false), [layoutVariableMessage, setLayoutVariableMessage] = useState("");
+  const layoutVariableController = useRef<AbortController | null>(null);
+  const [layoutPreviewValues, setLayoutPreviewValues] = useState<WebLayoutVariableValues>({});
+  const [layoutPreviewResetRevision, setLayoutPreviewResetRevision] = useState(0);
   const [memoryPressureStatus, setMemoryPressureStatus] = useState<PlayerMemoryPressureStatusV1>("idle");
   const [handledMemorySerial, setHandledMemorySerial] = useState(0);
   const [memoryPressureMessage, setMemoryPressureMessage] = useState("");
@@ -273,11 +365,17 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     setAudioAttempts(current => ({ ...current, voice: (current.voice ?? 0) + 1 }));
   }, []);
   const [textReady, setTextReady] = useState(true);
+  const [textRevealBypassed, setTextRevealBypassed] = useState(false);
   const [textRevealOffset, setTextRevealOffset] = useState(0);
   const textRevealClock = useRef({ startedAt: 0, offset: 0 });
   const compactReading = useCompactReadingLayout();
+  const readingMobileDevice=useReadingMediaQuery("(max-width: 800px), (max-height: 480px)");
   const reducedReadingMotion = useReadingMediaQuery('(prefers-reduced-motion: reduce)');
   const [readingMenuOpen, setReadingMenuOpen] = useState(editorPreview?.initialPanel === 'menu');
+  const [customTrail,setCustomTrail]=useState<readonly string[]>(()=>editorPreview?.initialCustomPage?[editorPreview.initialCustomPage]:[]);
+  const customPageOpen=customTrail.length>0, customPageTrigger=useRef<HTMLButtonElement|null>(null);
+  const closeCustomPages=useCallback(()=>setCustomTrail([]),[]);
+
   const [artworkView, setArtworkView] = useState(false);
   const readingMenu = useRef<HTMLDivElement | null>(null), readingMenuTrigger = useRef<HTMLButtonElement | null>(null);
   const readingMenuReturnTrigger = useRef<HTMLElement | null>(null), additionalContentReturnTrigger = useRef<HTMLElement | null>(null);
@@ -298,16 +396,21 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   const historyVoices = useMemo(() => historyPanelOpen ? historyVoiceReferences(state.historySession) : undefined, [historyPanelOpen, state.historySession]);
   const [additionalContentOpen, setAdditionalContentOpen] = useState(editorPreview?.initialPanel === 'additional');
   const [additionalContentView, setAdditionalContentView] = useState<"overview" | "gallery" | "replay" | "music" | "endings">(editorPreview?.initialPanel === "additional" && editorPreview.initialAdditionalView && webLayoutIsAdditional(editorPreview.initialAdditionalView) ? editorPreview.initialAdditionalView : "overview");
-  const [selectedGalleryAssetId, setSelectedGalleryAssetId] = useState<string | null>(null);
+  const [highlightedEndingId, setHighlightedEndingId] = useState<string | null>(null);
+  const highlightedEndingCard = useRef<HTMLLIElement>(null);
+  const [selectedGalleryAssetId, setSelectedGalleryAssetId] = useState<string | null>(
+    additionalContentView === "gallery" ? editorPreview?.appearanceSample?.galleryAssetId ?? null : null,
+  );
   const [additionalContentMediaErrors, setAdditionalContentMediaErrors] = useState<readonly string[]>([]);
   const [savePanelOpen, setSavePanelOpen] = useState(editorPreview?.initialPanel === 'save');
   const backupPreparation = useRef<PlayerBackupPreparationControl>(null);
   const [backupCancellable, setBackupCancellable] = useState(false);
   const saveList = usePlayerSaveList(saveStore, project.manifest.projectId);
   const saveSlots = saveList.slots, refreshSaveSlots = saveList.refresh, saveListReady = saveList.phase === 'ready';
-  const [savePage, setSavePage] = useState(0);
-  const [saveView, setSaveView] = useState<"manual" | "auto" | "quick" | "checkpoint" | "backup">("manual");
-  const [saveIntent, setSaveIntent] = useState<'save' | 'load'>('save');
+  const [savePage, setSavePage] = useState<number>(editorPreview?.initialSavePosition?.page ?? 0);
+  const saveLookSample=editorPreview?.initialPanel==="save"?editorPreview.saveLookSample:undefined;
+  const [saveView, setSaveView] = useState<"manual" | "auto" | "quick" | "checkpoint" | "backup">(saveLookSample?.kind ?? editorPreview?.initialSavePosition?.view ?? "manual");
+  const [saveIntent, setSaveIntent] = useState<'save' | 'load'>(saveLookSample ? saveLookSample.action==='load'?'load':'save' : editorPreview?.initialSaveIntent ?? 'save');
   const [pendingRead, setPendingRead] = useState<{ slotId: string; expectedArtifactHash?: string; slot: WorldPlayerSaveSummaryV3 | undefined } | null>(null);
   const readIntentTrigger = useRef<HTMLButtonElement | null>(null);
   const [pendingOverwrite, setPendingOverwrite] = useState<WorldPlayerSaveSummaryV3 | null>(null);
@@ -318,6 +421,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   const [backgroundSaveFailure, setBackgroundSaveFailure] = useState<{ kind: "auto" | "checkpoint"; message: string } | null>(null);
   const saveDialog = useRef<HTMLDialogElement | null>(null);
   const saveDialogTrigger = useRef<HTMLElement | null>(null);
+  const publicationBackupReturn = useRef<{ projectId: string; menu: boolean; manager: boolean; panels: HTMLDetailsElement[] } | null>(null);
   const historyDialogTrigger = useRef<HTMLElement | null>(null);
   const titleSaveTrigger = useRef<HTMLButtonElement | null>(null);
   const titlePreferencesTrigger = useRef<HTMLButtonElement | null>(null);
@@ -331,8 +435,29 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   const [recoveryScanAttempt, setRecoveryScanAttempt] = useState(0);
   const recoveryGeneration = useRef(0);
   const choiceButtons = useRef<Array<HTMLButtonElement | null>>([]);
+  const choiceSpacePress=useRef<{element:HTMLButtonElement;optionId:string;key:string}|null>(null);
+  const choiceFeedbackRoot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const trigger = customPageTrigger.current, shell = fullscreen.element.current;
+    if (customPageOpen || !trigger || !shell) return;
+    customPageTrigger.current = null;
+    if (focusPlayerReturn(trigger)) return;
+    const id = trigger.closest<HTMLElement>("[data-layout-component]")?.dataset.layoutComponent;
+    const pageId = trigger.dataset.layoutPageTarget;
+    if (id && pageId) {
+      const buttons = Array.from(shell.querySelectorAll<HTMLButtonElement>("button[data-layout-page-target]"));
+      if (buttons.some(button => button.dataset.layoutPageTarget === pageId
+        && button.closest<HTMLElement>("[data-layout-component]")?.dataset.layoutComponent === id
+        && focusPlayerReturn(button))) return;
+    }
+    const choices = Array.from(choiceFeedbackRoot.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+    if (!choices.some(focusPlayerReturn) && !focusPlayerReturn(readIntentTrigger.current) && !focusPlayerReturn(readingMenuTrigger.current)) {
+      focusPlayerReturn(shell);
+    }
+  }, [customPageOpen, fullscreen.element]);
   const additionalContentTrigger = useRef<HTMLButtonElement | null>(null);
   const additionalContentPanel = useRef<HTMLElement | null>(null);
+  const additionalOverviewScroll = useRef(0);
   const additionalContentClose = useRef<HTMLButtonElement | null>(null);
   const replayExitButton = useRef<HTMLButtonElement | null>(null);
   const additionalContentWasOpen = useRef(false);
@@ -364,9 +489,11 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   const requestAudio = useCallback((element: HTMLAudioElement, reason: "resuming" | "resuming-after-skip" = "resuming") => {
     const isCurrent = () => element.isConnected && audioElements.current.get(element.dataset.audioBus ?? "") === element
       && audioActivity.current.hostActivity === "active" && !audioActivity.current.skipActive && element.dataset.shouldPlay === 'true'
+      && element.dataset.sceneVoicePendingSeek !== 'true'
+      && !(element.dataset.sceneVoiceOwner && element.dataset.voiceCompleted === 'true')
       && !playerAudioHasFailure(element)
       && !(element.dataset.audioBus === 'voice' && historyVoiceOwner.current !== null);
-    if (!isCurrent()) return;
+    if (!isCurrent() || !preparePlayerAudioClip(element)) return;
     delete element.dataset.historyVoiceInterrupted;
     requestPlayerAudioPlayback(element, isCurrent, () => refreshAudioTransport(revision => revision + 1), reason, error => audioFailed(element, error));
   }, [audioFailed]);
@@ -413,7 +540,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   const recoveryContext = useRef({ projectId: project.manifest.projectId, store: recoveryStore });
   const autoSavedSceneIdentities = useRef(new Set<string>());
   const consumedCheckpointCandidates = useRef(new WeakSet<object>());
-  const lastRecoveryRuntimeStateHash = useRef<string | null>(null);
+  const lastRecoveryProgressKey = useRef<string | null>(null);
   saveContext.current = { projectId: project.manifest.projectId, store: saveStore, previewCapture };
   recoveryContext.current = { projectId: project.manifest.projectId, store: recoveryStore };
   const executableProjectHash = useMemo(() => semanticHash({ ...project, settings: createGalSettingsDocument() }), [project]);
@@ -429,14 +556,159 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   useEffect(()=>{if(hostActivity!=="active"){sessionRunner.releaseIdle();recoverySessionRunner.releaseIdle();}},[hostActivity,sessionRunner,recoverySessionRunner]);
   useEffect(()=>{if(memoryPressureRequest!==undefined){sessionRunner.releaseIdle();recoverySessionRunner.releaseIdle();}},[memoryPressureRequest,sessionRunner,recoverySessionRunner]);
   const snapshot = useMemo(() => createPlayerCoreSnapshotV1(state), [state]);
+  const layoutVariableValues = webLayoutVariableValues(project.variables.variables, { ...webLayoutVariableValues(project.variables.variables, state.runtimeState?.variables), ...(editorPreview?.readingEventStory?{}:editorPreview?.layoutVariableValues), ...(editorPreview && !editorPreview.readingEventStory ? layoutPreviewValues : {}) });
+  const layoutVariableKey = JSON.stringify(layoutVariableValues);
+  useEffect(() => {
+    const token = editorPreview?.layoutVariablePreviewToken;
+    if (!token) return;
+    let revision = 0;
+    const receive = (event: MessageEvent) => {
+      const message = event.data;
+      if (event.source !== window.parent || message?.kind !== "world-layout-set-test-values" || message.token !== token || message.projectId !== project.manifest.projectId || !Number.isSafeInteger(message.revision) || message.revision <= revision || !message.values || typeof message.values !== "object" || Array.isArray(message.values)) return;
+      const defaults = webLayoutVariableValues(project.variables.variables), values = webLayoutVariableValues(project.variables.variables, message.values);
+      if (Object.keys(values).length !== Object.keys(defaults).length || Object.keys(message.values).length !== Object.keys(values).length) return;
+      revision = message.revision; setLayoutPreviewValues(values); setLayoutVariableMessage(""); setLayoutPreviewResetRevision(current => current + 1);
+    };
+    window.addEventListener("message", receive);
+    if (window.parent !== window) window.parent.postMessage({ kind: "world-layout-preview-ready", token, projectId: project.manifest.projectId }, "*");
+    return () => window.removeEventListener("message", receive);
+  }, [editorPreview?.layoutVariablePreviewToken, project.manifest.projectId, project.variables.variables]);
+  useEffect(() => {
+    if (editorPreview?.layoutVariablePreviewToken && window.parent !== window) window.parent.postMessage({ kind: "world-layout-variable-values", token: editorPreview.layoutVariablePreviewToken, projectId: project.manifest.projectId, values: JSON.parse(layoutVariableKey) }, "*");
+  }, [editorPreview?.layoutVariablePreviewToken, project.manifest.projectId, layoutVariableKey]);
   const recoveryBuildCompatible = recoveryCandidate === null || recoveryCandidate.buildId === state.artifacts?.manifest.buildId || state.compatibleSaveBuildIds.includes(recoveryCandidate.buildId);
   const buildStopInstructionIds = state.artifacts?.playerPlaybackPolicy.stopInstructionIds ?? [];
   const saveCoordinator = useMemo(() => saveStore === undefined ? undefined : new WorldPlayerSaveWriteCoordinatorV1(saveStore), [saveStore]);
   const recoveryCoordinator = useMemo(() => recoveryStore === undefined ? undefined : new WorldPlayerRecoveryWriteCoordinatorV1(recoveryStore), [recoveryStore]);
   const content = snapshot.presentation;
+  const currentEndingId = content.kind === "ending" && !snapshot.sceneReplay.active ? content.endingId : null;
+  const currentEndingRecorded = currentEndingId !== null && snapshot.additionalContent.endingItems.some(row => row.endingId === currentEndingId && row.unlocked);
+  const choiceSkin = skin ?? (content.kind === "choice" && storedAppearance?.skin?.readingObjects ? storedAppearance.skin : undefined);
+  const lineSceneId=state.runtimeState?.cursor.sceneId,lineTextId=content.kind==="dialogue" || content.kind==="narration"?content.textId:undefined,lineSpeakerId=content.kind==="dialogue"?content.speakerId:null;
+  const rangeBlocked=!!sceneRange&&(initialScene.blocked||lineSceneId!==sceneRange.sceneId||content.kind==='choice'||content.kind==='ending'||content.kind==='error'||content.kind==='barrier');
+  const rangeFrozen=rangeCompleted||rangeBlocked;
+  audioActivity.current.skipActive=skipMode!==null||rangeFrozen;
+  const restorePosition=sceneRange?.position??(sceneRestore?.epoch===conditionalEpoch?sceneRestore.position:undefined);
+  const currentScenePosition=restorePosition?.sceneId===lineSceneId?restorePosition:undefined;
+  useEffect(()=>{
+    if(sceneRestore&&(sceneRestore.epoch!==conditionalEpoch||sceneRestore.position.sceneId!==lineSceneId))setSceneRestore(undefined);
+  },[sceneRestore,conditionalEpoch,lineSceneId]);
+  const readingPresentationCursor = useMemo(() => { const history = state.historySession; let cursor = history?.cursor ?? 0; while (cursor > 0 && history?.entries[cursor - 1]?.input?.kind === "variablesChanged") cursor--; return cursor; }, [state.historySession]);
+  const baseReadingSkin=useMemo(()=>{const raw=storedAppearance?.skin;if(content.kind==="choice" && choiceSkin)return choiceSkin;if(editorPreview?.readingLineDraft && raw)return skin ?? {...defaultWebPlayerSkin(),...(raw.readingObjects?{readingObjects:raw.readingObjects}:{}),...(raw.readingDevices?{readingDevices:raw.readingDevices}:{})};if(editorPreview?.ignoreReadingLineOverrides || !lineSceneId || !lineTextId)return skin??(raw?.readingDevices?{...defaultWebPlayerSkin(),readingDevices:raw.readingDevices}:undefined);const scope={sceneId:lineSceneId,textId:lineTextId},local=webReadingLinePerformance(raw,scope),speaker=webReadingSpeakerPerformance(raw,lineSpeakerId);if(!skin && !local && !speaker && !raw?.readingDevices)return undefined;const base=skin ?? {...defaultWebPlayerSkin(),...(raw?.readingDevices?{readingDevices:raw.readingDevices}:{}),...(raw?.readingLinePerformances?{readingLinePerformances:raw.readingLinePerformances}:{}),...(raw?.readingSpeakerPerformances?{readingSpeakerPerformances:raw.readingSpeakerPerformances}:{})},resolved=resolveWebReadingPerformanceSkin(base,scope,lineSpeakerId);if(!resolved.readingLinePerformances?.length && !resolved.readingSpeakerPerformances?.length)return resolved;const objects={...resolved.readingObjects};for(const target of ["dialogue","name","indicator"] as const)objects[target]={...objects[target],motion:resolveWebReadingEnsembleMotion(resolved,target)};return {...resolved,readingObjects:objects};},[skin,choiceSkin,content.kind,storedAppearance?.skin,lineSceneId,lineTextId,lineSpeakerId,editorPreview?.ignoreReadingLineOverrides,editorPreview?.readingLineDraft]);
+  const performanceEntryKey=`${project.manifest.projectId}:${conditionalEpoch}:${lineSceneId}:${lineTextId}:${readingPresentationCursor}`;
+  const customPages=skin?.layout?.pages??[],activeCustomPage=customPages.find(p=>p.id===customTrail.at(-1)&&p.layout.enabled);
+  const emitPerformanceEvent=(source:WebReadingEventSource,detail?:string)=>{
+    const trace=editorPreview?.readingEventTrace&&eventView
+      ? {origin:eventView.label,originKey:eventView.key,...(detail?{detail}:{})}
+      : undefined;
+    setPerformanceSignal({source,entryKey:performanceEntryKey,sequence:++performanceSerial.current,...(trace?{trace}:{})});
+  };
+  const performanceEntryLatest=useRef(performanceEntryKey);performanceEntryLatest.current=performanceEntryKey;
+  useEffect(()=>{
+    const token=editorPreview?.layoutVariablePreviewToken;if(!token)return;
+    let revision=0;
+    const receive=(event:MessageEvent)=>{
+      const m=event.data;
+      if(editorPreview?.readingEventStory||event.source!==window.parent||m?.kind!=='world-reading-event-test'||m.token!==token||m.projectId!==project.manifest.projectId||!Number.isSafeInteger(m.revision)||m.revision<=revision||!isWebReadingEventSource(m.source)||!m.values||typeof m.values!=='object'||Array.isArray(m.values))return;
+      const values=webLayoutVariableValues(project.variables.variables,m.values),defaults=webLayoutVariableValues(project.variables.variables);
+      if(Object.keys(values).length!==Object.keys(defaults).length||Object.keys(m.values).length!==Object.keys(values).length||Object.entries(values).some(([id,v])=>v!==m.values[id]))return;
+      revision=m.revision;
+      const before=m.before&&typeof m.before==='object'&&!Array.isArray(m.before)?webLayoutVariableValues(project.variables.variables,m.before):undefined;
+      setLayoutPreviewValues(values);
+      const origin=typeof m.origin==='string'?m.origin.slice(0,160):'来源试算';
+      const detail=typeof m.destination==='string'?m.destination.slice(0,160):'停留原处';
+      setPerformanceSignal({source:m.source,entryKey:performanceEntryLatest.current,sequence:++performanceSerial.current,
+        ...(before?{before}:{}),trace:{origin,detail,simulated:true}});
+    };
+    window.addEventListener('message',receive);return()=>window.removeEventListener('message',receive);
+  },[editorPreview?.layoutVariablePreviewToken,editorPreview?.readingEventStory,project.manifest.projectId,project.variables.variables]);
+  const readingEvents=useReadingEvents(project.manifest.projectId,(editorPreview?.readingLineDraft||editorPreview?.ignoreReadingLineOverrides)?[]:storedAppearance?.skin?.readingEvents??[],{entryKey:performanceEntryKey,sceneId:lineSceneId??'',textId:lineTextId??'',speakerId:lineSpeakerId,reading:content.kind==='dialogue'||content.kind==='narration'},layoutVariableValues,performanceSignal,readingEventTimeline,!!editorPreview?.readingEventTrace);
+  const readingEventUsage=readingEvents.state.usage;
+  const savedEventUsage=Object.keys(readingEventUsage).length?readingEventUsage:undefined;
+  const recoveryProgressKey=JSON.stringify([snapshot.runtimeStateHash,savedEventUsage]);
+  const mediaSignature = useMemo(() => mediaAssets.map((asset) => `${asset.assetId}\0${asset.mimeType}\0${asset.url}`).join("\x01"), [mediaAssets]);
+  const presentedTextId = content.kind === "dialogue" || content.kind === "narration" ? content.textId : null;
+  const localizedMedia = useMemo(
+    () => resolvePlayerLocalizedMediaV1(snapshot.localization.selectedLocale, snapshot.localization.sourceLocale, presentedTextId, project.assets.assets, mediaAssets),
+    [mediaAssets, mediaSignature, presentedTextId, project.assets.assets, snapshot.localization.selectedLocale, snapshot.localization.sourceLocale]
+  );
+  const conditionalRules=(editorPreview?.readingLineDraft||editorPreview?.ignoreReadingLineOverrides)?[]:storedAppearance?.skin?.readingEvents??[];
+  const conditionalRunning=hostActivity==='active'&&!rangeFrozen&&!artworkView&&!preferencesOpen&&!readingMenuOpen&&!historyPanelOpen&&!savePanelOpen&&!additionalContentOpen&&!customPageOpen&&!editorPreview?.layoutMotionPaused;
+  const conditionalClocks=useConditionalStageClock(conditionalRules,readingEvents.state,conditionalRunning);
+  const conditionalStage=conditionalStagePresentation(snapshot.effects.active,state.runtimeState,conditionalRules,readingEvents.state,conditionalClocks,localizedMedia.stageSources);
+  const readingEventResult=useMemo(()=>{if(!readingEvents.reports.some(r=>r.active))return {skin:baseReadingSkin,appliedIds:[],conflicts:[]};const resolved=resolveReadingEvents(baseReadingSkin??defaultWebPlayerSkin(),storedAppearance?.skin?.readingEvents??[],conditionalStage.readingState);return {...resolved,skin:resolved.appliedIds.length?resolved.skin:baseReadingSkin};},[baseReadingSkin,storedAppearance?.skin,readingEvents.state,JSON.stringify(conditionalStage.readingState)]);
+  const readingViewportRule = useReadingViewportRule(skin?.readingViewportRules);
+  const readingSkin = useMemo(() => readingEventResult.skin
+    ? resolveWebReadingViewportSkin(resolveWebReadingDeviceSkin(readingEventResult.skin, readingMobileDevice ? "mobile" : "desktop"), readingViewportRule)
+    : undefined, [readingEventResult.skin, readingMobileDevice, readingViewportRule]);
+  const readingToolbar = storedAppearance?.skin?.readingToolbar;
+  const buttonLooks=storedAppearance?.skin?.buttonLooks;
+  const titleStartRef=useRef<HTMLButtonElement>(null);
+  const actionPreview=editorPreview?.layoutComponentState;
+  const titleDemo=actionPreview?.componentId===webButtonLookPreviewId("titleStart")?actionPreview:undefined;
+  const actionLookReduced=settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing || reducedReadingMotion || !!editorPreview?.layoutMotionPaused;
+  useLayoutComponentMotion(titleStartRef,buttonLooks?.titleStart?.feedback,!actionLookReduced && hostActivity==="active" && content.kind==="title" && !preferencesOpen && !savePanelOpen,titleDemo?.state??"normal",false,false,titleDemo?.motionPreview);
+  const actionLookCss=useMemo(()=>buttonLooks?playerButtonLookStyles(buttonLooks,mediaAssets):"",[buttonLooks,mediaAssets]);
+  const toolbarViewportRule = useReadingViewportRule(readingToolbar?.rules);
+  const effectiveToolbarRule = useMemo(() => toolbarViewportRule
+    ? { ...toolbarViewportRule, patch: { ...readingViewportRule?.patch, ...toolbarViewportRule.patch } }
+    : readingViewportRule, [toolbarViewportRule, readingViewportRule]);
+  const toolbarButtonOptions = {
+    buttons: readingToolbar?.buttons,
+    media: mediaAssets,
+    preview: editorPreview?.layoutComponentState,
+    reducedMotion: settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing || reducedReadingMotion || !!editorPreview?.layoutMotionPaused,
+  };
+  const readingToolbarPatch = ["dialogue", "narration", "choice"].includes(content.kind) ? effectiveToolbarRule?.patch : undefined;
+  const readingToolbarFlow = readingToolbarPatch?.["toolbar.flow"] as WebReadingToolbarFlow | undefined;
+  const readingToolbarGap = readingToolbarPatch?.["toolbar.gap"] as number | undefined;
+  const readingToolbarJustify = readingToolbarPatch?.["toolbar.justify"] as "start" | "center" | "end" | undefined;
+  const conditionalStatus=conditionalRules.filter(r=>r.stage).map(r=>({id:r.id,name:r.name,active:!!readingEvents.state.rows[r.id]?.active,paused:!conditionalRunning,elapsed:Math.min(120000,Math.floor(conditionalClocks[r.id]?.elapsed??0)),applied:conditionalStage.due[r.id]??0,total:r.stage!.cues.length,reading:r.stage!.takeReading?(readingEventResult.appliedIds.some(id=>id===r.id)?'active':'waiting'):'off',error:(conditionalStage.conflicts.find(c=>c.id===r.id)?.message??readingEventResult.conflicts.find(c=>c.id===r.id)?.message??'').slice(0,300)}));
+  useEffect(()=>{if(editorPreview?.layoutVariablePreviewToken&&window.parent!==window)window.parent.postMessage({kind:'world-conditional-performance-status',token:editorPreview.layoutVariablePreviewToken,projectId:project.manifest.projectId,rows:conditionalStatus},'*');},[editorPreview?.layoutVariablePreviewToken,project.manifest.projectId,JSON.stringify(conditionalStatus)]);
+  const eventView:ReadingEventView|null=editorPreview?.readingEventTrace ? (() => {
+    const scene=project.scenes.find(item=>item.id===lineSceneId)?.title??'';
+    const location=(text:string)=>[scene,text.slice(0,110)].filter(Boolean).join(' · ');
+    const panel=savePanelOpen?(saveIntent==='save'?'保存进度':'读取进度')
+      :preferencesOpen?(infoView==='credits'?'制作名单':'设置')
+      :additionalContentOpen?'附加内容':historyPanelOpen?'阅读记录':readingMenuOpen?'阅读菜单':artworkView?'欣赏画面':'';
+    if(panel)return {kind:'overlay',key:`panel:${panel}`,label:panel};
+    if(activeCustomPage)return {kind:'overlay',key:`page:${activeCustomPage.id}`,label:activeCustomPage.name};
+    if(content.kind==='dialogue'||content.kind==='narration')return {kind:'line',key:performanceEntryKey,label:location(content.text)};
+    if(content.kind==='choice')return {kind:'choice',key:performanceEntryKey,label:`分支 · ${location(content.prompt)}`,choices:content.options};
+    if(content.kind==='ending')return {kind:'ending',key:performanceEntryKey,label:editorPreview.readingEventStory?`结局 · ${content.name}`:'试演片段结束'};
+    return {kind:'transit',key:performanceEntryKey,label:scene||'当前剧情'};
+  })():null;
+  const lastChoiceInput=useMemo(()=>{
+    const history=state.historySession;
+    if(!editorPreview?.readingEventTrace||!history)return undefined;
+    for(let index=history.cursor-1;index>=0;index--){
+      const input=history.entries[index]?.input;
+      if(input?.kind==='choiceSelected')return input.optionId;
+      if(index<history.cursor-12)break;
+    }
+    return undefined;
+  },[editorPreview?.readingEventTrace,state.historySession]);
+  useReadingEventExecution({token:editorPreview?.readingEventTrace?editorPreview.layoutVariablePreviewToken:undefined,
+    projectId:project.manifest.projectId,rules:conditionalRules,state:readingEvents.state,
+    attempts:readingEvents.attempts,reports:readingEvents.reports,signal:performanceSignal,view:eventView,choiceOption:lastChoiceInput,stage:conditionalStage});
+
   const layoutSurface = content.kind === "title" ? "title" : "reading";
-  const layoutEligible = content.kind === "title" || content.kind === "dialogue" || content.kind === "narration";
-  const { layout: componentLayout, probe: layoutProbe } = usePlayerLayout(layoutEligible ? skin?.layout?.[layoutSurface] : undefined, layoutSurface);
+  const readingLayoutEligible = content.kind === "dialogue" || content.kind === "narration";
+  const toolbarGeometry = readingLayoutEligible && hasWebReadingViewportLayout(toolbarViewportRule);
+  const readingPage = useMemo(() => resolveWebReadingViewportLayout(
+    readingSkin ?? (toolbarGeometry ? defaultWebPlayerSkin() : undefined),
+    readingLayoutEligible ? effectiveToolbarRule : readingViewportRule,
+  ), [readingSkin, toolbarGeometry, readingLayoutEligible, effectiveToolbarRule, readingViewportRule]);
+  const readingViewportLayout = readingLayoutEligible && !!readingSkin && hasWebReadingViewportLayout(readingViewportRule);
+  const layoutPage = content.kind === "title" ? skin?.layout?.title : readingLayoutEligible || content.kind === "choice" ? readingPage : undefined;
+  const { layout: resolvedLayout, probe: layoutProbe } = usePlayerLayout(layoutPage, layoutSurface);
+  const standaloneToolbarGeometry = toolbarGeometry && !readingViewportLayout && !readingSkin?.layout?.reading.enabled;
+  const componentLayout = content.kind === "choice" || standaloneToolbarGeometry ? null : resolvedLayout;
+  const toolbarBox = layoutSurface === "reading" && content.kind !== "choice" ? resolvedLayout?.secondary : undefined;
+  // Choice keeps its native layout. Story page links remain available above the options.
+  const choicePageRows = content.kind === "choice" ? resolvedLayout?.components
+    .filter(row => row.component.kind === "button" && row.component.navigation?.kind === "page")
+    .map(row => ({ ...row, inline: true })) : undefined;
   const menuLayout = usePlayerPanelLayout(skin?.layout?.menu, "menu", readingMenuOpen);
   const saveLayout = usePlayerPanelLayout(skin?.layout?.save, "save", savePanelOpen);
   const historyLayout = usePlayerPanelLayout(skin?.layout?.history, "history", historyPanelOpen);
@@ -452,27 +724,58 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   const endingsLayout = usePlayerPanelLayout(skin?.layout?.endings, "endings", additionalContentOpen && additionalSurface === "endings");
   const panelLayouts = { menu: menuLayout, save: saveLayout, history: historyLayout, preferences: preferencesLayout, credits: creditsLayout, ending: endingLayout, additional: overviewLayout, gallery: galleryLayout, music: musicLayout, replay: replayLayout, endings: endingsLayout };
   const additionalLayout = panelLayouts[additionalSurface];
-  const saveBoundaryAllowed = worldPlayerAutoSaveAllowedV1(snapshot.status, snapshot.presentation.kind);
-  const storyAdvance = useStoryAdvance(state, setState, sessionRunner, !sessionRead.pending && !editorPreview && hostActivity === 'active' && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !autoEnabled && skipMode === null && memoryPressureStatus !== 'protecting' && (memoryPressureRequest === undefined || memoryPressureRequest.serial === handledMemorySerial));
+  const saveBoundaryAllowed = !layoutVariablePending && worldPlayerAutoSaveAllowedV1(snapshot.status, snapshot.presentation.kind);
+  const storyAdvance = useStoryAdvance(state, setState, sessionRunner, !sessionRead.pending && !layoutVariablePending && !editorPreview && hostActivity === 'active' && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !autoEnabled && skipMode === null && memoryPressureStatus !== 'protecting' && (memoryPressureRequest === undefined || memoryPressureRequest.serial === handledMemorySerial));
   const quickSlot = saveSlots.find((slot) => slot.slotId === "quick-1");
   const latestSlot = saveSlots.slice().sort((a, b) => b.savedAtEpochMilliseconds - a.savedAtEpochMilliseconds || a.slotId.localeCompare(b.slotId))[0];
-  const mediaSignature = useMemo(() => mediaAssets.map((asset) => `${asset.assetId}\0${asset.mimeType}\0${asset.url}`).join("\x01"), [mediaAssets]);
-  const presentedTextId = content.kind === "dialogue" || content.kind === "narration" ? content.textId : null;
-  const localizedMedia = useMemo(
-    () => resolvePlayerLocalizedMediaV1(snapshot.localization.selectedLocale, snapshot.localization.sourceLocale, presentedTextId, project.assets.assets, mediaAssets),
-    [mediaAssets, mediaSignature, presentedTextId, project.assets.assets, snapshot.localization.selectedLocale, snapshot.localization.sourceLocale]
-  );
+  const latestSlotCompatible = latestSlot !== undefined && (latestSlot.buildId === state.artifacts?.manifest.buildId || state.compatibleSaveBuildIds.includes(latestSlot.buildId));
   const additionalContentSources = useMemo(
     () => new Map(localizedMedia.stageSources.map((source) => [source.assetId, source])),
     [localizedMedia.stageSources]
   );
-  const stage = useMemo(
-    () => derivePlayerStagePresentationV1(snapshot, localizedMedia.stageSources, settingsApplication.stage, settingsApplication.ui),
-    [localizedMedia.stageSources, settingsApplication.stage, settingsApplication.ui, snapshot]
-  );
+  const sceneVoicePosition = state.runtimeState?.cursor.instructionIndex ?? -1;
+  const scopedVoiceAllowed = content.kind === 'dialogue' || content.kind === 'narration' || content.kind === 'wait' || content.kind === 'effect';
+  const compiledScenes = state.artifacts?.story.scenes;
+  const currentCameraScene = useMemo(() => compiledScenes?.find(scene => scene.sceneId === lineSceneId), [compiledScenes,lineSceneId]);
+  const cameraVisit = currentCameraScene && content.kind !== 'title' && content.kind !== 'ending' && content.kind !== 'error'
+    ? `${state.artifacts?.manifest.buildId}:${conditionalEpoch}:${lineSceneId}` : undefined;
+  const sourceCameraId = conditionalStage.effects.find(effect => effect.channel === 'camera')?.effectId;
+  const sceneCamera = useSceneCameraClock(currentCameraScene,cameraVisit,conditionalRunning&&skipMode===null,sourceCameraId,currentScenePosition?.camera);
+  const portraitFaces = useMemo(() => new Map(project.assets.assets.flatMap(asset => {
+    const portrait = layeredPortraitOf(asset), performance = portrait?.performance;
+    return performance && portrait ? [[String(asset.assetId ?? asset.id), portrait] as const] : [];
+  })), [project.assets]);
+  const externalPortraits = useMemo(() => new Map(project.assets.assets.flatMap(asset => {
+    const model = externalPortraitOf(asset);
+    return model ? [[String(asset.assetId ?? asset.id), model] as const] : [];
+  })), [project.assets]);
+  const faceMedia = useMemo(() => new Map(mediaAssets.map(asset => [asset.assetId, asset])), [mediaAssets, mediaSignature]);
+  const mouthCues = useMemo(() => portraitMouthCues(project), [project.characters]);
+  const lineMouthCues = useMemo(() => new Map(mouthCues.filter(row => row.sceneId === lineSceneId && row.textId === lineTextId)
+    .map(row => [row.portraitAssetId, row.marks])), [mouthCues, lineSceneId, lineTextId]);
+  const configuredPortraitDefaults = useMemo(() => layeredPortraitDefaults(layeredPortraitBindings(project), lineSceneId ?? undefined),
+    [project.assets, project.characters, project.scenes, lineSceneId]);
+  const portraitDefaults = useMemo(() => {
+    if (!configuredPortraitDefaults.size) return configuredPortraitDefaults;
+    const rawSources = new Map(mediaAssets.map(asset => [asset.assetId, asset]));
+    const localized = new Map(localizedMedia.stageSources.map(asset => [asset.assetId, asset]));
+    return new Map([...configuredPortraitDefaults].filter(([body]) => {
+      const source = localized.get(body);
+      return !source || source === rawSources.get(body);
+    }));
+  }, [configuredPortraitDefaults, localizedMedia.stageSources, mediaAssets]);
+  const stage = useMemo(() => {
+    const active = conditionalStage.effects.filter(({channel,payload}) =>
+      (!sceneCamera.camera || channel !== 'camera') && (typeof payload.voiceScene !== 'string'
+      || (scopedVoiceAllowed && payload.voiceScene === lineSceneId && typeof payload.voiceStart === 'number'
+        && typeof payload.voiceEnd === 'number' && sceneVoicePosition >= payload.voiceStart && sceneVoicePosition <= payload.voiceEnd)));
+    if (sceneCamera.camera) active.push(sceneCamera.camera);
+    return derivePlayerStagePresentationV1({...snapshot,effects:{...snapshot.effects,active}}, localizedMedia.stageSources, settingsApplication.stage, settingsApplication.ui, portraitDefaults);
+  }, [localizedMedia.stageSources, settingsApplication.stage, settingsApplication.ui, portraitDefaults, snapshot,JSON.stringify(conditionalStage.effects),scopedVoiceAllowed,lineSceneId,sceneVoicePosition,sceneCamera.camera]);
   const stageImageStates = [
     ...(stage.background && (stage.background.atlas || stage.background.canvasSampling) ? [imageReadiness[`${imageGeneration}:background:${stage.background.assetId}`]] : []),
-    ...stage.characters.filter(image => image.atlas || image.canvasSampling).map(image => imageReadiness[`${imageGeneration}:${image.slot}:${image.assetId}`])
+    ...stage.characters.filter(image => image.atlas || image.canvasSampling || portraitFaces.has(image.visualAssetId ?? image.assetId))
+      .map(image => imageReadiness[`${imageGeneration}:${image.slot}:${image.assetId}`])
   ];
   const stageImagesPending = stageImageStates.some(status => status !== "ready");
   const stageImageError = stageImageStates.some(status => status === "error" || status === "timeout" || status === "budget");
@@ -483,7 +786,49 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     volume: 1,
     status: "playing" as const
   }];
-  const audibleTracks = [...stage.audio.filter((track) => !(localizedMedia.voiceMapped && track.bus === "voice")), ...localizedVoice];
+  const sceneVoice = stage.audio.find(track => track.sceneVoice);
+  const scopedVoice = sceneVoice?.sceneVoice;
+  const voiceSpansNextLine = !!scopedVoice && sceneVoicePosition < scopedVoice.end;
+  const sceneVoiceOwner = !silentReading && sceneVoice && scopedVoice ? `${mediaGeneration}:${audioAttempts.voice ?? 0}:${scopedVoice.effectId}:${sceneVoice.assetId}` : undefined;
+  const voiceSeedKey=`${lineSceneId}:${conditionalEpoch}`;
+  const savedVoice=sceneRange&&lineTextId!==sceneRange.startTextId?undefined:currentScenePosition?.voice;
+  const voiceSeed=sceneVoice&&scopedVoice&&savedVoice?.assetId===sceneVoice.assetId&&(!savedVoice.effectId||savedVoice.effectId===scopedVoice.effectId)?savedVoice:undefined;
+  const primeSceneVoice=(element:HTMLAudioElement)=>{
+    const owner=element.dataset.sceneVoiceOwner;
+    if(!owner||!voiceSeed||owner!==sceneVoiceOwner||restoredVoiceOwner.current===voiceSeedKey||element.readyState<1)return;
+    restoredVoiceOwner.current=voiceSeedKey;
+    const target=Math.min(Number.isFinite(element.duration)?element.duration:Infinity,voiceSeed.elapsed/1000);
+    if(voiceSeed.ended||target>=element.duration){
+      element.dataset.voiceCompleted='true';
+      element.dataset.playerPlayback='ended';
+    }
+    try { element.currentTime=target; }
+    catch { delete element.dataset.sceneVoiceSkipBefore; }
+    if(!element.seeking||element.dataset.voiceCompleted==='true')delete element.dataset.sceneVoicePendingSeek;
+  };
+  const marks = useSceneVoiceClock(sceneVoiceOwner,scopedVoice?.markers,audioElements,hostActivity === 'active' && skipMode === null&&!rangeFrozen);
+  const captureScenePlayback=useCallback((captured:PlayerCoreState):ScenePlaybackPosition|undefined=>{
+    const sceneId=captured.runtimeState?.cursor.sceneId;
+    if(!sceneId||captured!==liveState.current||sceneId!==lineSceneId)return undefined;
+    const camera=sceneCamera.capture(cameraVisit);
+    const element=audioElements.current.get('voice');
+    const voice:SceneVoicePosition|undefined=element&&sceneVoice&&scopedVoice&&sceneVoiceOwner&&element.dataset.sceneVoiceOwner===sceneVoiceOwner
+      && !element.error&&element.readyState>=1&&Number.isFinite(element.currentTime)
+      ?{assetId:sceneVoice.assetId,effectId:scopedVoice.effectId,elapsed:Math.min(86_400_000,Math.max(0,Math.round(element.currentTime*1000))),ended:element.ended||element.dataset.voiceCompleted==='true'}:undefined;
+    return camera||voice?{sceneId,...(camera?{camera}:{}),...(voice?{voice}:{})}:undefined;
+  },[lineSceneId,sceneCamera.capture,cameraVisit,sceneVoice?.assetId,scopedVoice?.effectId,sceneVoiceOwner]);
+  const recentMark = marks.at(-1)?.marker;
+  const markedSounds: PlayerStageAudioV1[] = marks.flatMap(({index,marker}) => {
+    if (!marker.sound || !sceneVoiceOwner) return [];
+    const source = additionalContentSources.get(marker.sound);
+    if (!source?.mimeType.startsWith('audio/')) return [];
+    return [{ ...source, bus: `scene-voice-mark:${sceneVoiceOwner}:${index}`, loop: false, volume: 1, status: 'playing' }];
+  });
+  const audibleTracks: PlayerStageAudioV1[] = [
+    ...stage.audio.filter(track => track.bus !== 'voice' || (!sceneVoice && !localizedMedia.voiceMapped)),
+    ...(sceneVoice ? [sceneVoice] : localizedVoice),
+    ...markedSounds
+  ];
   const appliedAudio = (silentReading ? [] : audibleTracks).map((track) => ({
     ...track,
     appliedVolume: galAudioGainV1(
@@ -493,6 +838,12 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       voicePlaying || historyVoicePlaying
     )
   }));
+  const faceVoice = appliedAudio.find(track => track.bus === "voice" && track.status === "playing");
+  const readFaceVoice = () => {
+    const audio = audioElements.current.get("voice");
+    return audio?.dataset.assetId === faceVoice?.assetId && audio?.dataset.historyVoiceInterrupted !== "true" ? audio : undefined;
+  };
+  const faceGlyphs = content.kind === "dialogue" ? [...content.text.replace(/[\s\p{P}]/gu, "")].length : 0;
   // An explicit source replacement is a new native owner even if its asset ID
   // stays the same. Keep only live buses, and never put large data URLs in keys.
   const audioSourceKeys = new Map<string, number>();
@@ -506,10 +857,15 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   const audioDelays = usePlayerAudioReadiness(audioElements.current, hostActivity === 'active' && skipMode === null);
   const delayedAudio = appliedAudio.filter(track => { const element = audioElements.current.get(track.bus); return element?.dataset.assetId === track.assetId && audioDelays.has(element); });
   const delayedVoice = delayedAudio.some(track => track.bus === 'voice');
+  const backgroundPreviewFrom = useMemo(() => {
+    const source = localizedMedia.stageSources.find(item => item.assetId === editorPreview?.backgroundTransitionPreview?.fromAssetId && item.mimeType.startsWith("image/"));
+    return source ? { ...source, appearance: editorPreview?.backgroundTransitionPreview?.fromAppearance, transition: "none", durationMilliseconds: 0, easing: "linear" as const } : null;
+  }, [localizedMedia.stageSources,editorPreview?.backgroundTransitionPreview?.fromAssetId,editorPreview?.backgroundTransitionPreview?.fromAppearance]);
   const currentMediaIds = new Set([stage.background?.assetId, ...stage.characters.map(item => item.assetId), stage.video?.assetId, ...failedAudio.map(track => track.assetId)]);
   const visibleMediaErrors = mediaErrors.filter(id => currentMediaIds.has(id));
   const visualMediaErrors = visibleMediaErrors.filter(id => !appliedAudio.some(track => track.assetId === id));
-  const audioPlaybackSignature = appliedAudio.map(track => `${mediaGeneration}:${audioAttempts[track.bus] ?? 0}:${audioSourceKeys.get(track.bus)}:${track.bus}:${track.assetId}:${track.status}`).join("|");
+  const audioClipKey = (track: PlayerStageAudioV1) => track.clip ? `${track.clip.owner}:${track.clip.from}:${track.clip.to}` : '';
+  const audioPlaybackSignature = appliedAudio.map(track => `${mediaGeneration}:${audioAttempts[track.bus] ?? 0}:${audioSourceKeys.get(track.bus)}:${track.bus}:${track.assetId}:${track.status}:${track.sceneVoice?.effectId ?? ''}:${audioClipKey(track)}`).join("|");
   const interruptedAudio = appliedAudio.some(track => {
     const element = audioElements.current.get(track.bus);
     return element?.isConnected && element.dataset.assetId === track.assetId && element.dataset.shouldPlay === 'true' && !element.ended && !element.error && ['blocked', 'interrupted', 'paused-by-policy'].includes(element.dataset.playerPlayback ?? '');
@@ -518,7 +874,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   const autoVoice = appliedAudio.find(track => track.bus === 'voice');
   // A retry or restored sound is a new owner even with the same narrative asset.
   // Do not restart reading time for unrelated music gain or transport renders.
-  const autoVoiceIdentity = autoVoice ? `${mediaGeneration}:${audioAttempts.voice ?? 0}:${audioSourceKeys.get('voice')}:${autoVoice.assetId}:${autoVoice.status}` : null;
+  const autoVoiceIdentity = autoVoice ? `${mediaGeneration}:${audioAttempts.voice ?? 0}:${audioSourceKeys.get('voice')}:${autoVoice.assetId}:${autoVoice.status}:${scopedVoice?.effectId ?? ''}:${audioClipKey(autoVoice)}` : null;
   // A detached voice's late pause must not clear a replacement, but its old
   // ducking/manual-wait flag must not survive a change of owner either.
   useEffect(() => setVoicePlaying(false), [autoVoiceIdentity]);
@@ -528,15 +884,23 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       if (shouldPlay !== element.dataset.observedShouldPlay) {
         element.dataset.observedShouldPlay = shouldPlay;
         if (shouldPlay === "true" && element.readyState >= 2 && element.paused && !element.ended) requestAudio(element);
+        if (shouldPlay === "false" && !element.paused && element.dataset.clipFrom !== undefined) {
+          cancelPlayerAudioRequest(element);
+          element.dataset.playerPlayback = 'paused';
+          element.pause();
+        }
       }
     }
   }, [audioPlaybackSignature, requestAudio]);
   const typography = useMemo(
-    () => resolvePlayerTypographyV1(snapshot.localization.selectedLocale, project.assets.assets, mediaAssets, skin?.fonts.body),
-    [mediaAssets, mediaSignature, project.assets.assets, snapshot.localization.selectedLocale, skin?.fonts.body]
+    () => resolvePlayerTypographyV1(snapshot.localization.selectedLocale, styleProject.assets.assets, mediaAssets, skin?.fonts.body),
+    [mediaAssets, mediaSignature, styleProject.assets.assets, snapshot.localization.selectedLocale, skin?.fonts.body]
   );
-  const skinFonts = usePlayerSkinFonts(typography, project, mediaAssets, skin);
+  const skinFonts = usePlayerSkinFonts(typography, styleProject, mediaAssets, readingSkin ?? skin, readingToolbar, buttonLooks, nativeScreens);
   const fontStatus = skinFonts.bodyStatus;
+  const secondaryFontFailures = Object.entries(WEB_PLAYER_FONT_ROLE_LABELS)
+    .filter(([role]) => role !== "body" && skinFonts.failedRoles.includes(role))
+    .map(([, label]) => label);
   const lastEffectOperation = snapshot.effects.operations.at(-1) ?? null;
   const speakerNames = useMemo(() => Object.fromEntries(project.characters.characters.flatMap((character) => {
     const id = typeof character.id === "string" ? character.id : undefined;
@@ -545,12 +909,42 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   })), [project.characters.characters]);
   const presentedText = content.kind === "dialogue" || content.kind === "narration" ? content.text : "";
   const canViewArtwork = content.kind === "dialogue" || content.kind === "narration" || snapshot.status === "waiting-effect" && stage.video !== null;
-  const textRevealDuration = useMemo(
-    () => presentedText === "" || reducedReadingMotion ? 0 : galTextRevealDurationMillisecondsV1(settingsApplication, presentedText),
-    [presentedText, settingsApplication, reducedReadingMotion]
-  );
-  const reading = useReadingSurface(`${project.manifest.projectId}:${presentedTextId}:${snapshot.history?.cursor}:${snapshot.localization.selectedLocale}:${presentedText}`, `${compactReading}:${readingMenuOpen}:${fontStatus}:${textReady}:${settingsApplication.text.fontScale}:${fullscreen.active}`,
-    hostActivity === 'active' && !sessionRead.pending && !storyAdvance.busy && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen);
+  const textObject = readingSkin?.readingObjects?.text;
+  const revealSampleValue = liveReadingTiming?.value ? liveReadingTiming.value.sample ?? undefined : editorPreview?.readingObject?.target === "text" ? editorPreview.readingObject.revealSample : undefined;
+  const revealSample = typeof revealSampleValue === "number" && Number.isFinite(revealSampleValue) && revealSampleValue >= 0 && revealSampleValue <= 30000 ? revealSampleValue : undefined;
+  const sampledRevealOffset = revealSample ?? textRevealOffset;
+  const textMotionEnabled = !reducedReadingMotion && !settingsApplication.accessibility.reduceMotion && !settingsApplication.accessibility.reduceFlashing;
+  const nativeChoiceMotionTest = useChoiceMotionTest(editorPreview?.readingObject?.choiceMotionTest, editorPreview?.layoutVariablePreviewToken, project.manifest.projectId);
+  const nativeReadingMotionTest = useReadingMotionTest(editorPreview?.readingObject?.motionTest, editorPreview?.layoutVariablePreviewToken, project.manifest.projectId);
+  const nativeReadingPlaybackKey=nativeReadingMotionTest?.playback?`${nativeReadingMotionTest.serial}:${nativeReadingMotionTest.line}`:"";
+  const nativeReadingMotionPreview = (!!editorPreview?.readingObject?.motionPreview || !!editorPreview?.readingObject?.readingEnsemblePhase || !!nativeReadingMotionTest || !!nativeChoiceMotionTest) && !!editorPreview?.readingObject && (["dialogue", "name", "indicator", "choicePrompt", "choiceNumber"].includes(editorPreview.readingObject.target) || !!editorPreview.readingObject.readingEnsemblePhase);
+  const nativeReadingMotionEnabled = textMotionEnabled && hostActivity === "active" && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !editorPreview?.readingObjectPicking && !editorPreview?.layoutMotionPaused && (!editorPreview?.readingObject?.appearanceOnly || !!editorPreview.readingObject.choiceEnsemblePhase || !!editorPreview.readingObject.readingEnsemblePhase);
+
+
+  const textGlyphs = useMemo(() => textObject?.reveal || textObject?.emphasis?.some(row => row.enabled) || textObject?.textMotion?.effect && textObject.textMotion.effect !== "none" ? readingGlyphs(presentedText, typography.locale) : null, [presentedText, typography.locale, textObject]);
+  const revealPreference = editorPreview ? editorPreview.useProjectTextReveal || editorPreview.readingObject?.target === "text" || nativeReadingMotionTest?.playback ? "project" : "instant" : personal.preferences.revealMode;
+  const revealPlan = useMemo(() => readingRevealPlan(presentedText, textGlyphs, textObject?.reveal, settingsApplication,
+    revealPreference, reducedReadingMotion, personal.preferences.revealSpeed, typography.locale),
+    [typography.locale, presentedText, textGlyphs, textObject?.reveal, settingsApplication, revealPreference, personal.preferences.revealSpeed, reducedReadingMotion]);
+  const textEntrance = presentedText && textMotionEnabled && revealPreference !== "instant" ? textObject?.textEntrance : undefined;
+  const entranceTiming = textEntrance ? readingTextEntranceTiming(textEntrance, revealPlan.duration, personal.preferences.revealSpeed) : undefined;
+  const textRevealDuration = entranceTiming ? Math.ceil(Math.max(entranceTiming.end, revealPlan.duration + entranceTiming.delay)) : revealPlan.duration;
+  const localPhraseDecoration = useMemo(() => {
+    const phrases = textObject?.reveal?.phrases;
+    if (!textGlyphs || !phrases?.some(rule => rule.enabled && rule.parts.some(part => readingPartHasInk(part.value)))) return false;
+    return readingRevealPhraseMatches(textGlyphs, phrases).some(match => match.parts.some(part => readingPartHasInk(part.value)));
+  }, [textGlyphs, textObject?.reveal?.phrases]);
+  const useGlyphText = !!textGlyphs && (localPhraseDecoration || revealPlan.effect !== "legacy" && textRevealDuration > 0 || !!textObject?.emphasis?.some(row => row.enabled) || textMotionEnabled && !!textObject?.textMotion && textObject.textMotion.effect !== "none");
+  const nativeChoiceLooks = !!choiceSkin?.libraryOnly && !!choiceSkin.readingObjects?.choice?.choiceOptionLooks?.length;
+  const choiceInteraction = useChoiceInteractionState(choiceFeedbackRoot, content.kind === "choice" ? `${readingPresentationCursor}:${content.options.map(option=>option.optionId).join("|")}` : "",
+    nativeReadingMotionEnabled && !nativeReadingMotionPreview || nativeChoiceLooks && !flowPicking,
+    content.kind === "choice" ? content.options.length : 0, selectedChoiceIndex, nativeChoiceMotionTest);
+  const visibleChoiceIndex = nativeChoiceMotionTest ? choiceInteraction.current : content.kind === "choice" && content.options[selectedChoiceIndex]?.disabled ? null : selectedChoiceIndex;
+  const nextAvailableChoice = (index:number,delta:number) => { if(content.kind !== "choice" || !content.options.length)return 0;for(let step=1;step<=content.options.length;step++){const next=(index+delta*step+content.options.length*2)%content.options.length;if(!content.options[next]?.disabled)return next;}return 0; };
+  const choiceFeedbackPreview = nativeChoiceMotionTest && editorPreview?.readingObject ? { ...editorPreview.readingObject, choiceMotionTest: nativeChoiceMotionTest } : editorPreview?.readingObject;
+  const choiceButtonPreview = (index: number) => content.kind === "choice" && content.options[index]?.disabled ? {target:"choice" as const,state:"disabled" as const,motionInstance:index} : nativeChoiceMotionTest ? { target: "choice" as const, motionInstance:editorPreview?.readingObject?.motionInstance,state: nativeChoiceMotionTest.disabled === index ? "disabled" as const : nativeChoiceMotionTest.pressed === index ? "pressed" as const : choiceInteraction.hovered === index || choiceInteraction.focused === index ? "hover" as const : visibleChoiceIndex === index ? "selected" as const : "normal" as const } : editorPreview?.readingObject;
+  const reading = useReadingSurface(`${project.manifest.projectId}:${presentedTextId}:${readingPresentationCursor}:${snapshot.localization.selectedLocale}:${presentedText}:${nativeReadingPlaybackKey}`, `${compactReading}:${readingMenuOpen}:${fontStatus}:${textReady}:${settingsApplication.text.fontScale}:${fullscreen.active}`,
+    hostActivity === 'active' && !sessionRead.pending && !storyAdvance.busy && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen);
   const replayReadingReturn = useReplayReadingReturn(reading, state, project, () => ({
     complete: textReady, duration: textRevealDuration,
     elapsed: textReady ? textRevealDuration : Math.min(textRevealDuration, Math.max(0, performance.now() - textRevealClock.current.startedAt + textRevealClock.current.offset))
@@ -560,6 +954,11 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     projectId: project.manifest.projectId, buildId: state.runtimeState.buildId, runtimeStateHash: snapshot.runtimeStateHash,
     locale: snapshot.localization.selectedLocale, textHash: readingTextHash
   } : null);
+  const nativeRevealIdentity = `${presentedTextId}:${readingPresentationCursor}:${readingTextHash}:${textRevealDuration}:${readingResume.revealSerial}:${replayReadingReturn.revealSerial}:${liveReadingTiming?.value?.replay ?? 0}:${nativeReadingPlaybackKey}`;
+  const [nativeRevealReadyKey,setNativeRevealReadyKey]=useState("");
+  const readingContext=useReadingContext(`${presentedTextId}:${readingPresentationCursor}`,content.kind==="dialogue"?content.speakerId:null,content.kind==="dialogue" || content.kind==="narration");
+  const naturalReadingMotionState={...readingContext,...(["first","continuation","speaker-change","narration"].includes(editorPreview?.readingLineContext ?? "")?{context:editorPreview!.readingLineContext!}:{}),...(nativeReadingMotionTest?.playback?{context:nativeReadingMotionTest.context ?? (nativeReadingMotionTest.line===1?"first" as const:"continuation" as const),speakerKey:`test:${nativeReadingMotionTest.serial}:${nativeReadingMotionTest.turn ?? 1}`} : {}),lineKey:nativeReadingPlaybackKey?`test:${nativeReadingPlaybackKey}`:`${presentedTextId}:${readingPresentationCursor}`,ready:nativeRevealReadyKey===nativeRevealIdentity && textReady,read:!reading.unread,auto:nativeReadingMotionTest?.playback?nativeReadingMotionTest.auto:autoEnabled};
+  const nativeReadingMotionState = nativeReadingMotionTest && !nativeReadingMotionTest.playback ? { context:nativeReadingMotionTest.context ?? (nativeReadingMotionTest.line===1?"first" as const:"continuation" as const),speakerKey:`test:${nativeReadingMotionTest.serial}:${nativeReadingMotionTest.turn ?? 1}`,lineKey: `test:${nativeReadingMotionTest.serial}:${nativeReadingMotionTest.line}`, ready: nativeReadingMotionTest.ready, read: !nativeReadingMotionTest.unread, auto: nativeReadingMotionTest.auto } : naturalReadingMotionState;
   const lastReadingReveal = useRef(0);
   const lastReplayReadingReveal = useRef(0);
   const readingRef = useCallback((element: HTMLButtonElement | null) => { reading.element.current = element; return releaseAnimationsOnDetach(element); }, [reading.element]);
@@ -569,36 +968,63 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     if (!trigger || document.activeElement !== trigger) readingMenuTrigger.current?.focus();
   }); }, []);
   const historyPanelElement = useRef<HTMLElement>(null);
-  useEffect(() => { if (historyPanelOpen) historyPanelElement.current?.querySelector<HTMLButtonElement>("header button")?.focus(); }, [historyPanelOpen]);
+  useEffect(() => {
+    if (historyPanelOpen && (!editorPreview || document.hasFocus())) {
+      historyPanelElement.current?.querySelector<HTMLButtonElement>("header button")?.focus();
+    }
+  }, [historyPanelOpen]);
   useEffect(() => { setReadingPace(initialPace()); setReadingMenuOpen(editorPreview?.initialPanel === 'menu'); setArtworkView(false); }, [project.manifest.projectId]);
   const closeReadingMenu = useCallback(() => { setReadingMenuOpen(false); queueMicrotask(() => {
     const trigger = readingMenuReturnTrigger.current;
     if (trigger?.isConnected) trigger.focus();
     if (!trigger || document.activeElement !== trigger) readingMenuTrigger.current?.focus();
   }); }, []);
-  const closePreferences = useCallback(() => { setPreferencesOpen(false); queueMicrotask(() => {
+  const closePreferences = useCallback(() => {
+    if (infoView === 'publication') document.getElementById('world-publication-tools')?.dispatchEvent(new Event('world-offline-dismiss'));
+    setPreferencesOpen(false);
+    if (infoView === 'publication' && publicationOrigin.current?.projectId === project.manifest.projectId && publicationOrigin.current.menu) setReadingMenuOpen(true);
+    queueMicrotask(() => {
     const trigger = infoTrigger.current;
     if (trigger?.isConnected) trigger.focus();
     if (!trigger || document.activeElement !== trigger) (content.kind === 'title' ? titlePreferencesTrigger.current : readingMenuTrigger.current)?.focus();
-  }); }, [content.kind, infoView]);
+  }); }, [content.kind, infoView, project.manifest.projectId]);
+  const openPublicationManager = () => {
+    if (hostActivity !== 'active' || saveOperation === 'busy') return false;
+    infoTrigger.current = document.getElementById('world-publication-tools')?.querySelector<HTMLElement>('#offline-panel > summary') ?? null;
+    publicationOrigin.current = { menu: readingMenuOpen, projectId: project.manifest.projectId };
+    stopSkip(); setAutoEnabled(false); setAutoPlayback('off'); setReadingMenuOpen(false);
+    setInfoView('publication'); setPreferencesOpen(true); return true;
+  };
   const openCredits = () => { infoTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; stopSkip(); setReadingMenuOpen(false); setInfoView('credits'); setPreferencesOpen(true); };
-  const openSavePanel = useCallback((intent?: 'save' | 'load') => {
-    saveDialogTrigger.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+  const openSavePanel = useCallback((intent?: 'save' | 'load', trigger?: HTMLElement) => {
+    publicationBackupReturn.current = null;
+    if (trigger || !savePanelOpen) {
+      saveDialogTrigger.current = trigger ?? (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
+    }
     setSaveIntent(intent ?? (content.kind === 'title' ? 'load' : 'save')); setPendingRead(null);
     setReadingMenuOpen(false); setHistoryPanelOpen(false); setPendingOverwrite(null); setSavePanelOpen(true);
-  }, [content.kind]);
+  }, [content.kind, savePanelOpen]);
   const closeSavePanel = useCallback(() => {
     backupPreparation.current?.cancel();
+    const returnTo = publicationBackupReturn.current?.projectId === project.manifest.projectId ? publicationBackupReturn.current : null;
+    publicationBackupReturn.current = null;
     setPendingRead(null); setSavePanelOpen(false);
+    if (returnTo?.manager) { setInfoView('publication'); setPreferencesOpen(true); }
+    else if (returnTo?.menu && content.kind !== 'title') setReadingMenuOpen(true);
     queueMicrotask(() => {
+      for (const panel of returnTo?.panels ?? []) if (panel.isConnected) panel.open = true;
       const trigger = saveDialogTrigger.current;
       if (trigger?.isConnected) trigger.focus();
       if (!trigger || document.activeElement !== trigger) (content.kind === 'title' ? titleSaveTrigger.current : readingMenuTrigger.current)?.focus();
     });
-  }, [content.kind]);
+  }, [content.kind, project.manifest.projectId]);
   const openPublicationBackup = () => {
     if (!saveStore || !saveCoordinator || saveOperation === 'busy' || hostActivity !== 'active') return false;
-    stopSkip(); setAutoEnabled(false); setAutoPlayback('off'); setSaveView('backup'); openSavePanel('load'); return true;
+    const panels = Array.from(document.getElementById('world-publication-tools')?.querySelectorAll<HTMLDetailsElement>('details[open]') ?? []);
+    stopSkip(); setAutoEnabled(false); setAutoPlayback('off'); setSaveView('backup'); openSavePanel('load');
+    publicationBackupReturn.current = { projectId: project.manifest.projectId, menu: readingMenuOpen, manager: preferencesOpen && infoView === 'publication', panels };
+    setPreferencesOpen(false);
+    return true;
   };
   const cancelActiveRead = useCallback((suspended = false) => {
     const kind = sessionRead.cancel();
@@ -623,18 +1049,31 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     const timer = window.setTimeout(() => setSaveFeedback(null), 4000);
     return () => window.clearTimeout(timer);
   }, [saveFeedback]);
-  useEffect(() => { if (readingMenuOpen) readingMenu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus(); }, [readingMenuOpen]);
-  useEffect(() => { if (preferencesOpen) preferencesPanel.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus(); }, [preferencesOpen]);
+  useEffect(() => {
+    if (readingMenuOpen && (!editorPreview || document.hasFocus())) readingMenu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [readingMenuOpen]);
+  useEffect(() => {
+    if (preferencesOpen && (!editorPreview || document.hasFocus())) preferencesPanel.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [preferencesOpen]);
   const canonicalPlaybackPolicy = validateWorldPlayerPlaybackPolicyV1(playbackPolicy) ? playbackPolicy : DEFAULT_WORLD_PLAYER_PLAYBACK_POLICY_V1;
   const skipActive = skipMode !== null;
+  const facePaused = hostActivity !== "active" || skipActive || settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing
+    || !!(artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || editorPreview?.layoutMotionPaused || editorPreview?.readingObjectPicking);
+  const faceLineTime = usePortraitLineClock(performanceEntryKey, facePaused);
+  const pauseSceneMedia = skipActive||rangeFrozen;
+  useEffect(()=>{
+    if(!rangeFrozen||!videoElement.current)return;
+    cancelPlayerMediaRequest(videoElement.current);
+    videoElement.current.pause();
+  },[rangeFrozen]);
   const playbackOwnership = useMemo(() => ({}), [autoEnabled, skipMode, skipActivation, skipSpeed, canonicalPlaybackPolicy, buildStopInstructionIds, readingPace, autoVoiceIdentity, mediaGeneration]);
   const playbackAdvance = usePlaybackAdvance(state, setState, sessionRunner,
-    !sessionRead.pending && (autoEnabled || skipActive) && hostActivity === 'active' && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !stageImagesPending &&
+    !flowPicking && !sessionRead.pending && !layoutVariablePending && (autoEnabled || skipActive) && hostActivity === 'active' && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !stageImagesPending &&
     (!autoEnabled || textReady && !reading.unread) && memoryPressureStatus !== 'protecting' && (memoryPressureRequest === undefined || memoryPressureRequest.serial === handledMemorySerial), playbackOwnership, !editorPreview);
 
   useEffect(() => {
-    setVoicePlaying(false);
-  }, [localizedMedia.voice?.assetId]);
+    if (!scopedVoice?.effectId) setVoicePlaying(false);
+  }, [localizedMedia.voice?.assetId,scopedVoice?.effectId]);
 
   const stopSkip = useCallback(() => {
     playbackAdvance.cancel();
@@ -657,6 +1096,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     queueMicrotask(() => reading.element.current?.focus({ preventScroll: true }));
   };
   const startSkip = useCallback((mode: "skipRead" | "skipAll") => {
+    if(sceneRange)return;
     setReadingMenuOpen(false);
     skipAwaitingDispatch.current = true;
     skipModeCurrent.current = mode;
@@ -664,7 +1104,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     setAutoEnabled(false);
     setAutoPlayback("off");
     setSkipMode(mode);
-  }, []);
+  }, [sceneRange]);
 
   const restoreReading = useCallback(() => { setArtworkView(false); queueMicrotask(() => (reading.element.current ?? readingMenuTrigger.current)?.focus()); }, [reading.element]);
   const showArtwork = useCallback(() => { stopSkip(); setAutoEnabled(false); setAutoPlayback("off"); setReadingMenuOpen(false); setArtworkView(true); }, [stopSkip]);
@@ -678,8 +1118,8 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     setSkipMode(playback.skipMode);
   }, []);
 
-  const openAdditionalContent = useCallback(() => {
-    additionalContentReturnTrigger.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+  const openAdditionalContent = useCallback((trigger?: HTMLElement) => {
+    additionalContentReturnTrigger.current = trigger ?? (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
     setReadingMenuOpen(false);
     additionalContentPlaybackReturn.current = { autoEnabled, autoPlayback, skipMode, skipActivation, skipSpeed };
     setAutoEnabled(false);
@@ -701,6 +1141,9 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     const next = dispatchPlayerCoreIntentV1(state, project, { kind: "enter-scene-replay", replayId });
     if (next.replaySession === null) { setState(next); return; }
     replayReadingReturn.capture();
+    mainStoryEventUsage.current=readingEventUsage;
+    setReadingEventTimeline({});
+    setConditionalEpoch(n=>n+1);
     setState(next);
     restartVoice();
     replayPlaybackReturn.current = additionalContentPlaybackReturn.current ?? { autoEnabled, autoPlayback, skipMode, skipActivation, skipSpeed };
@@ -713,12 +1156,13 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     setAdditionalContentOpen(false);
     setSaveFeedback(null);
     setMediaErrors([]);
-  }, [autoEnabled, autoPlayback, project, skipActivation, skipMode, skipSpeed, state, stopSkip, restartVoice, replayReadingReturn]);
+  }, [autoEnabled, autoPlayback, project, skipActivation, skipMode, skipSpeed, state, stopSkip, restartVoice, replayReadingReturn, readingEventUsage]);
 
   const exitSceneReplay = useCallback(() => {
     if (state.replaySession === null) return;
     restartVoice();
-    setState((current) => dispatchPlayerCoreIntentV1(current, project, { kind: "exit-scene-replay" }));
+    setReadingEventTimeline({usage:mainStoryEventUsage.current});
+    setConditionalEpoch(n=>n+1);setState((current) => dispatchPlayerCoreIntentV1(current, project, { kind: "exit-scene-replay" }));
     const playback = replayPlaybackReturn.current;
     replayPlaybackReturn.current = null;
     if (playback !== null) {
@@ -782,6 +1226,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     signal?.throwIfAborted();
     if (capturedSnapshot.identities.buildId === null || capturedSnapshot.runtimeStateHash === null || capturedState.runtimeState === null) throw new Error("WORLD_PLAYER_SAVE_NOT_READY");
     if(capturedState.projectId!==project.manifest.projectId)throw new Error("WORLD_PLAYER_SAVE_NOT_READY");
+    const scenePlayback=captureScenePlayback(capturedState);
     const preparation = prepared ?? { preview: captureSavePreview(project.manifest.projectId, capturedState.runtimeState?.cursor.sceneId ?? '', capturedSnapshot.runtimeStateHash, signal), savedAt: now() };
     const {result:created}=await sessionRunner.run({kind:"save",source:{replaySession:capturedState.replaySession,artifacts:capturedState.artifacts,historySession:capturedState.historySession,runtimeState:capturedState.runtimeState}}, signal);
     signal?.throwIfAborted();
@@ -805,7 +1250,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         sceneId,
         sceneTitle: scene.title,
         route: null,
-        customMetadata: {},
+        customMetadata: {...(savedEventUsage?{readingEventUsage:savedEventUsage}:{}),...(scenePlayback?{scenePlayback}:{})},
         ...(saveReadingExcerpt(capturedSnapshot.presentation) ? { readingExcerpt: saveReadingExcerpt(capturedSnapshot.presentation)! } : {}),
         preview: captured.metadata,
         presentationKind: capturedSnapshot.presentation.kind,
@@ -815,7 +1260,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         checkpointStepId: null
       });
       return { slot, ...(captured.blob === undefined ? {} : { preview: captured.blob }) };
-  }, [captureSavePreview, now, project, snapshot, state,sessionRunner]);
+  }, [captureSavePreview, now, project, snapshot, state,sessionRunner,savedEventUsage,captureScenePlayback]);
 
   const persistCurrentSlot = useCallback(async (kind: "manual" | "auto" | "quick", slotId: string, capturedState = state, capturedSnapshot = snapshot, prepared?: { preview: ReturnType<typeof captureSavePreview>; savedAt: number }) => {
     if (saveStore === undefined) throw new Error("WORLD_PLAYER_SAVE_NOT_READY");
@@ -915,7 +1360,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       recoveryWritePending.current?.controller.abort();
       // A cancelled computation may never have reached durable storage, even
       // when the loaded hash equals it. Re-establish protection after loading.
-      lastRecoveryRuntimeStateHash.current = null;
+      lastRecoveryProgressKey.current = null;
       setRecoveryCandidate(null);
       setRecoveryOperation(recoveryStore === undefined ? "idle" : "loaded");
       setRecoveryErrorAction(null);
@@ -923,9 +1368,13 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       setAutoEnabled(false); setAutoPlayback("off"); stopSkip(); setArtworkView(false); deferredMenuCompletion.current = null; setPendingRead(null);
       readingResume.prepare(loaded.state, slot.buildId, loaded.savedRuntimeStateHash);
       restartVoice();
-      setState(loaded.state);
+      setReadingEventTimeline(slot.customMetadata.readingEventUsage?{usage:slot.customMetadata.readingEventUsage}:{});
+      const position=slot.buildId===loadedSnapshot.identities.buildId?slot.customMetadata.scenePlayback:undefined;
+      setSceneRestore(position?{epoch:conditionalEpoch+1,position}:undefined);
+      setConditionalEpoch(n=>n+1);setState(loaded.state);
       setSaveOperation("loaded");
       setSaveMessage(`${playerSaveLabel(slotId)}已读取`);
+      publicationBackupReturn.current = null;
       setSavePanelOpen(false);
       setSaveFeedback(loaded.compatibility === "verified-previous" ? '已读取核对过的旧版存档，可以继续故事' : '存档已读取，继续当前故事');
     } catch (error) {
@@ -941,7 +1390,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       if (slotId.startsWith("quick-")) setSaveView("quick");
       openSavePanel("load");
     } finally { sessionRead.finish(request); }
-  }, [project.manifest.projectId, recoveryStore, saveStore, state, openSavePanel, stopSkip, refreshSaveSlots,sessionRunner, readingResume.prepare, restartVoice, sessionRead.begin, sessionRead.isCurrent, sessionRead.validating, sessionRead.finish]);
+  }, [project.manifest.projectId, recoveryStore, saveStore, state, openSavePanel, stopSkip, refreshSaveSlots,sessionRunner, readingResume.prepare, restartVoice, sessionRead.begin, sessionRead.isCurrent, sessionRead.validating, sessionRead.finish,conditionalEpoch]);
 
   const requestLoadFromSlot = useCallback((slotId: string, expectedArtifactHash?: string) => {
     const slot = saveSlots.find(candidate => candidate.slotId === slotId), expected = expectedArtifactHash ?? slot?.sessionArtifactHash;
@@ -971,12 +1420,15 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         throw new Error("WORLD_PLAYER_RECOVERY_METADATA_MISMATCH");
       }
       if (recoveryContext.current.projectId !== project.manifest.projectId || recoveryContext.current.store !== recoveryStore) return;
-      lastRecoveryRuntimeStateHash.current = recoveryCandidate.runtimeStateHash;
+      lastRecoveryProgressKey.current = JSON.stringify([recoveryCandidate.runtimeStateHash,recoveryCandidate.readingEventUsage]);
       if (loadedSnapshot.identities.buildId !== null) autoSavedSceneIdentities.current.add(worldPlayerSaveSceneIdentityV1(loadedSnapshot.identities.buildId, recoveryCandidate.sceneId));
       setAutoEnabled(false); setAutoPlayback('off'); stopSkip();
       readingResume.prepare(loaded.state, recoveryCandidate.buildId, loaded.savedRuntimeStateHash);
       restartVoice();
-      setState(loaded.state);
+      setReadingEventTimeline(recoveryCandidate.readingEventUsage?{usage:recoveryCandidate.readingEventUsage}:{});
+      const position=recoveryCandidate.buildId===loadedSnapshot.identities.buildId?recoveryCandidate.scenePlayback:undefined;
+      setSceneRestore(position?{epoch:conditionalEpoch+1,position}:undefined);
+      setConditionalEpoch(n=>n+1);setState(loaded.state);
       setRecoveryCandidate(null);
       setRecoveryOperation("loaded");
       setRecoveryMessage(loaded.compatibility === "verified-previous" ? "已恢复核对过的旧版进度" : "已恢复上次安全进度");
@@ -989,7 +1441,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       setRecoveryMessage(error instanceof ForegroundSessionError?"后台恢复校验未完成，可以重试；原恢复点和正式存档保持不变。":"恢复记录损坏或与当前构建不兼容，正式存档未受影响");
       setRecoveryErrorAction(error instanceof ForegroundSessionError?"load":"clear");
     } finally { sessionRead.finish(request); }
-  }, [project.manifest.projectId, recoveryCandidate, recoveryStore, state,sessionRunner, stopSkip, readingResume.prepare, restartVoice, sessionRead.begin, sessionRead.isCurrent, sessionRead.finish]);
+  }, [project.manifest.projectId, recoveryCandidate, recoveryStore, state,sessionRunner, stopSkip, readingResume.prepare, restartVoice, sessionRead.begin, sessionRead.isCurrent, sessionRead.finish,conditionalEpoch]);
 
   const clearRecovery = useCallback(async () => {
     if (recoveryCoordinator === undefined || recoveryStore === undefined) return false;
@@ -1004,7 +1456,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       setRecoveryOperation("idle");
       setRecoveryMessage("恢复记录已清除");
       setRecoveryErrorAction(null);
-      lastRecoveryRuntimeStateHash.current = null;
+      lastRecoveryProgressKey.current = null;
       return true;
     } catch {
       if (generation !== recoveryGeneration.current || recoveryContext.current.projectId !== projectId || recoveryContext.current.store !== recoveryStore) return false;
@@ -1015,14 +1467,24 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     }
   }, [project.manifest.projectId, recoveryCoordinator, recoveryStore]);
 
+  const choiceMotionScopes=content.kind === "choice"?content.options.map(option=>state.runtimeState?.pendingChoice?{sceneId:state.runtimeState.pendingChoice.sceneId,choiceId:state.runtimeState.pendingChoice.instructionId,optionId:option.optionId}:undefined):[];
+  const captureChoiceFeedback = useReadingChoiceFeedback(choiceFeedbackRoot, choiceSkin?.readingObjects?.choice?.feedback,
+    hostActivity === "active" && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !settingsApplication.accessibility.reduceMotion && !settingsApplication.accessibility.reduceFlashing && !reducedReadingMotion && !editorPreview?.readingObjectPicking && !editorPreview?.layoutMotionPaused,
+    content.kind === "choice" ? `${snapshot.runtimeStateHash}:${readingPresentationCursor}` : "", choiceFeedbackPreview,{skin:choiceSkin,scopes:choiceMotionScopes});
   const applyIntent = useCallback((intent: PlayerCoreIntentV1, source: PlayerInputSource) => {
+    if(editorPreview?.readingObject?.readingEnsemblePhase)return;
+    if(sceneRange&&(rangeFrozen||intent.kind!=='primary'&&intent.kind!=='cancel'))return;
+    if (intent.kind === "select-choice" && content.kind === "choice" && !content.options.some(option=>option.optionId === intent.optionId && !option.disabled)) return;
+    if (revealSample !== undefined && (intent.kind === "primary" || intent.kind === "select-choice")) return;
+    if (content.kind === "choice" && editorPreview?.readingObject && (editorPreview.readingObject.target === "choice" && editorPreview.readingObject.state !== "normal" || !!editorPreview.readingObject.motionPreview || !!editorPreview.readingObject.motionTest || !!editorPreview.readingObject.choiceMotionTest || !!editorPreview.readingObject.appearanceOnly || !!editorPreview.readingObjectPicking || !!editorPreview.layoutMotionPaused) && (intent.kind === "primary" || intent.kind === "select-choice")) return;
+    if (layoutVariableController.current) return;
     if (intent.kind !== 'primary') storyAdvance.cancel();
     else if (storyAdvance.isPending()) return;
     // Pointer callbacks and already queued media completions must honor the same
     // host ceiling as keyboard/Auto, including the final event before pagehide.
     if (audioActivity.current.hostActivity !== 'active') return;
     if (sessionRead.isPending() || content.kind === 'title' && saveOperation === 'busy') return;
-    if (source === 'system' && intent.kind === 'primary' && (artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen)) {
+    if (source === 'system' && intent.kind === 'primary' && (artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen)) {
       deferredMenuCompletion.current = { stateHash: snapshot.runtimeStateHash, hostHash: snapshot.runtimeHostSnapshotHash };
       return;
     }
@@ -1030,7 +1492,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     // History is a read-only interaction until a reader explicitly chooses a
     // recorded row. Queued/background toolbar actions cannot move its story.
     if (historyPanelOpen && intent.kind !== 'history-back-to') return;
-    if ((savePanelOpen || historyPanelOpen || additionalContentOpen) && (intent.kind === 'primary' || intent.kind === 'select-choice')) return;
+    if ((savePanelOpen || historyPanelOpen || additionalContentOpen || customPageOpen) && (intent.kind === 'primary' || intent.kind === 'select-choice')) return;
     if (readingMenuOpen) {
       if (intent.kind === 'back' || intent.kind === 'forward') setReadingMenuOpen(false);
       else return;
@@ -1065,11 +1527,17 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       stopSkip();
     }
     if (intent.kind === "primary" && (content.kind === "dialogue" || content.kind === "narration") && !textReady) {
+      setTextRevealBypassed(true);
       setTextReady(true);
       setLastInputAccepted(false);
       return;
     }
-    if (intent.kind === "primary" && settingsApplication.advance.waitForVoice && voicePlaying && !delayedVoice) {
+    if(sceneRange&&intent.kind==='primary'&&lineTextId===sceneRange.endTextId){
+      setRangeCompleted(true);
+      setLastInputAccepted(false);
+      return;
+    }
+    if (intent.kind === "primary" && settingsApplication.advance.waitForVoice && voicePlaying && !delayedVoice && !voiceSpansNextLine && !sceneRange) {
       setLastInputAccepted(false);
       return;
     }
@@ -1081,25 +1549,28 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       if (next.historySession?.cursor !== current.historySession?.cursor) restartVoice();
       setState(next); return;
     }
+    if (content.kind === "choice" && intent.kind === "select-choice") { const index = content.options.findIndex(option => option.optionId === intent.optionId); if (index >= 0) captureChoiceFeedback(index); }
+    if(intent.kind==='restart'||intent.kind==='primary'&&content.kind==='title')setReadingEventTimeline({});
     setState((current) => dispatchPlayerCoreIntentV1(current, project, intent));
-  }, [sessionRead.isPending, artworkView, content.kind, project, recoveryCandidate, recoveryOperation, recoveryStore, saveOperation, settingsApplication, stopSkip, textReady, voicePlaying, delayedVoice, preferencesOpen, readingMenuOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, snapshot.runtimeStateHash, snapshot.runtimeHostSnapshotHash, reading, playbackAdvance.busy, playbackAdvance.cancel, restartVoice, exitSceneReplay]);
+  }, [captureChoiceFeedback, sessionRead.isPending, artworkView, content.kind, project, recoveryCandidate, recoveryOperation, recoveryStore, saveOperation, settingsApplication, stopSkip, textReady, voicePlaying, delayedVoice, voiceSpansNextLine, preferencesOpen, readingMenuOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, snapshot.runtimeStateHash, snapshot.runtimeHostSnapshotHash, reading, playbackAdvance.busy, playbackAdvance.cancel, restartVoice, exitSceneReplay, editorPreview,sceneRange,rangeFrozen,lineTextId]);
   useEffect(() => {
-    if (hostActivity !== 'active' || artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || !deferredMenuCompletion.current) return;
+    if (hostActivity !== 'active' || artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || !deferredMenuCompletion.current) return;
     const completion = deferredMenuCompletion.current;
     deferredMenuCompletion.current = null;
     // A load or history navigation must not complete a different pending effect.
     if (snapshot.status === 'waiting-effect' && completion.stateHash === snapshot.runtimeStateHash && completion.hostHash === snapshot.runtimeHostSnapshotHash) applyIntent({ kind: 'primary' }, 'system');
-  }, [artworkView, hostActivity, preferencesOpen, readingMenuOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, snapshot.status, snapshot.runtimeStateHash, snapshot.runtimeHostSnapshotHash, applyIntent]);
+  }, [artworkView, hostActivity, preferencesOpen, readingMenuOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, snapshot.status, snapshot.runtimeStateHash, snapshot.runtimeHostSnapshotHash, applyIntent]);
 
   useEffect(() => {
     if (initializedProjectHash.current === executableProjectHash) return;
     initializedProjectHash.current = executableProjectHash;
     autoSavedSceneIdentities.current.clear();
     consumedCheckpointCandidates.current = new WeakSet();
-    lastRecoveryRuntimeStateHash.current = null;
+    lastRecoveryProgressKey.current = null;
     replayPlaybackReturn.current = null;
     additionalContentPlaybackReturn.current = null;
-    setState(createLocalizedPlayerCore(project, settingsApplication.history, !editorPreview));
+    setReadingEventTimeline({});
+    setConditionalEpoch(n=>n+1);setState(createLocalizedPlayerCore(project, settingsApplication.history, !editorPreview));
     setReadingMenuOpen(false); setArtworkView(false); setPendingRead(null); deferredMenuCompletion.current = null;
     setPreferencesOpen(false);
     setMediaErrors([]);
@@ -1163,13 +1634,13 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
 
   useEffect(() => {
     setPendingRead(null);
-    setSavePage(0);
-    setSaveView("manual");
+    setSavePage(editorPreview?.initialSavePosition?.page ?? 0);
+    setSaveView(saveLookSample?.kind ?? editorPreview?.initialSavePosition?.view ?? "manual");
     setPendingOverwrite(null);
     setSaveOperation("idle");
     setSaveMessage("请选择槽位");
     setSaveFeedback(null);
-  }, [refreshSaveSlots]);
+  }, [refreshSaveSlots, saveLookSample?.kind, editorPreview?.initialSavePosition?.view, editorPreview?.initialSavePosition?.page]);
 
   useEffect(() => {
     if (snapshot.sceneReplay.active || saveCoordinator === undefined || saveStore === undefined || hostActivity !== "active" || snapshot.identities.buildId === null || state.runtimeState === null ||
@@ -1196,6 +1667,8 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
 
   useEffect(() => {
     if (snapshot.sceneReplay.active || saveCoordinator === undefined || saveStore === undefined || hostActivity !== "active" || snapshot.identities.buildId === null) return;
+    // A checkpoint is reached before the next visible sentence is evaluated.
+    const checkpointEventUsage=readingEvents.previousUsage;
     for (const candidate of [...state.checkpointSaveCandidates, ...state.deferredCheckpointSaveCandidates]) {
       const buildId = candidate.buildId;
       if (consumedCheckpointCandidates.current.has(candidate)) continue;
@@ -1219,7 +1692,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         await saveStore.write(createWorldPlayerSaveSlotV3({
           kind: "checkpoint", slotId, projectId: project.manifest.projectId, buildId, savedAtEpochMilliseconds: now(), title: snapshot.title,
           chapterId: chapter?.id ?? null, chapterTitle: chapter?.title ?? null, sceneId: candidate.sceneId, sceneTitle: scene.title,
-          route: null, customMetadata: {}, preview: captured.metadata, presentationKind: snapshot.presentation.kind,
+          route: null, customMetadata: Object.keys(checkpointEventUsage).length?{readingEventUsage:checkpointEventUsage}:{}, preview: captured.metadata, presentationKind: snapshot.presentation.kind,
           runtimeStateHash: candidate.runtimeStateHash, sessionArtifactHash: created.artifactHash,
           serializedSessionSave: created.serialized, checkpointStepId: candidate.stepId
         }), captured.blob);
@@ -1234,7 +1707,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         setBackgroundSaveFailure({ kind: "checkpoint", message: "剧情检查点保存失败，旧检查点保持不变。可以手动保存当前进度，或继续阅读。" });
       });
     }
-  }, [captureSavePreview, hostActivity, now, project, refreshSaveSlots, saveCoordinator, saveStore, sessionRunner, snapshot, state.artifacts, state.checkpointSaveCandidates, state.deferredCheckpointSaveCandidates, state.runtimeState]);
+  }, [captureSavePreview, hostActivity, now, project, refreshSaveSlots, saveCoordinator, saveStore, sessionRunner, snapshot, state.artifacts, state.checkpointSaveCandidates, state.deferredCheckpointSaveCandidates, state.runtimeState, readingEvents.previousUsage]);
 
   useEffect(() => () => {
     if (recoveryWritePending.current !== null) {
@@ -1246,9 +1719,10 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   useEffect(() => {
     if (snapshot.sceneReplay.active || recoveryCoordinator === undefined || recoveryStore === undefined || recoveryWritePending.current?.coordinator === recoveryCoordinator || memoryWritePending.current === recoveryCoordinator || hostActivity !== "active" || state.runtimeState === null ||
         snapshot.identities.buildId === null || snapshot.runtimeStateHash === null || !saveBoundaryAllowed || recoveryCandidate !== null ||
-        !["idle", "ready", "loaded"].includes(recoveryOperation) || lastRecoveryRuntimeStateHash.current === snapshot.runtimeStateHash) return;
+        !["idle", "ready", "loaded"].includes(recoveryOperation) || lastRecoveryProgressKey.current === recoveryProgressKey) return;
     const projectId = project.manifest.projectId, runtimeState = state.runtimeState;
-    lastRecoveryRuntimeStateHash.current = snapshot.runtimeStateHash;
+    const scenePlayback=captureScenePlayback(state);
+    lastRecoveryProgressKey.current = recoveryProgressKey;
     const generation = recoveryGeneration.current;
     const current = () => generation === recoveryGeneration.current && recoveryContext.current.projectId === projectId && recoveryContext.current.store === recoveryStore;
     let timedOut = false;
@@ -1265,13 +1739,14 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       const record = createWorldPlayerRecoveryRecordV1({
         projectId, buildId: runtimeState.buildId, savedAtEpochMilliseconds: now(), title: snapshot.title,
         sceneId: runtimeState.cursor.sceneId, presentationKind: snapshot.presentation.kind,
-        runtimeStateHash: snapshot.runtimeStateHash!, sessionArtifactHash: created.artifactHash, serializedSessionSave: created.serialized
+        runtimeStateHash: snapshot.runtimeStateHash!, sessionArtifactHash: created.artifactHash, serializedSessionSave: created.serialized,
+        ...(savedEventUsage?{readingEventUsage:savedEventUsage}:{}),...(scenePlayback?{scenePlayback}:{})
       });
       await recoveryCoordinator.write(record);
       if (!current()) return;
       // A late physical success is real, but must not silently dismiss the timeout warning.
       if (timedOut) {
-        lastRecoveryRuntimeStateHash.current = null;
+        lastRecoveryProgressKey.current = null;
         setRecoveryMessage("先前的恢复点已保存，但不一定包含最新进度。请重试恢复保护以保存当前进度。");
         setRecoveryOperation("error");
         setRecoveryErrorAction("retry");
@@ -1282,7 +1757,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       setRecoveryErrorAction(null);
     }).catch((error: unknown) => {
       if (!current()) return;
-      lastRecoveryRuntimeStateHash.current = null;
+      lastRecoveryProgressKey.current = null;
       setRecoveryOperation("error");
       setRecoveryMessage(error instanceof RecoverySessionError
         ? "恢复保护后台校验失败，旧恢复点和正式存档保持不变；可重试或手动保存。"
@@ -1296,7 +1771,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       // Serialize only the newest live state after IO settles, not every skipped line.
       if (recoveryContext.current.store === recoveryStore) setRecoveryWriteRevision(revision => revision + 1);
     });
-  }, [hostActivity, now, project.manifest.projectId, recoveryCandidate, recoveryCoordinator, recoveryOperation, recoveryStore, recoverySessionRunner, recoveryWriteRevision, saveBoundaryAllowed, snapshot, state]);
+  }, [hostActivity, now, project.manifest.projectId, recoveryCandidate, recoveryCoordinator, recoveryOperation, recoveryStore, recoverySessionRunner, recoveryWriteRevision, saveBoundaryAllowed, snapshot, state, recoveryProgressKey, savedEventUsage]);
 
   useEffect(() => {
     if (memoryPressureRequest === undefined) { setMemoryPressureStatus("idle"); setMemoryPressureMessage(""); return; }
@@ -1312,6 +1787,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         fail("上次恢复点保存仍未结束，未继续排队。回滚历史不变，可先手动保存。"); return;
       }
       const protectedState = liveState.current;
+      const scenePlayback=captureScenePlayback(protectedState);
       const retainedBackSteps = memoryPressureRequest.level === 'critical' ? 64 : 128;
       if (protectedState.artifacts === null || protectedState.historySession === null || protectedState.replaySession !== null ||
           !['presenting', 'waiting-choice', 'ended'].includes(protectedState.status) || protectedState.historySession.cursor <= retainedBackSteps) {
@@ -1332,7 +1808,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         const record = createWorldPlayerRecoveryRecordV1({ projectId: project.manifest.projectId, buildId: protectedState.runtimeState!.buildId,
           savedAtEpochMilliseconds: now(), title: snapshot.title, sceneId: protectedState.runtimeState!.cursor.sceneId,
           presentationKind: snapshot.presentation.kind, runtimeStateHash: snapshot.runtimeStateHash!,
-          sessionArtifactHash: created.artifactHash, serializedSessionSave: created.serialized });
+          sessionArtifactHash: created.artifactHash, serializedSessionSave: created.serialized, ...(savedEventUsage?{readingEventUsage:savedEventUsage}:{}),...(scenePlayback?{scenePlayback}:{}) });
         await recoveryCoordinator.write(record);
         if (!active) return;
         clearTimeout(timeout);
@@ -1354,10 +1830,12 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   }, [memoryPressureRequest, memoryPressureRetry, project, recoveryCoordinator, recoveryStore]);
 
   useLayoutEffect(() => {
+    setNativeRevealReadyKey(nativeRevealIdentity);
     const readingRestored = lastReadingReveal.current !== readingResume.revealSerial;
     const replayRestored = lastReplayReadingReveal.current !== replayReadingReturn.revealSerial ? replayReadingReturn.restoredReveal : null;
     lastReadingReveal.current = readingResume.revealSerial; lastReplayReadingReveal.current = replayReadingReturn.revealSerial;
     if (readingRestored || replayRestored?.complete || presentedText === "" || textRevealDuration === 0) {
+      setTextRevealBypassed(true);
       setTextRevealOffset(0);
       setTextReady(true);
       return;
@@ -1366,11 +1844,27 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     // Map the fraction if the player changed reveal speed during the replay.
     const offset = replayRestored && replayRestored.duration > 0 ? Math.min(textRevealDuration, Math.max(0, textRevealDuration * replayRestored.elapsed / replayRestored.duration)) : 0;
     textRevealClock.current = { startedAt: performance.now(), offset };
+    setTextRevealBypassed(false);
     setTextRevealOffset(offset);
     setTextReady(false);
     const timer = window.setTimeout(() => setTextReady(true), textRevealDuration - offset);
     return () => window.clearTimeout(timer);
-  }, [presentedText, textRevealDuration, readingResume.revealSerial, replayReadingReturn.revealSerial]);
+  }, [presentedText, presentedTextId, readingPresentationCursor, textRevealDuration, readingResume.revealSerial, replayReadingReturn.revealSerial, liveReadingTiming?.value?.replay, nativeRevealIdentity]);
+
+  const readingPlaybackCommands=useRef({key:"",complete:0,bottom:0});
+  useLayoutEffect(()=>{
+    const playback=nativeReadingMotionTest?.playback;
+    if(!playback || !editorPreview?.readingObject?.readingEnsemblePhase || !nativeReadingPlaybackKey){readingPlaybackCommands.current={key:"",complete:0,bottom:0};return;}
+    if(readingPlaybackCommands.current.key!==nativeReadingPlaybackKey)readingPlaybackCommands.current={key:nativeReadingPlaybackKey,complete:0,bottom:0};
+    const previous=readingPlaybackCommands.current;
+    if(playback.complete>previous.complete){setTextRevealBypassed(true);setTextReady(true);}
+    if(playback.bottom>previous.bottom && reading.element.current){reading.element.current.scrollTop=reading.element.current.scrollHeight;reading.measure();}
+    readingPlaybackCommands.current={key:nativeReadingPlaybackKey,...playback};
+  },[nativeReadingPlaybackKey,nativeReadingMotionTest?.playback?.complete,nativeReadingMotionTest?.playback?.bottom]);
+  useEffect(()=>{
+    if(!nativeReadingMotionTest?.playback || !editorPreview?.readingObject?.readingEnsemblePhase || !editorPreview.layoutVariablePreviewToken)return;
+    window.parent.postMessage({kind:"world-reading-playback-status",token:editorPreview.layoutVariablePreviewToken,projectId:project.manifest.projectId,value:{line:nativeReadingMotionTest.line,serial:nativeReadingMotionTest.serial,ready:naturalReadingMotionState.ready,unread:!naturalReadingMotionState.read,auto:naturalReadingMotionState.auto,duration:textRevealDuration}},"*");
+  },[nativeReadingPlaybackKey,naturalReadingMotionState.ready,naturalReadingMotionState.read,naturalReadingMotionState.auto,textRevealDuration,editorPreview?.layoutVariablePreviewToken]);
 
   useEffect(() => {
     if (!autoEnabled) return;
@@ -1380,7 +1874,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       setAutoPlayback("stopped");
       return;
     }
-    if (sessionRead.pending || hostActivity !== "active" || artworkView || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || readingMenuOpen) {
+    if (sessionRead.pending || hostActivity !== "active" || artworkView || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen) {
       setAutoPlayback("suspended");
       return;
     }
@@ -1388,6 +1882,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       setAutoPlayback("waiting-video");
       return;
     }
+    if(content.kind === 'wait'){setAutoPlayback('waiting');return;}
     if (snapshot.status !== "presenting" || (content.kind !== "dialogue" && content.kind !== "narration")) {
       setAutoEnabled(false);
       setAutoPlayback("stopped");
@@ -1400,7 +1895,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     }
     if (reading.unread) { setAutoPlayback('waiting-reading'); return; }
 
-    const voice = audioElements.current.get("voice");
+    const voice = voiceSpansNextLine ? undefined : audioElements.current.get("voice");
     const readableUnits = Array.from(content.text).length;
     const policy = {
       schemaVersion: 1 as const,
@@ -1425,7 +1920,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       setAutoPlayback("advancing");
       if (!playbackAdvance.tryStart(policy)) setState((current) => schedulePlayerCorePlaybackV1(current, policy));
     });
-  }, [sessionRead.pending, artworkView, autoEnabled, autoVoiceIdentity, preferencesOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, stageImagesPending, buildStopInstructionIds, canonicalPlaybackPolicy, content, hostActivity, snapshot.playback.stopReason, snapshot.status, stage.video, stage.audio, textReady, mediaGeneration, localizedMedia.voice?.assetId, readingMenuOpen, reading.unread, readingPace, playbackAdvance.tryStart]);
+  }, [sessionRead.pending, artworkView, autoEnabled, autoVoiceIdentity, voiceSpansNextLine, preferencesOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, stageImagesPending, buildStopInstructionIds, canonicalPlaybackPolicy, content, hostActivity, snapshot.playback.stopReason, snapshot.status, stage.video, stage.audio, textReady, mediaGeneration, localizedMedia.voice?.assetId, readingMenuOpen, reading.unread, readingPace, playbackAdvance.tryStart]);
 
   useEffect(() => {
     if (!autoEnabled) return;
@@ -1439,7 +1934,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   useEffect(() => {
     if (!skipActive || skipMode === null) return;
     // Do not cancel an awaited video or dispatch a batch while the player is away.
-    if (sessionRead.pending || hostActivity !== "active" || artworkView || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || readingMenuOpen) {
+    if (sessionRead.pending || hostActivity !== "active" || artworkView || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen) {
       stopSkip();
       return;
     }
@@ -1483,7 +1978,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       if (!playbackAdvance.tryStart(policy)) setState((current) => schedulePlayerCorePlaybackV1(current, policy));
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [sessionRead.pending, artworkView, preferencesOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, stageImagesPending, buildStopInstructionIds, canonicalPlaybackPolicy.skip, hostActivity, project, skipActivation, skipActive, skipMode, skipSpeed, snapshot.history?.cursor, snapshot.playback.accumulatedInstructions, snapshot.playback.executedInstructions, snapshot.playback.mode, snapshot.playback.stopReason, snapshot.status, stage.video, stopSkip, readingMenuOpen, playbackAdvance.tryStart, state, playbackOwnership]);
+  }, [sessionRead.pending, artworkView, preferencesOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, stageImagesPending, buildStopInstructionIds, canonicalPlaybackPolicy.skip, hostActivity, project, skipActivation, skipActive, skipMode, skipSpeed, snapshot.history?.cursor, snapshot.playback.accumulatedInstructions, snapshot.playback.executedInstructions, snapshot.playback.mode, snapshot.playback.stopReason, snapshot.status, stage.video, stopSkip, readingMenuOpen, playbackAdvance.tryStart, state, playbackOwnership]);
 
   useEffect(() => {
     if (!skipActive) return;
@@ -1515,17 +2010,18 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       setSelectedChoiceIndex(0);
       return;
     }
-    setSelectedChoiceIndex((current) => Math.min(current, Math.max(0, content.options.length - 1)));
-  }, [content.kind, content.kind === "choice" ? content.options.length : 0]);
+    setSelectedChoiceIndex(current => content.options[current] && !content.options[current]!.disabled ? current : Math.max(0,content.options.findIndex(option=>!option.disabled)));
+  }, [content.kind, content.kind === "choice" ? JSON.stringify(content.options.map(option=>[option.optionId,option.disabled])) : ""]);
 
   useEffect(() => {
-    if (content.kind === "choice") choiceButtons.current[selectedChoiceIndex]?.focus();
-  }, [content.kind, selectedChoiceIndex]);
+    // Live appearance updates must leave the author's parameter field focused.
+    if (content.kind === "choice" && (!editorPreview?.readingObject || document.hasFocus())) choiceButtons.current[selectedChoiceIndex]?.focus();
+  }, [content.kind, selectedChoiceIndex, editorPreview?.readingObject]);
 
   useEffect(() => {
     if (additionalContentOpen) {
       additionalContentWasOpen.current = true;
-      additionalContentClose.current?.focus();
+      if (!editorPreview || document.hasFocus()) additionalContentClose.current?.focus();
       return;
     }
     if (additionalContentWasOpen.current) {
@@ -1535,6 +2031,8 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       if (!trigger || document.activeElement !== trigger) (titleAdditionalContentTrigger.current ?? readingMenuTrigger.current ?? additionalContentTrigger.current)?.focus();
     }
     setAdditionalContentView("overview");
+    setHighlightedEndingId(null);
+    additionalOverviewScroll.current = 0;
     setSelectedGalleryAssetId(null);
     setAdditionalContentMediaErrors([]);
   }, [additionalContentOpen]);
@@ -1547,16 +2045,26 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     const previousView = previousAdditionalContentView.current;
     if (previousView === additionalContentView) return;
     previousAdditionalContentView.current = additionalContentView;
-    if (!additionalContentOpen) return;
+    if (additionalContentView !== "endings") setHighlightedEndingId(null);
+    if (!additionalContentOpen || customPageOpen || editorPreview && !document.hasFocus()) return;
+    const panel = additionalContentPanel.current;
+    const builtInNavigation = panel?.hasAttribute("data-collection-navigation") === true;
+    if (panel && builtInNavigation) panel.scrollTop = additionalContentView === "overview" ? additionalOverviewScroll.current : 0;
     if (additionalContentView === "overview") {
       (previousView === "gallery" ? galleryOverviewTrigger.current
         : previousView === "replay" ? replayOverviewTrigger.current
           : previousView === "music" ? musicOverviewTrigger.current
-            : endingOverviewTrigger.current)?.focus();
+            : endingOverviewTrigger.current)?.focus({ preventScroll: builtInNavigation });
       return;
     }
-    additionalContentDetailBack.current?.focus();
-  }, [additionalContentOpen, additionalContentView]);
+    additionalContentDetailBack.current?.focus({ preventScroll: builtInNavigation });
+  }, [additionalContentOpen, customPageOpen, additionalContentView]);
+
+  useEffect(() => {
+    if (additionalContentOpen && additionalContentView === "endings" && highlightedEndingId && (!editorPreview || document.hasFocus())) {
+      highlightedEndingCard.current?.focus();
+    }
+  }, [additionalContentOpen, additionalContentView, highlightedEndingId]);
 
   useEffect(() => {
     if (selectedGalleryAssetId !== null) {
@@ -1575,7 +2083,9 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   useEffect(() => {
     if (hostActivity !== "active") return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || customPageOpen) return;
+      if(event.key === "Tab" || event.key.startsWith("Arrow"))choiceSpacePress.current=null;
+      if(event.key === "Escape" && choiceSpacePress.current){choiceSpacePress.current=null;event.preventDefault();return;}
       if (sessionRead.isPending() && event.key === 'Escape') { event.preventDefault(); cancelRead(); return; }
       if (artworkView) {
         if (!event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && ['h', 'H', 'Escape', 'Enter', ' '].includes(event.key)) { event.preventDefault(); restoreReading(); }
@@ -1584,9 +2094,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       if (preferencesOpen) {
         if (event.key === 'Escape') { event.preventDefault(); closePreferences(); }
         if (event.key === 'Tab') {
-          const controls = [...(preferencesPanel.current?.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href]') ?? [])];
-          const index = controls.indexOf(document.activeElement as HTMLElement);
-          if (controls.length) { event.preventDefault(); controls[(index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length]?.focus(); }
+          if (cycleHistoryPanelFocus(preferencesPanel.current, event.shiftKey)) event.preventDefault();
         }
         return;
       }
@@ -1640,15 +2148,20 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       if (content.kind === 'choice' && (!control || choiceButtons.current.includes(control as HTMLButtonElement)) && !event.altKey && !event.ctrlKey && !event.metaKey) {
         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
           event.preventDefault();
-          if (content.options.length > 0) setSelectedChoiceIndex(current => (current + (event.key === 'ArrowUp' ? -1 : 1) + content.options.length) % content.options.length);
+          if (content.options.length > 0) setSelectedChoiceIndex(current => nextAvailableChoice(current,event.key === 'ArrowUp' ? -1 : 1));
           return;
         }
         if (event.key === 'Enter' || event.key === ' ' || /^[1-9]$/u.test(event.key)) {
           event.preventDefault();
           // Hold-to-advance is for normal text, never an unseen branch decision.
           if (event.repeat) return;
-          const option = content.options[/^[1-9]$/u.test(event.key) ? Number(event.key) - 1 : selectedChoiceIndex];
-          if (option) applyIntent({ kind: 'select-choice', optionId: option.optionId }, 'keyboard');
+          const option = content.options[/^[1-9]$/u.test(event.key) ? Number(event.key) - 1 : (event.key === " " || event.key === "Enter") && control ? choiceButtons.current.indexOf(control as HTMLButtonElement) : selectedChoiceIndex];
+          const pending=state.runtimeState?.pendingChoice,source=option && pending?{sceneId:pending.sceneId,choiceId:pending.instructionId,optionId:option.optionId}:undefined;
+          const profile=resolveWebChoiceOptionButtonStateMotion(choiceSkin?.readingObjects?.choice?.choiceButtonStateMotion,choiceSkin?.readingObjects?.choice?.choiceOptionButtonStates,source);
+          // Authored held feedback uses Space release; Enter/digits and legacy choices keep instant confirmation.
+          if(option && !option.disabled && event.key === " " && control instanceof HTMLButtonElement && !control.disabled && profile?.enabled && profile.states.pressed?.enabled){choiceSpacePress.current={element:control,optionId:option.optionId,key:`${snapshot.runtimeStateHash}:${readingPresentationCursor}`};return;}
+          choiceSpacePress.current=null;
+          if (option && !option.disabled) applyIntent({ kind: 'select-choice', optionId: option.optionId }, 'keyboard');
           return;
         }
       }
@@ -1669,9 +2182,11 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         applyIntent(selected === undefined ? { kind: "primary" } : { kind: "select-choice", optionId: selected.optionId }, "keyboard");
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [sessionRead.isPending, pendingRead, cancelRead, saveOperation, artworkView, canViewArtwork, restoreReading, showArtwork, preferencesOpen, closePreferences, historyPanelOpen, savePanelOpen, closeSavePanel, additionalContentOpen, additionalContentView, applyIntent, closeAdditionalContent, content, exitSceneReplay, hostActivity, selectedChoiceIndex, selectedGalleryAssetId, settingsApplication.advance.allowHold, snapshot.sceneReplay.active, readingMenuOpen, closeReadingMenu, closeHistoryPanel]);
+    const release=(event:KeyboardEvent)=>{if(event.key !== " ")return;const pending=choiceSpacePress.current;choiceSpacePress.current=null;if(!pending)return;event.preventDefault();if(!event.isComposing && !event.altKey && !event.ctrlKey && !event.metaKey && !document.hidden && pending.element.isConnected && event.target === pending.element && !pending.element.disabled && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && pending.key === `${snapshot.runtimeStateHash}:${readingPresentationCursor}` && content.kind === "choice" && content.options.some(option=>option.optionId === pending.optionId))applyIntent({kind:"select-choice",optionId:pending.optionId},"keyboard");};
+    const cancel=()=>{choiceSpacePress.current=null;};
+    window.addEventListener("keydown", onKeyDown);window.addEventListener("keyup",release);window.addEventListener("blur",cancel);document.addEventListener("visibilitychange",cancel);
+    return () => {window.removeEventListener("keydown", onKeyDown);window.removeEventListener("keyup",release);window.removeEventListener("blur",cancel);document.removeEventListener("visibilitychange",cancel);};
+  }, [sessionRead.isPending, pendingRead, cancelRead, saveOperation, artworkView, canViewArtwork, restoreReading, showArtwork, preferencesOpen, closePreferences, historyPanelOpen, savePanelOpen, closeSavePanel, additionalContentOpen, customPageOpen, additionalContentView, applyIntent, closeAdditionalContent, content, exitSceneReplay, hostActivity, selectedChoiceIndex, selectedGalleryAssetId, settingsApplication.advance.allowHold, snapshot.sceneReplay.active, readingMenuOpen, closeReadingMenu, closeHistoryPanel,choiceSkin?.readingObjects?.choice?.choiceButtonStateMotion,choiceSkin?.readingObjects?.choice?.choiceOptionButtonStates,snapshot.runtimeStateHash,readingPresentationCursor,state.runtimeState?.pendingChoice]);
 
   const gamepadAction = useRef<(action: PlayerGamepadActionV1) => void>(() => {});
   // Keep the polling session's edge history while dispatching against the latest story.
@@ -1685,7 +2200,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     if (action === "previous-choice" || action === "next-choice") {
       if (content.kind === "choice") {
         const delta = action === "previous-choice" ? -1 : 1;
-        setSelectedChoiceIndex((index) => (index + delta + content.options.length) % content.options.length);
+        setSelectedChoiceIndex((index) => nextAvailableChoice(index,delta));
         setLastInputSource("gamepad");
       }
     } else if (action === "primary") {
@@ -1696,7 +2211,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     }
   };
   useEffect(() => {
-    if (hostActivity !== "active" || historyPanelOpen || savePanelOpen || additionalContentOpen) return;
+    if (hostActivity !== "active" || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen) return;
     if (typeof navigator.getGamepads !== "function") return;
     let animationFrame = 0;
     const track = createPlayerGamepadTrackerV1();
@@ -1708,7 +2223,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     };
     animationFrame = requestAnimationFrame(poll);
     return () => cancelAnimationFrame(animationFrame);
-  }, [historyPanelOpen, savePanelOpen, additionalContentOpen, hostActivity]);
+  }, [historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, hostActivity]);
 
   useEffect(() => {
     const previous = previousHostActivity.current;
@@ -1747,17 +2262,17 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
 
   useEffect(() => {
     const wasActive = previousSkipActive.current;
-    previousSkipActive.current = skipActive;
+    previousSkipActive.current = pauseSceneMedia;
     for (const element of audioElements.current.values()) {
-      if (skipActive) {
+      if (pauseSceneMedia) {
         cancelPlayerAudioRequest(element);
-        element.dataset.playerPlayback = playerAudioHasFailure(element) ? 'error' : 'skipped';
+        element.dataset.playerPlayback = playerAudioHasFailure(element) ? 'error' : rangeFrozen ? 'paused-by-policy' : 'skipped';
         element.pause();
       } else if (wasActive && hostActivity === "active" && element.dataset.shouldPlay === "true" && !element.ended && !element.error && element.dataset.voiceCompleted !== "true" && element.dataset.voiceFailed !== "true") {
         requestAudio(element, "resuming-after-skip");
       }
     }
-  }, [hostActivity, requestAudio, skipActive]);
+  }, [hostActivity, requestAudio, pauseSceneMedia,rangeFrozen]);
 
   useEffect(() => () => {
     for (const element of audioElements.current.values()) {
@@ -1768,33 +2283,98 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
     if (video !== null) { cancelPlayerMediaRequest(video); if (!video.paused) video.pause(); }
   }, []);
 
-  const layoutDisabled = hostActivity !== "active" || saveOperation === "busy" || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || readingMenuOpen || artworkView;
+  const layoutDisabled = hostActivity !== "active" || saveOperation === "busy" || layoutVariablePending || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen || artworkView;
+  const layoutVariableScope = `${project.manifest.projectId}:${hostActivity}:${preferencesOpen}:${historyPanelOpen}:${savePanelOpen}:${additionalContentOpen}:${customTrail.join("/")}:${readingMenuOpen}:${artworkView}`;
+  const layoutVariableOwner = useRef(layoutVariableScope); layoutVariableOwner.current = layoutVariableScope;
+  useEffect(() => () => { layoutVariableController.current?.abort(); }, [layoutVariableScope]);
+  const variableActionEnabled = (component: WebLayoutComponent) => !layoutVariablePending && !storyAdvance.busy && !playbackAdvance.busy && !sessionRead.pending && (!!editorPreview && !editorPreview.readingEventStory || canApplyPlayerCoreLayoutVariablesV1(state)) && !!component.interaction && applyWebLayoutVariableActions(component.interaction, project.variables.variables, layoutVariableValues).ok;
+  const runLayoutVariableAction = async (component: WebLayoutComponent, after: () => void, onCommit?: () => void) => {
+    if (!component.interaction || audioActivity.current.hostActivity !== "active" || saveOperation === "busy" || layoutVariableController.current || !variableActionEnabled(component)) return;
+    const calculation = planWebLayoutInteraction(component.interaction, project.variables.variables, layoutVariableValues);
+    if (!calculation.ok) { setLayoutVariableMessage(calculation.message); return; }
+    const sequence = calculation.sequence;
+    if (!sequence.operations.length) {
+      if (sequence.then === "action") { onCommit?.(); after(); }
+      else setLayoutVariableMessage("");
+      return;
+    }
+    if (editorPreview && !editorPreview.readingEventStory) {
+      setLayoutPreviewValues(calculation.values); setLayoutVariableMessage(`界面试验：${calculation.summary}。剧情与存档未改变。`);
+      onCommit?.();
+      if (sequence.then === "action") after();
+      return;
+    }
+    const task = new AbortController(), owner = layoutVariableOwner.current, source = liveState.current;
+    layoutVariableController.current = task; setLayoutVariablePending(true); setLayoutVariableMessage(""); setAutoEnabled(false); setAutoPlayback("off"); stopSkip();
+    let succeeded = false;
+    try {
+      const reply = await sessionRunner.run({ kind: "layout-variables", state: source, interaction: sequence, variables: project.variables.variables }, task.signal);
+      const live = liveState.current;
+      if (task.signal.aborted || layoutVariableController.current !== task || layoutVariableOwner.current !== owner || !sessionRunner.active || live.runtimeState !== source.runtimeState || live.historySession !== source.historySession) return;
+      if (!reply.result.ok) { setLayoutVariableMessage("暂时无法执行这个操作，请稍后再试。"); return; }
+      const next = { ...live, runtimeState: reply.result.patch.runtimeState, historySession: reply.result.patch.historySession, schedulerSession: null, playback: reply.result.patch.playback };
+      liveState.current = next; setState(next); setLayoutVariableMessage(""); succeeded = true;
+    } catch {
+      if (!task.signal.aborted) setLayoutVariableMessage("此操作暂未完成，请重试。");
+    } finally {
+      if (layoutVariableController.current === task) { layoutVariableController.current = null; setLayoutVariablePending(false); }
+    }
+    if (succeeded) {
+      onCommit?.();
+      if (sequence.then === "action") after();
+    }
+  };
   const showPlaybackRecovery = !layoutDisabled && !skipActive && !storyAdvance.busy && !storyAdvance.error && !playbackAdvance.busy && !playbackAdvance.error && visibleMediaErrors.length === 0 && stage.missingAssetIds.length === 0 && (interruptedAudio || interruptedVideo);
   const layoutActionEnabled = (action: WebLayoutAction) => {
     if (action === "start") return content.kind === "title" && recoveryOperation !== "scanning";
-    if (action === "load") return saveStore !== undefined;
+    if (action === "load") return saveStore !== undefined && !snapshot.sceneReplay.active;
     if (action === "save") return saveStore !== undefined && saveBoundaryAllowed && !snapshot.sceneReplay.active;
     if (action === "credits") return hasWebCredits(credits);
-    if (action === "additional") return !snapshot.sceneReplay.active;
+    if (webLayoutIsCollectionAction(action)) return !snapshot.sceneReplay.active && (action !== "currentEnding" || currentEndingRecorded);
     if (action === "artwork") return canViewArtwork;
     return true;
   };
-  const layoutAction = (action: WebLayoutAction, trigger: HTMLButtonElement, source: "pointer" | "touch" | "keyboard") => {
-    if (layoutDisabled || !layoutActionEnabled(action)) return;
+  useEffect(()=>{if(customPageOpen&&!activeCustomPage)closeCustomPages();},[customPageOpen,activeCustomPage?.id,closeCustomPages]);
+  const navigationEnabled=(navigation:WebLayoutNavigation)=>navigation.kind==='back'?customPageOpen:customPages.some(p=>p.id===navigation.pageId&&p.layout.enabled);
+  const navigateLayout=(navigation:WebLayoutNavigation,trigger:HTMLButtonElement,_source:"pointer"|"touch"|"keyboard")=>{
+    if(hostActivity!=="active"||saveOperation==="busy"||!navigationEnabled(navigation))return;
+    if(!customPageOpen)customPageTrigger.current=trigger;
+    setAutoEnabled(false);setAutoPlayback("off");stopSkip();
+    if(navigation.kind==='back'&&customTrail.length<=1){closeCustomPages();return;}
+    setCustomTrail(trail=>webCustomPageTrail(trail,navigation,customPages));
+  };
+  const openLayoutCollection = (action: WebLayoutCollectionAction, trigger: HTMLElement) => {
+    if (!additionalContentOpen) openAdditionalContent(trigger);
+    if (additionalContentView === "overview") additionalOverviewScroll.current = additionalContentPanel.current?.scrollTop ?? 0;
+    setSelectedGalleryAssetId(null);
+    setHighlightedEndingId(action === "currentEnding" ? currentEndingId : null);
+    setAdditionalContentView(WEB_LAYOUT_COLLECTION_VIEWS[action]);
+  };
+  const layoutAction = (action: WebLayoutAction, trigger: HTMLButtonElement, source: "pointer" | "touch" | "keyboard",fromCustom=false) => {
+    if (hostActivity!=="active"||saveOperation==="busy"||layoutVariablePending||!fromCustom&&layoutDisabled||!layoutActionEnabled(action)) return;
     trigger.focus({ preventScroll: true });
     if (action === "start") applyIntent({ kind: "primary" }, source);
-    else if (action === "save" || action === "load") openSavePanel(action);
+    else if (action === "save" || action === "load") openSavePanel(action, trigger);
     else if (action === "preferences") { infoTrigger.current = trigger; stopSkip(); setInfoView("preferences"); setPreferencesOpen(true); }
     else if (action === "credits") openCredits();
-    else if (action === "additional") openAdditionalContent();
+    else if (webLayoutIsCollectionAction(action)) openLayoutCollection(action, (fromCustom ? customPageTrigger.current : null) ?? trigger);
     else if (action === "artwork") showArtwork();
     else if (action === "history") { historyDialogTrigger.current = trigger; setReadingMenuOpen(false); setHistoryPanelOpen(true); }
     else if (action === "menu") { readingMenuReturnTrigger.current = trigger; stopSkip(); setReadingMenuOpen(true); }
   };
-  const inlineLayoutComponents = <PlayerLayoutComponents rows={componentLayout?.components} inline media={mediaAssets} disabled={layoutDisabled} onAction={layoutAction} actionEnabled={layoutActionEnabled} />;
-  const endingActionBlocked = hostActivity !== "active" || saveOperation === "busy" || preferencesOpen || savePanelOpen || additionalContentOpen || historyPanelOpen || readingMenuOpen;
+  const emitReadingButton=(component:WebLayoutComponent)=>{
+    if(layoutSurface==='reading'&&skin?.layout?.reading.components.some(button=>button.kind==='button'&&button.id===component.id)){
+      emitPerformanceEvent({kind:'button',pageId:'reading',componentId:component.id});
+    }
+  };
+  const inlineLayoutComponents = <PlayerLayoutComponents rows={choicePageRows ?? componentLayout?.components} containers={componentLayout?.containers} inline scope={layoutSurface} media={mediaAssets} disabled={layoutDisabled} onAction={layoutAction} onNavigate={navigateLayout} navigationEnabled={navigationEnabled} onDirectButtonAction={emitReadingButton} onVariableAction={(component, trigger, source) => { void runLayoutVariableAction(component, () => component.navigation?navigateLayout(component.navigation,trigger,source):layoutAction(component.action, trigger, source),()=>emitReadingButton(component)); }} variableActionEnabled={variableActionEnabled} actionEnabled={layoutActionEnabled} variableValues={layoutVariableValues} statePreview={editorPreview?.layoutComponentState} buttonImages={skin?.images?.buttons} buttonFrame={skin?.template?.frames.buttons} reducedMotion={settingsApplication.accessibility.reduceMotion || reducedReadingMotion || editorPreview?.layoutMotionPaused} />;
+  const endingActionBlocked = hostActivity !== "active" || saveOperation === "busy" || preferencesOpen || savePanelOpen || additionalContentOpen || customPageOpen || historyPanelOpen || readingMenuOpen;
   const readingMediaSurface = content.kind === 'dialogue' || content.kind === 'narration';
   const hasMediaFailure = stage.missingAssetIds.length > 0 || visibleMediaErrors.length > 0 || readingMediaSurface && stageImageError;
+  usePlayerTimedWait(content.kind === 'wait' ? `${project.manifest.projectId}:${snapshot.runtimeStateHash}` : null,content.kind === 'wait' ? content.durationMilliseconds : 0,
+    !layoutDisabled && !skipActive && !hasMediaFailure && !stageImagesPending && !storyAdvance.busy && !playbackAdvance.busy && !sessionRead.pending && !storyAdvance.error && !playbackAdvance.error,
+    ()=>setState(current=>current.runtimeState===state.runtimeState && current.currentEvent===state.currentEvent && current.currentEvent?.kind==='wait' ? dispatchPlayerCoreIntentV1(current,project,{kind:'primary'}) : current));
+
   const hasMediaProblem = hasMediaFailure || delayedAudio.length > 0;
   const hasRecoveryProblem = content.kind !== 'title' && recoveryStore !== undefined && !snapshot.sceneReplay.active && (recoveryCandidate !== null || recoveryOperation === 'error');
   const hasProgressProblem = content.kind !== 'title' && !snapshot.sceneReplay.active && (hasRecoveryProblem || backgroundSaveFailure !== null);
@@ -1852,7 +2432,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
   const panelAction = (surface: PlayerLayoutPanel, action: WebLayoutAction, trigger: HTMLButtonElement, source: "pointer" | "touch" | "keyboard") => {
     if (hostActivity !== "active" || saveOperation === "busy" || !panelLayouts[surface].layout || !webLayoutActions(surface).includes(action) || !layoutActionEnabled(action)) return;
     if (surface === "ending" && endingActionBlocked) return;
-    if (webLayoutIsAdditional(surface) && (!additionalContentOpen || surface !== additionalSurface || selectedGalleryAssetId !== null)) return;
+    if (webLayoutIsAdditional(surface) && (!additionalContentOpen || customPageOpen || surface !== additionalSurface || selectedGalleryAssetId !== null)) return;
     if (action === "resume") {
       if (surface === "menu") closeReadingMenu();
       else if (surface === "history") closeHistoryPanel();
@@ -1862,31 +2442,66 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       else closeSavePanel();
       return;
     }
+    const returnTrigger = readingMenuReturnTrigger.current ?? trigger;
+    if (webLayoutIsCollectionAction(action)) {
+      openLayoutCollection(action, surface === "menu" ? returnTrigger : trigger);
+      return;
+    }
+    if (surface === "ending" && action === "load") { openSavePanel("load", trigger); return; }
     if (surface !== "menu") return;
-    trigger.focus({ preventScroll: true }); setReadingMenuOpen(false);
-    if (action === "save" || action === "load") openSavePanel(action);
-    else if (action === "preferences") { infoTrigger.current = trigger; stopSkip(); setInfoView("preferences"); setPreferencesOpen(true); }
-    else if (action === "history") { historyDialogTrigger.current = trigger; setHistoryPanelOpen(true); }
+    setReadingMenuOpen(false);
+    if (action === "save" || action === "load") openSavePanel(action, returnTrigger);
+    else if (action === "preferences") { infoTrigger.current = returnTrigger; stopSkip(); setInfoView("preferences"); setPreferencesOpen(true); }
+    else if (action === "history") { historyDialogTrigger.current = returnTrigger; setHistoryPanelOpen(true); }
     else if (action === "credits") openCredits();
-    else if (action === "additional") openAdditionalContent();
   };
   const panelComponents = (surface: PlayerLayoutPanel, inline = false) => {
-    const rows = panelLayouts[surface].layout?.components.map(row => surface === "ending" && snapshot.sceneReplay.active && row.component.kind === "button" ? { ...row, component: { ...row.component, text: "返回原剧情" } } : row);
-    return <PlayerLayoutComponents rows={rows} inline={inline} media={mediaAssets} disabled={hostActivity !== "active" || saveOperation === "busy" || surface === "ending" && endingActionBlocked} onAction={(action, trigger, source) => panelAction(surface, action, trigger, source)} actionEnabled={layoutActionEnabled} />;
+    const rows = panelLayouts[surface].layout?.components.map(row => surface === "ending" && snapshot.sceneReplay.active && row.component.kind === "button" && row.component.action === "resume" && !row.component.navigation ? { ...row, component: { ...row.component, text: "返回原剧情" } } : row);
+    return <PlayerLayoutComponents rows={rows} containers={panelLayouts[surface].layout?.containers} inline={inline} scope={surface} media={mediaAssets} disabled={hostActivity !== "active" || saveOperation === "busy" || surface === "ending" && endingActionBlocked} onAction={(action, trigger, source) => panelAction(surface, action, trigger, source)} onNavigate={navigateLayout} navigationEnabled={navigationEnabled} onVariableAction={(component, trigger, source) => { void runLayoutVariableAction(component, () => component.navigation?navigateLayout(component.navigation,trigger,source):panelAction(surface, component.action, trigger, source)); }} variableActionEnabled={variableActionEnabled} actionEnabled={layoutActionEnabled} variableValues={layoutVariableValues} statePreview={editorPreview?.layoutComponentState} buttonImages={skin?.images?.buttons} buttonFrame={skin?.template?.frames.buttons} reducedMotion={settingsApplication.accessibility.reduceMotion || reducedReadingMotion || editorPreview?.layoutMotionPaused} />;
   };
-  const panelProps = (surface: PlayerLayoutPanel) => ({ ...playerScreenProps(skin, webLayoutIsAdditional(surface) ? "additional" : surface), "data-layout-panel-surface": panelLayouts[surface].enabled ? surface : undefined, "data-panel-layout": panelLayouts[surface].layout ? surface : undefined });
+  const panelProps = (surface: PlayerLayoutPanel) => ({ ...playerScreenProps(skin, webLayoutIsAdditional(surface) ? "additional" : surface, surface, nativeScreens), "data-layout-panel-surface": panelLayouts[surface].enabled ? surface : undefined, "data-panel-layout": panelLayouts[surface].layout ? surface : undefined });
   const panelAudit = (surface: PlayerLayoutPanel) => editorPreview && panelLayouts[surface].layout?.fallback ? <p className="player-layout-audit" role="status">布局保护：内容与返回区使用安全布局，冲突按钮并入内容操作区。</p> : null;
   const panelContent = (surface: PlayerLayoutPanel) => ({ enabled: panelLayouts[surface].enabled, layout: panelLayouts[surface].layout, inline: panelComponents(surface, true), floating: panelComponents(surface), audit: panelAudit(surface) });
-  const endingReturn = <button className="player-secondary" type="button" disabled={endingActionBlocked} onPointerDown={event => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }} onClick={() => snapshot.sceneReplay.active ? exitSceneReplay() : applyIntent({ kind: "restart" }, pointerInput.current)}>{snapshot.sceneReplay.active ? "结束回想，返回原剧情" : skin?.screens?.ending.returnLabel ?? "回到标题"}</button>;
+  const endingReturn = <button {...nativeObject('return','return','回到标题按钮')} className="player-secondary" type="button" disabled={endingActionBlocked} onPointerDown={event => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }} onClick={() => snapshot.sceneReplay.active ? exitSceneReplay() : applyIntent({ kind: "restart" }, pointerInput.current)}>{snapshot.sceneReplay.active ? "结束回想，返回原剧情" : skin?.screens?.ending.returnLabel ?? "回到标题"}</button>;
+  const appearanceFlowPage = editorPreview?.appearanceFlow
+    ? activeCustomPage ? "custom" : savePanelOpen ? "save" : preferencesOpen ? (infoView === "credits" ? "credits" : "preferences")
+      : historyPanelOpen ? "history" : additionalContentOpen ? additionalSurface
+        : readingMenuOpen ? "menu" : content.kind === "title" || content.kind === "choice" || content.kind === "ending" ? content.kind : "reading"
+    : undefined;
+  const appearanceFlowSample = useMemo(() => {
+    if (!appearanceFlowPage) return undefined;
+    if (webLayoutIsAdditional(appearanceFlowPage)) return JSON.stringify(appearanceFlowCollectionSample(state, snapshot.additionalContent, appearanceFlowPage, selectedGalleryAssetId));
+    if (appearanceFlowPage === "preferences") return JSON.stringify({ preferences: personal.preferences });
+    if (appearanceFlowPage === "ending" && content.kind === "ending") return JSON.stringify({ endingName: content.name });
+  }, [appearanceFlowPage, state, snapshot.additionalContent, selectedGalleryAssetId, content, personal.preferences]);
 
   return (
-    <main ref={fullscreen.element}
-      className="player-shell"
-      data-player-status={snapshot.status}
+    <NativeObjectStructure screens={nativeScreens} media={mediaAssets} values={layoutVariableValues} preview={editorPreview?.nativeContentPreview} activeSurfaces={WEB_NATIVE_REGION_SURFACES.filter(surface=>skin?.layout?.[surface]?.enabled || nativeScreens?.nativeObjectCustomization?.defaultLayoutSurfaces.includes(surface))}><main ref={fullscreen.element}
+      className="player-shell" tabIndex={-1}
+      onClickCapture={event=>{if(nativePartPreviewBlocks(event.target,editorPreview?.layoutComponentState)||nativeContentPreviewBlocks(event.target,editorPreview?.nativeContentPreview)){event.preventDefault();event.stopPropagation();}}}
+      onKeyDownCapture={event=>{if(['Enter',' '].includes(event.key)&&(nativePartPreviewBlocks(event.target,editorPreview?.layoutComponentState)||nativeContentPreviewBlocks(event.target,editorPreview?.nativeContentPreview))){event.preventDefault();event.stopPropagation();}}}
+      data-button-look-preview={actionPreview?.componentId.startsWith("button-look:")?`${actionPreview.componentId.slice(12)}:${actionPreview.state}`:undefined}
+      data-appearance-flow-page={appearanceFlowPage}
+      data-appearance-flow-custom-page={appearanceFlowPage === "custom" ? activeCustomPage?.id : undefined}
+      data-appearance-flow-save-intent={appearanceFlowPage === "save" ? saveIntent : undefined}
+      data-appearance-flow-save-view={appearanceFlowPage === "save" ? saveView : undefined}
+      data-appearance-flow-save-page={appearanceFlowPage === "save" ? savePage : undefined}
+      data-appearance-flow-gallery-asset={appearanceFlowPage === "gallery" ? selectedGalleryAssetId ?? undefined : undefined}
+      data-appearance-flow-sample={appearanceFlowSample}
+      data-appearance-flow-picking={flowPicking || undefined}
+      data-appearance-flow-scene-id={appearanceFlowPage === "reading" ? lineSceneId : appearanceFlowPage === "choice" ? state.runtimeState?.pendingChoice?.sceneId : undefined}
+      data-appearance-flow-text-id={appearanceFlowPage === "reading" ? lineTextId : undefined}
+      data-appearance-flow-choice-id={appearanceFlowPage === "choice" ? state.runtimeState?.pendingChoice?.instructionId : undefined}
+      data-native-preview={editorPreview?.layoutComponentState?.componentId.startsWith('native_')?editorPreview.layoutComponentState.componentId.slice(7)+':'+editorPreview.layoutComponentState.state:undefined}
+      data-custom-page-open={customPageOpen} data-player-status={snapshot.status}
       data-story-operation={storyAdvance.busy ? 'busy' : storyAdvance.error ? 'error' : 'idle'}
       data-playback-operation={playbackAdvance.busy ? 'busy' : playbackAdvance.error ? 'error' : 'idle'}
       data-layout-title={!!componentLayout && layoutSurface === "title"}
       data-layout-reading={!!componentLayout && layoutSurface === "reading"}
+      data-reading-viewport-rule={readingViewportRule?.id}
+      data-reading-viewport-layout={readingViewportLayout ? (componentLayout ? "active" : "compact") : undefined}
+      data-reading-device={readingMobileDevice?"mobile":"desktop"}
+      data-reading-device-layout={!!readingSkin?.readingDevices?.[readingMobileDevice?"mobile":"desktop"]?.layout}
       data-layout-fallback={componentLayout?.fallback ?? false}
       data-artwork-view={artworkView}
       data-reading-menu-open={readingMenuOpen}
@@ -1946,9 +2561,22 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       data-scene-replay={snapshot.sceneReplay.active ? snapshot.sceneReplay.replayId : "inactive"}
       data-settings-platform={platform}
       data-player-theme={appearance?.theme}
+      data-reading-events-active={readingEventResult.appliedIds.join(" ")||undefined}
+      data-conditional-stage-active={conditionalStage.appliedIds.join(" ")||undefined}
+      data-conditional-stage-conflicts={conditionalStage.conflicts.map(r=>r.id).join(" ")||undefined}
+      data-reading-events-conflicts={readingEventResult.conflicts.map(r=>r.id).join(" ")||undefined}
       data-player-skin={skin?.schemaVersion}
       data-editor-preview={editorPreview ? "true" : undefined}
+      data-story-scene={editorPreview ? lineSceneId : undefined}
+      data-story-text={editorPreview ? lineTextId : undefined}
+      data-scene-range={sceneRange?(rangeBlocked?'blocked':rangeCompleted?'complete':lineTextId===sceneRange.endTextId?'last':'playing'):undefined}
+      data-scene-voice-mark={editorPreview ? recentMark?.phrase : undefined}
+      data-scene-voice-mark-at={editorPreview ? recentMark?.at : undefined}
+      data-scene-camera-at={editorPreview ? sceneCamera.recent?.at : undefined}
+      data-reading-timing-revision={liveReadingTiming?.revision}
+      data-reading-picking={editorPreview?.readingObjectPicking || undefined}
       data-skin-title-align={skin?.title.align}
+      data-skin-title-action-radius={skin?.title.actionRadius !== undefined || undefined}
       data-skin-reading-position={skin?.reading.position}
       data-skin-title-motion={skin?.motion.title}
       data-skin-dialogue-motion={skin?.motion.dialogue}
@@ -1968,7 +2596,9 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
       data-settings-input-gamepad={settingsApplication.input.gamepad}
       data-settings-high-contrast={settingsApplication.accessibility.highContrast}
       data-settings-reduce-motion={settingsApplication.accessibility.reduceMotion}
-      data-effective-reduce-motion={settingsApplication.accessibility.reduceMotion || reducedReadingMotion}
+      data-effective-reduce-motion={settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing || reducedReadingMotion}
+      data-reading-motion-paused={artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || editorPreview?.layoutMotionPaused || editorPreview?.readingObjectPicking || undefined}
+      data-editor-layout-motion-paused={editorPreview?.layoutMotionPaused}
       data-settings-reduce-flashing={settingsApplication.accessibility.reduceFlashing}
       data-settings-text-cps={settingsApplication.text.charactersPerSecond}
       data-settings-text-minimum={settingsApplication.text.minimumDisplayMilliseconds}
@@ -1997,6 +2627,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         "--gal-message-opacity": settingsApplication.text.messageWindowOpacity,
         "--gal-line-height": settingsApplication.text.lineHeight,
         "--gal-letter-spacing": `${settingsApplication.text.letterSpacingEm}em`,
+        ...skinFonts.componentVariables,
         "--player-font-family": skinFonts.families.body,
         "--skin-font-title": skinFonts.families.title,
         "--skin-font-name": skinFonts.families.name,
@@ -2004,32 +2635,29 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         ...playerSkinStyle(skin, mediaAssets)
       } as React.CSSProperties}
     >
+      {(layoutVariablePending || layoutVariableMessage) && <div className="player-layout-variable-notice" role="status"><span>{layoutVariablePending ? "正在处理…" : layoutVariableMessage}</span><button type="button" onClick={() => layoutVariablePending ? layoutVariableController.current?.abort() : setLayoutVariableMessage("")}>{layoutVariablePending ? "取消操作" : "关闭提示"}</button></div>}
       {menuLayout.probe}{saveLayout.probe}{historyLayout.probe}{preferencesLayout.probe}{creditsLayout.probe}{endingLayout.probe}{overviewLayout.probe}{galleryLayout.probe}{musicLayout.probe}{replayLayout.probe}{endingsLayout.probe}
       <div className="player-glow player-glow--violet" />
       <div className="player-glow player-glow--cyan" />
-      {preferencesOpen && (infoView === 'credits' ? <PlayerCreditsPanel skin={skin} layout={panelContent('credits')} credits={credits} title={snapshot.title} panel={preferencesPanel} close={closePreferences} /> : <PlayerPreferencesPanel skin={skin} layout={panelContent('preferences')} panel={preferencesPanel} preferences={personal.preferences} update={personal.update} saved={personal.saved} active={hostActivity === 'active'} close={closePreferences} fullscreen={fullscreen} />)}
+      {(nativeScreens?.parts||nativeScreens?.objects)&&<style data-native-part-styles>{nativePartStyles(nativeScreens,mediaAssets)}</style>}
+      {actionLookCss&&<style data-button-look-styles>{actionLookCss}</style>}
+      {preferencesOpen && (infoView === 'publication' ? <PlayerVersionPanel panel={preferencesPanel} close={closePreferences} onOpenBackup={openPublicationBackup} returnLabel={publicationOrigin.current?.menu ? '返回阅读菜单' : '返回标题'} /> : infoView === 'credits' ? <PlayerCreditsPanel skin={skin} nativeScreens={nativeScreens} layout={panelContent('credits')} credits={credits} title={snapshot.title} panel={preferencesPanel} close={closePreferences} /> : <PlayerPreferencesPanel skin={skin} nativeScreens={nativeScreens} layout={panelContent('preferences')} panel={preferencesPanel} preferences={personal.preferences} update={personal.update} saved={personal.saved} active={hostActivity === 'active'} close={closePreferences} fullscreen={fullscreen} />)}
       <section className="player-stage" inert={preferencesOpen} aria-label={`${snapshot.title} 游戏画面`}>
         {layoutProbe}
-        {componentLayout && <div className="player-layout-components" style={{ display: "contents" }} inert={layoutDisabled}><PlayerLayoutComponents rows={componentLayout.components} media={mediaAssets} disabled={layoutDisabled} onAction={layoutAction} actionEnabled={layoutActionEnabled} /></div>}
-        {editorPreview && componentLayout?.fallback && <p className="player-layout-audit" role="status">布局保护：重叠的主组件使用安全布局；冲突按钮并入操作区。</p>}
+        {editorPreview && readingViewportLayout && !componentLayout && <p className="player-layout-audit" role="status">画幅布局保护：当前安全区太小，使用播放器原有的阅读布局。</p>}
+        {componentLayout && <div className="player-layout-components" style={{ display: "contents" }} inert={layoutDisabled}><PlayerLayoutComponents rows={componentLayout.components} containers={componentLayout.containers} scope={layoutSurface} media={mediaAssets} disabled={layoutDisabled} onAction={layoutAction} onNavigate={navigateLayout} navigationEnabled={navigationEnabled} onDirectButtonAction={emitReadingButton} onVariableAction={(component, trigger, source) => { void runLayoutVariableAction(component, () => component.navigation?navigateLayout(component.navigation,trigger,source):layoutAction(component.action, trigger, source),()=>emitReadingButton(component)); }} variableActionEnabled={variableActionEnabled} actionEnabled={layoutActionEnabled} variableValues={layoutVariableValues} statePreview={editorPreview?.layoutComponentState} buttonImages={skin?.images?.buttons} buttonFrame={skin?.template?.frames.buttons} reducedMotion={settingsApplication.accessibility.reduceMotion || reducedReadingMotion || editorPreview?.layoutMotionPaused} /></div>}
+        {editorPreview && componentLayout?.fallback && <p className="player-layout-audit" role="status">布局保护：{componentLayout.issues.some(i=>i.reason==='overlap'&&['primary','secondary'].includes(i.target))?'主区域重叠，正在使用安全布局。':''}{componentLayout.components.some(c=>c.inline)?' 遮挡操作的按钮已并入操作区；可在画面编辑中移动或隐藏。':''}</p>}
         {content.kind === "title" && cover && failedCover !== cover.url && skin?.title.coverMode === "stage" && <img className="player-title-backdrop" src={cover.url} alt="" onError={() => setFailedCover(cover.url)} />}
         {stageImageError && !readingMediaSurface && <div role="alert" style={{position:"absolute",zIndex:20,inset:"30% 10% auto",padding:16,background:"#181827",color:"white"}}>
           {imageResourceRecovery}
         </div>}
-        <div className="player-stage-world" data-skip-media={skipActive ? "accelerated" : "normal"} style={{ transform: stage.cameraTransform }} aria-label="正式媒体舞台">
-          {stage.background !== null && (
-            <NativeAtlasImage atlas={stage.background.atlas} canvasSampling={stage.background.canvasSampling} hideResourceError
-              onResourceState={status=>reportImage(`${imageGeneration}:background:${stage.background!.assetId}`,status)}
-              onResourceFailure={() => { setAutoEnabled(false); setAutoPlayback("stopped"); stopSkip(); }}
-              key={`${imageGeneration}:background:${stage.background.assetId}`}
-              className={`player-stage-background player-transition--${stage.background.transition}`}
-              src={stage.background.url}
-              alt={stage.background.displayName}
-              data-asset-id={stage.background.assetId}
-              style={{ animationDuration: `${stage.background.durationMilliseconds}ms`, animationTimingFunction: stage.background.easing }}
-              onError={() => { if (!stage.background!.atlas && !stage.background!.canvasSampling) setMediaErrors((current) => [...new Set([...current, stage.background!.assetId])]); }}
-            />
-          )}
+        <div ref={characterPreviewStage} className="player-stage-world" data-skip-media={skipActive ? "accelerated" : "normal"} style={{ transform: stage.cameraTransform, transitionDuration: `${settingsApplication.accessibility.reduceMotion ? 0 : stage.cameraDurationMilliseconds}ms`, transitionTimingFunction: stage.cameraEasing }} aria-label="正式媒体舞台">
+          <PlayerBackground key={imageGeneration} image={stage.background} cue={stage.backgroundCue} reduced={skipActive || settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing}
+            projectId={project.manifest.projectId} preview={editorPreview?.backgroundTransitionPreview} previewFrom={backgroundPreviewFrom} previewToken={editorPreview?.layoutVariablePreviewToken}
+            onResourceState={(image,status)=>reportImage(`${imageGeneration}:background:${image.assetId}`,status)}
+            onResourceFailure={() => { setAutoEnabled(false); setAutoPlayback("stopped"); stopSkip(); }}
+            onError={image => { if (!image.atlas && !image.canvasSampling) setMediaErrors(current => [...new Set([...current,image.assetId])]); }}/>
+          <PlayerStageEffects key={`stage-back:${mediaGeneration}`} targets={stage.characters} cues={stage.stageEffects} textures={localizedMedia.stageSources} placement="back" projectId={project.manifest.projectId} preview={editorPreview?.stageEffectPreview} previewToken={editorPreview?.layoutVariablePreviewToken} reduced={skipActive||settingsApplication.accessibility.reduceMotion||settingsApplication.accessibility.reduceFlashing} paused={hostActivity!=="active"||!!(artworkView||preferencesOpen||readingMenuOpen||historyPanelOpen||savePanelOpen||additionalContentOpen||customPageOpen)}/>
           {stage.video !== null && (
             <video
               key={`${mediaGeneration}:video:${stage.video.effectId}`}
@@ -2099,28 +2727,39 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
           {stage.background === null && stage.sceneDescription !== null && (
             <div className="player-scene-description" aria-label="场景描述">{stage.sceneDescription}</div>
           )}
-          {stage.characters.map((character) => (
-            <NativeAtlasImage atlas={character.atlas} canvasSampling={character.canvasSampling}
-              motionOwner={character.motion !== undefined}
-              hideResourceError
+          <div className="player-effect-character-plane">{stage.characters.map((character) => {
+            const assetId = character.visualAssetId ?? character.assetId;
+            const portrait = portraitFaces.get(assetId), performance = portrait?.performance;
+            const originalSource = faceMedia.get(assetId);
+            const externalPortrait = originalSource?.url === character.url ? externalPortraits.get(assetId) : undefined;
+            const modelSource = externalPortrait && faceMedia.get(externalPortrait.modelAssetId);
+            const external = externalPortrait && modelSource?.url && modelSource.mimeType === EXTERNAL_PORTRAIT_MIMES[externalPortrait.engine]
+              && !settingsApplication.accessibility.reduceMotion && !settingsApplication.accessibility.reduceFlashing
+              ? { engine: externalPortrait.engine, source: modelSource.url, width: externalPortrait.width, height: externalPortrait.height,
+                performance: externalPortrait.performance, paused: facePaused } : undefined;
+            const paused = hostActivity !== "active" || !!(artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || editorPreview?.layoutMotionPaused || editorPreview?.readingObjectPicking);
+            const face = portrait && (performance?.blink || performance?.mouth)
+              && originalSource?.url === character.url && originalSource?.atlas?.assetId === character.atlas?.assetId
+              ? { portrait, rigKey: assetId, sources: faceMedia,
+                seed: [...`${assetId}:${character.slot}`].reduce((hash, value) => Math.imul(hash, 31) + value.charCodeAt(0), 17),
+                paused: facePaused, lineTime: faceLineTime, speaking: !!lineSpeakerId && performance?.mouth?.speakerId === lineSpeakerId,
+                glyphs: faceGlyphs, marks: lineMouthCues.get(assetId),
+                voice: faceVoice ? { assetId: faceVoice.assetId, url: faceVoice.url, read: readFaceVoice } : undefined,
+              } : undefined;
+            return <PlayerCharacterImage character={performance && character.portraitFade === undefined ? { ...character, portraitFade: performance.fadeMs } : character}
+              generation={imageGeneration} face={face} external={external} hasExternal={!!externalPortrait} previewControlled={!!editorPreview?.characterPlayback}
+              finishExitImmediately={settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing || reducedReadingMotion || skipActive}
+              paused={paused}
               onResourceState={status=>reportImage(`${imageGeneration}:${character.slot}:${character.assetId}`,status)}
-              onResourceFailure={() => { setAutoEnabled(false); setAutoPlayback("stopped"); stopSkip(); }}
-              key={`${imageGeneration}:${character.slot}:${character.assetId}:${character.motionKey ?? ""}`}
-              className={`player-stage-character player-transition--${character.motion ? "none" : character.transition}`}
-              src={character.url}
-              alt={character.displayName}
-              data-asset-id={character.assetId}
-              data-stage-slot={character.slot}
-              data-story-motion={character.motion?.kind}
-              aria-hidden={character.motion?.kind === "fade-out" ? true : undefined}
-              style={{ left: `${character.x}%`, top: `${character.y}%`, zIndex: character.z, transform: `translate(${-character.anchorX * 100}%, ${-character.anchorY * 100}%) scale(${character.scale}) rotate(${character.rotation}deg)`, animationDuration: `${character.durationMilliseconds}ms`, animationTimingFunction: character.easing, ...storyMotionStyle(character.motion) }}
-              onError={() => { if (!character.atlas && !character.canvasSampling) setMediaErrors((current) => [...new Set([...current, character.assetId])]); }}
-            />
-          ))}
+              onResourceFailure={() => { if(!character.atlas && !character.canvasSampling)setMediaErrors(current=>[...new Set([...current,character.assetId])]);setAutoEnabled(false); setAutoPlayback("stopped"); stopSkip(); }}
+              key={`${imageGeneration}:${character.slot}`}
+            />;
+          })}</div>
+          <PlayerStageEffects key={`stage-front:${mediaGeneration}`} targets={stage.characters} cues={stage.stageEffects} textures={localizedMedia.stageSources} placement="front" projectId={project.manifest.projectId} preview={editorPreview?.stageEffectPreview} previewToken={editorPreview?.layoutVariablePreviewToken} reduced={skipActive||settingsApplication.accessibility.reduceMotion||settingsApplication.accessibility.reduceFlashing} paused={hostActivity!=="active"||!!(artworkView||preferencesOpen||readingMenuOpen||historyPanelOpen||savePanelOpen||additionalContentOpen||customPageOpen)}/>
         </div>
         {appliedAudio.map((track) => (
           <audio
-            key={`${mediaGeneration}:${audioAttempts[track.bus] ?? 0}:${audioSourceKeys.get(track.bus)}:${track.bus}:${track.assetId}`}
+            key={`${mediaGeneration}:${audioAttempts[track.bus] ?? 0}:${audioSourceKeys.get(track.bus)}:${track.bus}:${track.assetId}:${track.sceneVoice?.effectId ?? ''}:${audioClipKey(track)}`}
             muted={effectiveMuted}
             ref={(element) => {
               if (element !== null) {
@@ -2128,12 +2767,27 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
                 element.volume = track.appliedVolume;
                 element.dataset.appliedVolume = String(element.volume);
                 element.dataset.shouldPlay = String(track.status === "playing");
+                if (track.clip) attachPlayerAudioClip(element, track.clip, track.loop, () => requestAudio(element), () => {
+                  if (!element.isConnected || audioElements.current.get(track.bus) !== element) return;
+                  element.dataset.playerPlayback = 'ended';
+                  if (track.bus === 'voice') {
+                    element.dataset.voiceCompleted = 'true';
+                    setVoicePlaying(false);
+                  }
+                  refreshAudioTransport(value => value + 1);
+                });
+                if(track.sceneVoice&&voiceSeed&&sceneVoiceOwner&&restoredVoiceOwner.current!==voiceSeedKey){
+                  element.dataset.sceneVoicePendingSeek='true';
+                  if(voiceSeed.elapsed>0)element.dataset.sceneVoiceSkipBefore=String(voiceSeed.elapsed);
+                  primeSceneVoice(element);
+                }
                 if (element.dataset.playerPlayback === undefined) element.dataset.playerPlayback = hostActivity === "suspended" ? "suspended" : track.status;
                 return () => {
                   if (audioElements.current.get(track.bus) === element) audioElements.current.delete(track.bus);
                   // React ref replay is not a media interruption; only release truly detached owners.
                   queueMicrotask(() => {
                     if (element.isConnected) return;
+                    disposePlayerAudioClip(element);
                     cancelPlayerAudioRequest(element);
                     if (!element.paused) element.pause();
                     element.removeAttribute('src');
@@ -2144,11 +2798,22 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             }}
             src={track.url}
             data-audio-bus={track.bus}
+            data-scene-voice-owner={track.sceneVoice ? sceneVoiceOwner : undefined}
+            data-clip-from={track.clip?.from}
+            data-clip-to={track.clip?.to}
             data-asset-id={track.assetId}
             data-volume={track.volume}
             data-applied-volume={track.appliedVolume}
             aria-label={`${track.displayName} · ${track.bus}`}
-            loop={track.loop}
+            loop={track.loop && !track.clip}
+            onLoadedMetadata={track.sceneVoice?event=>primeSceneVoice(event.currentTarget):undefined}
+            onSeeked={track.sceneVoice?event=>{
+              const element=event.currentTarget;
+              if(element.dataset.sceneVoicePendingSeek==='true'){
+                delete element.dataset.sceneVoicePendingSeek;
+                if(element.paused&&!element.ended)requestAudio(element);
+              }
+            }:undefined}
             onCanPlay={(event) => {
               const element = event.currentTarget;
               if (element.paused && !element.ended && element.dataset.shouldPlay === "true" && !["blocked", "paused-by-policy", "interrupted"].includes(element.dataset.playerPlayback ?? "")) requestAudio(element);
@@ -2181,6 +2846,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             }}
             onEnded={(event) => {
               if (!event.currentTarget.isConnected || audioElements.current.get(track.bus) !== event.currentTarget) return;
+              if (track.clip) return;
               if (playerAudioHasFailure(event.currentTarget)) return;
               event.currentTarget.dataset.playerPlayback = "ended";
               refreshAudioTransport(revision => revision + 1);
@@ -2208,7 +2874,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             {interruptedVideo && <button type="button" onClick={() => { if (videoElement.current !== null) requestVideo(videoElement.current); }}>恢复视频</button>}
           </aside>
         )}
-        {memoryPressureMessage !== "" && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !preferencesOpen && !additionalContentOpen && !artworkView && <aside className="player-memory-pressure" role="status" aria-live="polite"><span>{memoryPressureMessage}</span>
+        {memoryPressureMessage !== "" && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !preferencesOpen && !additionalContentOpen && !customPageOpen && !artworkView && <aside className="player-memory-pressure" role="status" aria-live="polite"><span>{memoryPressureMessage}</span>
           {["error", "deferred"].includes(memoryPressureStatus) && <button type="button" onClick={() => setMemoryPressureRetry(attempt => attempt + 1)}>重试内存保护</button>}
           {memoryPressureStatus !== "protecting" && <button type="button" onClick={() => setMemoryPressureMessage("")}>知道了</button>}
         </aside>}
@@ -2231,25 +2897,30 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             <button ref={replayExitButton} type="button" aria-label="退出回想，返回原剧情" onClick={exitSceneReplay}>退出回想</button>
           </aside>
         )}
-        {content.kind !== 'title' && <div className="player-compact-toolbar" data-media-problem={hasReadingProblem ? 'true' : undefined} inert={artworkView} style={componentLayout && layoutSurface === "reading" ? componentLayout.secondary : undefined}>
-          {layoutSurface === "reading" && inlineLayoutComponents}
+        {content.kind !== 'title' && <div className="player-compact-toolbar" data-media-problem={hasReadingProblem ? 'true' : undefined} data-toolbar-geometry={standaloneToolbarGeometry && !!toolbarBox || undefined} inert={artworkView} data-viewport-justify={readingToolbarJustify} data-toolbar-flow={readingToolbarFlow} style={{
+          ...toolbarBox,
+          gap: readingToolbarGap,
+          justifyContent: readingToolbarFlow === "column" ? "start" : readingToolbarFlow === "scroll" && readingToolbarJustify ? `safe ${readingToolbarJustify}` : readingToolbarJustify,
+          alignItems: readingToolbarFlow === "column" ? readingToolbarJustify ?? "end" : undefined,
+        }}>
+          {layoutSurface === "reading" && content.kind !== "choice" && inlineLayoutComponents}
           {hasProgressProblem && <>
             {!readingMenuOpen && <span className="player-sound-status" role="alert">保存问题：进度保护需要处理。请打开保存问题核对，及时手动保存，不要直接关闭游戏；阅读仍可继续。</span>}
-            <button type="button" className="player-progress-problem-trigger" aria-label="查看保存问题" aria-controls="player-reading-menu" aria-expanded={readingMenuOpen} disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen} onClick={event => { readingMenuReturnTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(true); }}>保存问题</button>
+            <ReadingToolbarButton {...toolbarButtonOptions} type="button" className="player-progress-problem-trigger" aria-label="查看保存问题" aria-controls="player-reading-menu" aria-expanded={readingMenuOpen} disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen} onClick={event => { readingMenuReturnTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(true); }}>保存问题</ReadingToolbarButton>
           </>}
           {readingMediaSurface && hasMediaProblem && !hasProgressProblem && <>
             {!readingMenuOpen && <span className="player-sound-status" role={hasMediaFailure ? 'alert' : 'status'}>{hasMediaFailure ? '媒体问题：部分声音或画面未能呈现，可打开媒体问题查看详情并重试；声音失败时也可先无声阅读。正文进度不变。' : '声音等待：部分声音暂未就绪，可查看详情后重试或先无声阅读。正文进度不变。'}</span>}
-            <button type="button" className="player-media-problem-trigger" aria-label="查看媒体问题" aria-controls="player-reading-menu" aria-expanded={readingMenuOpen} disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen} onClick={event => { readingMenuReturnTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(true); }}>媒体问题</button>
+            <ReadingToolbarButton {...toolbarButtonOptions} type="button" className="player-media-problem-trigger" aria-label="查看媒体问题" aria-controls="player-reading-menu" aria-expanded={readingMenuOpen} disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen} onClick={event => { readingMenuReturnTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(true); }}>媒体问题</ReadingToolbarButton>
           </>}
-          {canViewArtwork && <button type="button" className="player-artwork-trigger" aria-label="欣赏画面" title="隐藏对白并停止自动推进（H）" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || readingMenuOpen} onClick={showArtwork}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 4-7 5 8" /></svg> {silentReading ? '画面' : '欣赏画面'}</button>}
-          {silentReading && <><span className="player-sound-status" role="status">本次无声阅读。进度和个人音量未改变；恢复时会重新播放当前声音。</span><button type="button" aria-label="恢复当前声音" title="本次无声阅读；点击重新播放当前声音，不改变剧情进度或个人音量" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || readingMenuOpen} onClick={() => { setSilentReading(false); setMediaErrors(current => current.filter(id => !audibleTracks.some(track => track.assetId === id))); queueMicrotask(() => reading.element.current?.focus({ preventScroll: true })); }}>{hasReadingProblem ? '恢复声音' : '无声 · 恢复'}</button></>}
-          {autoEnabled && <button type="button" aria-label="停止自动阅读" onClick={() => { playbackAdvance.cancel(); setAutoEnabled(false); setAutoPlayback('off'); }}>{hasReadingProblem ? '停止自动' : '自动中 · 停止'}</button>}
-          <button ref={readingMenuTrigger} type="button" aria-label={readingMenuOpen ? '关闭阅读菜单' : '打开阅读菜单'} aria-expanded={readingMenuOpen} aria-controls="player-reading-menu" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen} onClick={event => { if (readingMenuOpen) closeReadingMenu(); else { readingMenuReturnTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(true); } }}>{readingMenuOpen ? '返回故事 ×' : '菜单 ☰'}</button>
+          {canViewArtwork && <ReadingToolbarButton {...toolbarButtonOptions} target="artwork" fallbackLabel={silentReading ? '画面' : '欣赏画面'} type="button" className="player-artwork-trigger" aria-label="欣赏画面" title="隐藏对白并停止自动推进（H）" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen} onClick={showArtwork}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 4-7 5 8" /></svg> {silentReading ? '画面' : '欣赏画面'}</ReadingToolbarButton>}
+          {silentReading && <><span className="player-sound-status" role="status">本次无声阅读。进度和个人音量未改变；恢复时会重新播放当前声音。</span><ReadingToolbarButton {...toolbarButtonOptions} type="button" aria-label="恢复当前声音" title="本次无声阅读；点击重新播放当前声音，不改变剧情进度或个人音量" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen} onClick={() => { setSilentReading(false); setMediaErrors(current => current.filter(id => !audibleTracks.some(track => track.assetId === id))); queueMicrotask(() => reading.element.current?.focus({ preventScroll: true })); }}>{hasReadingProblem ? '恢复声音' : '无声 · 恢复'}</ReadingToolbarButton></>}
+          {autoEnabled && <ReadingToolbarButton {...toolbarButtonOptions} type="button" aria-label="停止自动阅读" onClick={() => { playbackAdvance.cancel(); setAutoEnabled(false); setAutoPlayback('off'); }}>{hasReadingProblem ? '停止自动' : '自动中 · 停止'}</ReadingToolbarButton>}
+          <ReadingToolbarButton {...toolbarButtonOptions} target="menu" fallbackLabel={readingMenuOpen ? '返回故事' : '菜单'} ref={readingMenuTrigger} type="button" data-player-excerpt-return aria-label={readingMenuOpen ? '关闭阅读菜单' : '打开阅读菜单'} aria-expanded={readingMenuOpen} aria-controls="player-reading-menu" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen} onClick={event => { if (readingMenuOpen) closeReadingMenu(); else { readingMenuReturnTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(true); } }}>{readingMenuOpen ? '返回故事 ×' : '菜单 ☰'}</ReadingToolbarButton>
         </div>}
         {compactReading && content.kind !== 'title' && !silentReading && !autoEnabled && <p className="player-portrait-hint">横屏更适合观看演出</p>}
         <div {...(readingMenuOpen ? panelProps('menu') : {})} id="player-reading-menu" ref={readingMenu} className="player-control-layer" data-open={readingMenuOpen} inert={artworkView} role={readingMenuOpen ? 'dialog' : undefined} aria-modal={readingMenuOpen ? true : undefined} aria-label={readingMenuOpen ? '阅读菜单' : undefined}>
         <PlayerPanelRegion enabled={menuLayout.enabled} rect={menuLayout.layout?.secondary} kind="secondary">
-          {readingMenuOpen && <header className="player-reading-menu-heading"><strong>阅读菜单</strong><span>剧情暂停推进，设置后返回当前段落。</span><button type="button" onClick={closeReadingMenu}>返回故事</button></header>}
+          {readingMenuOpen && <header className="player-reading-menu-heading"><strong {...nativeObject('heading','text','阅读菜单标题')}>阅读菜单</strong><span>剧情暂停推进，设置后返回当前段落。</span><button {...nativeObject('return','return','返回故事按钮')} type="button" onClick={closeReadingMenu}>返回故事</button></header>}
         </PlayerPanelRegion>
         <PlayerPanelRegion enabled={menuLayout.enabled} rect={menuLayout.layout?.primary} kind="primary">
         {readingMenuOpen && panelComponents("menu", true)}
@@ -2259,11 +2930,11 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         {compactReading && hasReadingProblem && canViewArtwork && <button className="player-menu-only player-reading-menu-artwork" type="button" disabled={hostActivity !== 'active'} onClick={() => { setReadingMenuOpen(false); showArtwork(); }}>欣赏画面</button>}
         <nav hidden={content.kind === 'title'} inert={historyPanelOpen} className="player-history-controls" aria-label="剧情历史控制">
           <h3 className="player-menu-only player-menu-section-title">回看与内容</h3>
-          <button className="player-menu-only" ref={preferencesTrigger} type="button" aria-label="打开玩家设置" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen} onClick={event => { infoTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(false); setInfoView('preferences'); setPreferencesOpen(true); }}>设置</button>
-          {hasWebCredits(credits) && <button className="player-menu-only" type="button" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen} onClick={openCredits}>制作名单</button>}
+          <button className="player-menu-only" ref={preferencesTrigger} type="button" {...nativeObject('preferences','button','打开玩家设置')} aria-label="打开玩家设置" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen} onClick={event => { infoTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(false); setInfoView('preferences'); setPreferencesOpen(true); }}>设置</button>
+          {hasWebCredits(credits) && <button {...nativeObject('credits','button','制作名单入口')} className="player-menu-only" type="button" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen} onClick={openCredits}>制作名单</button>}
           <button
             type="button"
-            aria-label="后退一步"
+            {...nativeObject('back','button','后退一步')} aria-label="后退一步"
             disabled={hostActivity !== "active" || snapshot.history?.canBack !== true}
             onPointerDown={(event) => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }}
             onClick={() => applyIntent({ kind: "back" }, pointerInput.current)}
@@ -2271,7 +2942,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
           <span className="player-history-controls__position" aria-label="历史位置">{snapshot.history?.cursor ?? 0}/{snapshot.history?.length ?? 0}</span>
           <button
             type="button"
-            aria-label="前进一步"
+            {...nativeObject('forward','button','前进一步')} aria-label="前进一步"
             disabled={hostActivity !== "active" || snapshot.history?.canForward !== true}
             onPointerDown={(event) => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }}
             onClick={() => applyIntent({ kind: "forward" }, pointerInput.current)}
@@ -2279,7 +2950,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
           <button
             type="button"
             className="player-history-controls__open"
-            aria-label={historyPanelOpen ? "关闭剧情历史" : "打开剧情历史"}
+            {...nativeObject('history','button','历史按钮')} aria-label={historyPanelOpen ? "关闭剧情历史" : "打开剧情历史"}
             aria-expanded={historyPanelOpen}
             onClick={event => { historyDialogTrigger.current = event.currentTarget; setReadingMenuOpen(false); if (historyPanelOpen) closeHistoryPanel(); else setHistoryPanelOpen(true); }}
           ><span aria-hidden="true">☰</span><span>历史</span></button>
@@ -2287,7 +2958,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             ref={additionalContentTrigger}
             type="button"
             className="player-history-controls__additional player-menu-only"
-            aria-label={additionalContentOpen ? "关闭附加内容" : "打开附加内容"}
+            {...nativeObject('additional','button','附加内容按钮')} aria-label={additionalContentOpen ? "关闭附加内容" : "打开附加内容"}
             aria-expanded={additionalContentOpen}
             disabled={snapshot.sceneReplay.active || hostActivity !== "active" || snapshot.status === "waiting-effect" || snapshot.status === "waiting-barrier"}
             onClick={() => {
@@ -2300,8 +2971,8 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
           <aside {...panelProps('history')} ref={historyPanelElement} className="player-history-panel" role="dialog" aria-label="剧情历史" aria-modal="true">
             <PlayerPanelRegion enabled={historyLayout.enabled} rect={historyLayout.layout?.secondary} kind="secondary">
             <header>
-              <div><span>HISTORY</span><h2>剧情历史</h2></div>
-              <button type="button" aria-label="关闭剧情历史" onClick={closeHistoryPanel}>关闭</button>
+              <div><span>HISTORY</span><h2 {...nativeObject('heading','text','剧情历史标题')}>剧情历史</h2></div>
+              <button type="button" {...nativeObject('return','return','关闭剧情历史')} aria-label="关闭剧情历史" onClick={closeHistoryPanel}>关闭</button>
             </header>
             </PlayerPanelRegion>
             <PlayerPanelRegion enabled={historyLayout.enabled} rect={historyLayout.layout?.primary} kind="primary">
@@ -2312,7 +2983,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
               if (localized.voiceMapped) return localized.voice && localized.voice.mimeType.startsWith('audio/') ? { source: localized.voice, volume: 1 } : null;
               const reference = historyVoices?.get(entryId); if (!reference) return undefined;
               const source = localized.stageSources.find(source => source.assetId === reference.assetId && source.mimeType.startsWith('audio/'));
-              return source ? { source, volume: reference.volume } : null;
+              return source ? { source, volume: reference.volume, ...(reference.range ? { range: reference.range } : {}) } : null;
             }} renderText={text => <PlayerRichText text={text} locale={typography.locale} />} onNavigate={entryId => {
               applyIntent({ kind: 'history-back-to', entryId }, pointerInput.current);
               setHistoryPanelOpen(false);
@@ -2323,19 +2994,20 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
           </aside>
         )}
         {additionalContentOpen && (
-          <aside {...panelProps(additionalSurface)} ref={additionalContentPanel} className="player-additional-content" data-gallery-preview={selectedGalleryAssetId !== null} role="dialog" aria-label="附加内容" aria-modal="true">
+          <aside {...panelProps(additionalSurface)} ref={additionalContentPanel} className="player-additional-content" data-collection-navigation={additionalLayout.enabled ? undefined : additionalContentView} data-gallery-preview={selectedGalleryAssetId !== null} role="dialog" aria-label="附加内容" aria-modal="true">
             <PlayerPanelRegion enabled={additionalLayout.enabled} rect={additionalLayout.layout?.secondary} kind="secondary">
             <header>
-              <div><span>EXTRAS</span><h2>{additionalLayout.enabled ? WEB_ADDITIONAL_LAYOUT_LABELS[additionalSurface] : "附加内容"}</h2></div>
-              <button ref={additionalContentClose} type="button" onClick={closeAdditionalContent}>{additionalReturnLabel}</button>
-              {additionalLayout.enabled && additionalContentView !== "overview" && <button ref={additionalContentDetailBack} type="button" aria-label="返回附加内容总览" onClick={() => setAdditionalContentView("overview")}>← 返回总览</button>}
+              <div>{additionalLayout.enabled && <span>EXTRAS</span>}<h2 {...nativeObject('heading','text','鉴赏页面标题')}>{additionalLayout.enabled ? WEB_ADDITIONAL_LAYOUT_LABELS[additionalSurface] : "附加内容"}</h2></div>
+              {!additionalLayout.enabled && additionalContentView !== "overview" && <button className="player-collection-overview" ref={additionalContentDetailBack} type="button" {...nativeObject('overview','return','返回附加内容总览')} aria-label="返回附加内容总览" onClick={() => { setSelectedGalleryAssetId(null); setAdditionalContentView("overview"); }}>← 返回总览</button>}
+              <button {...nativeObject('return','return','返回游戏按钮')} ref={additionalContentClose} type="button" onClick={closeAdditionalContent}>{additionalReturnLabel}</button>
+              {additionalLayout.enabled && additionalContentView !== "overview" && <button ref={additionalContentDetailBack} type="button" {...nativeObject('overview','return','返回附加内容总览')} aria-label="返回附加内容总览" onClick={() => setAdditionalContentView("overview")}>← 返回总览</button>}
             </header>
             </PlayerPanelRegion>
             <PlayerPanelRegion enabled={additionalLayout.enabled} rect={additionalLayout.layout?.primary} kind="primary">
             {collection.error && <p className="player-collection-error" role="alert">本机收藏记录暂时无法读取或保存。本次记录仍在，请保留故事存档后重试。<button type="button" onClick={collection.retry}>重试保存收藏</button></p>}
             {replayArchive.error && <p className="player-collection-error" role="alert">本机回想记录暂时无法读取或保存。本次游玩仍可继续，请稍后重试。<button type="button" onClick={replayArchive.retry}>重试保存回想</button></p>}
             {additionalContentView === "overview" && <>
-              <p className="player-additional-content__intro">随着剧情推进，已发现的收藏与结局会自动记录在这里。</p>
+              <p {...nativeObject('intro','text','鉴赏说明')} className="player-additional-content__intro">随着剧情推进，已发现的收藏与结局会自动记录在这里。</p>
               <div className="player-additional-content__grid">
                 {([
                   ["CG 画廊", "在剧情中看过的画面会自动收录", snapshot.additionalContent.gallery, "gallery"],
@@ -2343,32 +3015,34 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
                   ["音乐室", "在剧情中听过的音乐会自动收录", snapshot.additionalContent.music, "music"],
                   ["结局", "达成的结局会自动记录", snapshot.additionalContent.endings, "endings"]
                 ] as const).map(([title, description, category, target]) => (
-                  <section key={title} role="group" aria-label={title} data-empty={category.total === 0} data-locked={category.locked}>
+                  <section {...nativeObject('category_'+target,'card',title+'分类卡片')} key={title} role="group" aria-label={title} data-empty={category.total === 0} data-locked={category.locked}>
                     <span>{category.total === 0 ? "暂无内容" : `${category.unlocked} / ${category.total} 已发现`}</span>
-                    <h3>{title}</h3>
+                    <h3 {...nativeObject('category_'+target+'_title','text',title+'标题')}>{title}</h3>
                     <p>{description}</p>
                     {category.total > 0 && category.locked > 0 && <small>{category.locked} 项尚未发现</small>}
-                    {target !== null && <button ref={target === "gallery" ? galleryOverviewTrigger : target === "replay" ? replayOverviewTrigger : target === "music" ? musicOverviewTrigger : endingOverviewTrigger} type="button" disabled={category.total === 0} aria-label={`查看 ${title}`} onClick={() => setAdditionalContentView(target)}>查看内容</button>}
+                    {target !== null && <button {...nativeObject('category_'+target+'_open','button',title+'入口按钮')} ref={target === "gallery" ? galleryOverviewTrigger : target === "replay" ? replayOverviewTrigger : target === "music" ? musicOverviewTrigger : endingOverviewTrigger} type="button" disabled={category.total === 0} aria-label={`查看 ${title}`} onClick={() => {
+                      additionalOverviewScroll.current = additionalContentPanel.current?.scrollTop ?? 0;
+                      setAdditionalContentView(target);
+                    }}>查看内容</button>}
                   </section>
                 ))}
               </div>
             </>}
             {additionalContentView === "gallery" && <section className="player-additional-content__detail" role="region" aria-label="CG 画廊内容">
               {!additionalLayout.enabled && <div className="player-additional-content__detail-heading">
-                <button ref={additionalContentDetailBack} type="button" aria-label="返回附加内容总览" onClick={() => { setSelectedGalleryAssetId(null); setAdditionalContentView("overview"); }}>← 返回总览</button>
-                <div><span>GALLERY</span><h3>CG 画廊</h3><p>{snapshot.additionalContent.gallery.unlocked} / {snapshot.additionalContent.gallery.total} 已发现</p></div>
+                <div><span>GALLERY</span><h3 {...nativeObject('section_heading','text','画廊内容标题')}>CG 画廊</h3><p>{snapshot.additionalContent.gallery.unlocked} / {snapshot.additionalContent.gallery.total} 已发现</p></div>
               </div>}
               {additionalLayout.enabled && <p>{snapshot.additionalContent.gallery.unlocked} / {snapshot.additionalContent.gallery.total} 已发现</p>}
               {snapshot.additionalContent.galleryItems.length === 0
-                ? <p className="player-additional-content__empty">这个故事暂时没有可收录的画面。</p>
+                ? <p {...nativeObject('empty','text','空内容提示')} className="player-additional-content__empty">这个故事暂时没有可收录的画面。</p>
                 : <div className="player-additional-content__items">
                   {snapshot.additionalContent.galleryItems.map((item, index) => {
-                    if (!item.unlocked && item.displayName === null) return <article className="player-additional-content__item is-locked" key={item.assetId}>
+                    if (!item.unlocked && item.displayName === null) return <article {...nativeObject('gallery_'+item.assetId,'card','画廊图片卡片')} className="player-additional-content__item is-locked" key={item.assetId}>
                       <div aria-hidden="true">?</div><strong>未发现的画面</strong><span>继续推进剧情来发现</span>
                     </article>;
                     if (!item.unlocked) {
                       const cover = item.coverAssetId === null ? undefined : additionalContentSources.get(item.coverAssetId);
-                      return <article className="player-additional-content__item is-locked is-revealed" key={item.assetId}>
+                      return <article {...nativeObject('gallery_'+item.assetId,'card',`画廊卡片 · ${item.displayName}`)} className="player-additional-content__item is-locked is-revealed" key={item.assetId}>
                         {cover?.mimeType.startsWith("image/") === true ? <DeferredAtlasImage atlas={cover.atlas} src={cover.url} alt="" /> : <div aria-hidden="true">◇</div>}
                         <strong>{item.displayName}</strong><span>尚未发现</span>
                       </article>;
@@ -2376,13 +3050,13 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
                     if (item.displayName === null) return null;
                     const source = additionalContentSources.get(item.assetId);
                     const unavailable = source === undefined || !source.mimeType.startsWith("image/") || additionalContentMediaErrors.includes(item.assetId);
-                    return <article className="player-additional-content__item" key={item.assetId} data-resource={unavailable ? "missing" : "ready"}>
+                    return <article {...nativeObject('gallery_'+item.assetId,'card',`画廊卡片 · ${item.displayName}`)} className="player-additional-content__item" key={item.assetId} data-resource={unavailable ? "missing" : "ready"}>
                       {unavailable ? <div className="player-additional-content__missing" role="status" aria-label={`${item.displayName} 资源状态`}>
                         <strong>{item.displayName}</strong><span>资源暂不可用</span><small>收藏记录仍然保留，请稍后重试。</small>
                         {(source !== undefined || onRetryMedia !== undefined) && <button type="button" onClick={() => { setAdditionalContentMediaErrors(current => current.filter(id => id !== item.assetId)); onRetryMedia?.(); }}>重试资源</button>}
-                      </div> : <button type="button" aria-label={`查看画面 ${item.displayName}`} onClick={(event) => { galleryPreviewTrigger.current = event.currentTarget; setSelectedGalleryAssetId(item.assetId); }}>
+                      </div> : <button {...nativeObject('gallery_open_'+item.assetId,'button',`查看画面 · ${item.displayName}`)} type="button" aria-label={`查看画面 ${item.displayName}`} onClick={(event) => { galleryPreviewTrigger.current = event.currentTarget; setSelectedGalleryAssetId(item.assetId); }}>
                         <DeferredAtlasImage atlas={source.atlas} src={source.url} alt={item.displayName} onResourceFailure={() => setAdditionalContentMediaErrors((current) => [...new Set([...current, item.assetId])])} onError={() => setAdditionalContentMediaErrors((current) => [...new Set([...current, item.assetId])])} />
-                        <span><small>画面 {index + 1}</small><strong>{item.displayName}</strong></span>
+                        <span><small>画面 {index + 1}</small><strong {...nativeObject('gallery_title_'+item.assetId,'text',`画面名称 · ${item.displayName}`)}>{item.displayName}</strong></span>
                       </button>}
                     </article>;
                   })}
@@ -2390,48 +3064,50 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             </section>}
             {additionalContentView === "replay" && <section className="player-additional-content__detail" role="region" aria-label="场景回想内容">
               {!additionalLayout.enabled && <div className="player-additional-content__detail-heading">
-                <button ref={additionalContentDetailBack} type="button" aria-label="返回附加内容总览" onClick={() => setAdditionalContentView("overview")}>← 返回总览</button>
-                <div><span>SCENE REPLAY</span><h3>场景回想</h3><p>{snapshot.additionalContent.replay.unlocked} / {snapshot.additionalContent.replay.total} 已解锁</p></div>
+                <div><span>SCENE REPLAY</span><h3 {...nativeObject('section_heading','text','场景回想内容标题')}>场景回想</h3><p>{snapshot.additionalContent.replay.unlocked} / {snapshot.additionalContent.replay.total} 已解锁</p></div>
               </div>}
               {additionalLayout.enabled && <p>{snapshot.additionalContent.replay.unlocked} / {snapshot.additionalContent.replay.total} 已解锁</p>}
               <p className="player-additional-content__replay-note">回想会从你实际走过的场景入口重新开始；退出后，剧情、演出和播放状态都会回到进入前。</p>
               {snapshot.sceneReplay.error !== null && <p className="player-additional-content__replay-error" role="alert">{snapshot.sceneReplay.error}</p>}
-              {snapshot.additionalContent.replayItems.some(item => item.unlocked && !canEnterPlayerCoreReplayV1(state, item.replayId)) && <div className="player-replay-context">
+              {snapshot.additionalContent.replayItems.some(item => item.unlocked && !canEnterPlayerCoreReplayV1(state, item.replayId) && !editorPreview?.appearanceSample?.replayIds?.includes(item.replayId)) && <div className="player-replay-context">
                 <p>这段回想尚未保留路线入口。请读取包含该场景的旧存档，或重新走过对应路线；之后可直接从这里重温。</p>
                 {saveStore && <button type="button" onClick={() => { setAdditionalContentOpen(false); openSavePanel('load'); }}>读取路线存档</button>}
               </div>}
               {snapshot.additionalContent.replayItems.length === 0
-                ? <p className="player-additional-content__empty">这个故事暂时没有可回想的场景。</p>
+                ? <p {...nativeObject('empty','text','空内容提示')} className="player-additional-content__empty">这个故事暂时没有可回想的场景。</p>
                 : <ol className="player-additional-content__replay">
-                  {snapshot.additionalContent.replayItems.map((item, index) => <li key={item.replayId} data-unlocked={item.unlocked}>
+                  {snapshot.additionalContent.replayItems.map((item, index) => {
+                    const playable = canEnterPlayerCoreReplayV1(state,item.replayId);
+                    const ready = playable || editorPreview?.appearanceSample?.replayIds?.includes(item.replayId);
+                    return <li {...nativeObject('replay_'+item.replayId,'card',item.title ? `回想卡片 · ${item.title}` : '场景回想卡片')} key={item.replayId} data-unlocked={item.unlocked}>
                     <div className="player-additional-content__catalog-visual"><span>{String(index + 1).padStart(2, "0")}</span>
                     {item.coverAssetId !== null && additionalContentSources.get(item.coverAssetId)?.mimeType.startsWith("image/") === true && <DeferredAtlasImage atlas={additionalContentSources.get(item.coverAssetId)!.atlas} className="player-additional-content__catalog-cover" src={additionalContentSources.get(item.coverAssetId)!.url} alt="" />}
-                    </div><div className="player-additional-content__catalog-copy"><strong>{item.title ?? "未解锁的场景"}</strong><small>{!item.unlocked ? "达成相关结局后解锁" : canEnterPlayerCoreReplayV1(state, item.replayId) ? "按当时的路线重温 · 原进度保持" : "已解锁 · 等待路线入口"}</small></div>
-                    <button type="button" disabled={!canEnterPlayerCoreReplayV1(state, item.replayId)} aria-label={item.unlocked ? `开始回想 ${item.title}` : `场景 ${index + 1} 尚未解锁`} onClick={() => enterSceneReplay(item.replayId)}>{item.unlocked ? "开始回想" : "未解锁"}</button>
-                  </li>)}
+                    </div><div className="player-additional-content__catalog-copy"><strong {...(item.title ? nativeObject('replay_title_'+item.replayId,'text',`回想名称 · ${item.title}`) : {})}>{item.title ?? "未解锁的场景"}</strong><small>{!item.unlocked ? "达成相关结局后解锁" : ready ? "按当时的路线重温 · 原进度保持" : "已解锁 · 等待路线入口"}</small></div>
+                    <button {...nativeObject((item.unlocked?'replay_open_':'replay_locked_')+item.replayId,'button',item.title ? `回想按钮 · ${item.title}` : '回想按钮')} type="button" disabled={!ready} aria-label={item.unlocked ? `开始回想 ${item.title}` : `场景 ${index + 1} 尚未解锁`} onClick={() => {if(playable)enterSceneReplay(item.replayId);}}>{item.unlocked ? "开始回想" : "未解锁"}</button>
+                  </li>;
+                  })}
                 </ol>}
             </section>}
             {additionalContentView === "music" && <section className="player-additional-content__detail" role="region" aria-label="音乐室内容">
               {!additionalLayout.enabled && <div className="player-additional-content__detail-heading">
-                <button ref={additionalContentDetailBack} type="button" aria-label="返回附加内容总览" onClick={() => setAdditionalContentView("overview")}>← 返回总览</button>
-                <div><span>MUSIC</span><h3>音乐室</h3><p>{snapshot.additionalContent.music.unlocked} / {snapshot.additionalContent.music.total} 已收录</p></div>
+                <div><span>MUSIC</span><h3 {...nativeObject('section_heading','text','音乐室内容标题')}>音乐室</h3><p>{snapshot.additionalContent.music.unlocked} / {snapshot.additionalContent.music.total} 已收录</p></div>
               </div>}
               {additionalLayout.enabled && <p>{snapshot.additionalContent.music.unlocked} / {snapshot.additionalContent.music.total} 已收录</p>}
               {snapshot.additionalContent.musicItems.length === 0
-                ? <p className="player-additional-content__empty">这个故事暂时没有可收录的音乐。</p>
+                ? <p {...nativeObject('empty','text','空内容提示')} className="player-additional-content__empty">这个故事暂时没有可收录的音乐。</p>
                 : <ol className="player-additional-content__music">
                   {snapshot.additionalContent.musicItems.map((item, index) => {
-                    if (!item.unlocked) return <li className="is-locked" key={item.assetId}>
+                    if (!item.unlocked) return <li {...nativeObject('music_'+item.assetId,'card',item.displayName ? `音乐卡片 · ${item.displayName}` : '未收录音乐卡片')} className="is-locked" key={item.assetId}>
                       <div className="player-additional-content__catalog-visual"><span>{String(index + 1).padStart(2, "0")}</span>
                       {item.coverAssetId !== null && additionalContentSources.get(item.coverAssetId)?.mimeType.startsWith("image/") === true && <DeferredAtlasImage atlas={additionalContentSources.get(item.coverAssetId)!.atlas} className="player-additional-content__catalog-cover" src={additionalContentSources.get(item.coverAssetId)!.url} alt="" />}
                       </div><div className="player-additional-content__catalog-copy"><strong>{item.displayName ?? "未发现的音乐"}</strong><small>继续推进剧情来收录</small></div>
                     </li>;
                     const source = additionalContentSources.get(item.assetId);
                     const unavailable = source === undefined || !source.mimeType.startsWith("audio/") || additionalContentMediaErrors.includes(item.assetId);
-                    return <li key={item.assetId} data-resource={unavailable ? "missing" : "ready"}>
+                    return <li {...nativeObject('music_'+item.assetId,'card',item.displayName ? `音乐卡片 · ${item.displayName}` : '音乐条目卡片')} key={item.assetId} data-resource={unavailable ? "missing" : "ready"}>
                       <div className="player-additional-content__catalog-visual"><span>{String(index + 1).padStart(2, "0")}</span>
                         {item.coverAssetId !== null && additionalContentSources.get(item.coverAssetId)?.mimeType.startsWith("image/") === true && <DeferredAtlasImage atlas={additionalContentSources.get(item.coverAssetId)!.atlas} className="player-additional-content__catalog-cover" src={additionalContentSources.get(item.coverAssetId)!.url} alt="" />}
-                      </div><div className="player-additional-content__catalog-copy"><strong>{item.displayName}</strong>{unavailable
+                      </div><div className="player-additional-content__catalog-copy"><strong {...nativeObject('music_title_'+item.assetId,'text',`曲目名称 · ${item.displayName}`)}>{item.displayName}</strong>{unavailable
                         ? <><small role="status">资源暂不可用，收录记录仍然保留。</small>{onRetryMedia !== undefined && <button type="button" onClick={() => { setAdditionalContentMediaErrors([]); onRetryMedia(); }}>重试资源</button>}</>
                         : <PlayerMusicPreview src={source.url} label={`试听 ${item.displayName}`} muted={effectiveMuted} volume={galAudioGainV1(settingsApplication, 'bgm')} active={hostActivity === "active"} onError={() => setAdditionalContentMediaErrors((current) => [...new Set([...current, item.assetId])])} />}</div>
                     </li>;
@@ -2440,18 +3116,25 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             </section>}
             {additionalContentView === "endings" && <section className="player-additional-content__detail" role="region" aria-label="结局内容">
               {!additionalLayout.enabled && <div className="player-additional-content__detail-heading">
-                <button ref={additionalContentDetailBack} type="button" aria-label="返回附加内容总览" onClick={() => setAdditionalContentView("overview")}>← 返回总览</button>
-                <div><span>ENDINGS</span><h3>结局</h3><p>{snapshot.additionalContent.endings.unlocked} / {snapshot.additionalContent.endings.total} 已达成</p></div>
+                <div><span>ENDINGS</span><h3 {...nativeObject('section_heading','text','结局收集内容标题')}>结局</h3><p>{snapshot.additionalContent.endings.unlocked} / {snapshot.additionalContent.endings.total} 已达成</p></div>
               </div>}
               {additionalLayout.enabled && <p>{snapshot.additionalContent.endings.unlocked} / {snapshot.additionalContent.endings.total} 已达成</p>}
               {snapshot.additionalContent.endingItems.length === 0
-                ? <p className="player-additional-content__empty">这个故事暂时没有可记录的结局。</p>
+                ? <p {...nativeObject('empty','text','空内容提示')} className="player-additional-content__empty">这个故事暂时没有可记录的结局。</p>
                 : <ol className="player-additional-content__endings">
-                  {snapshot.additionalContent.endingItems.map((item, index) => <li key={item.endingId} data-unlocked={item.unlocked}>
+                  {snapshot.additionalContent.endingItems.map((item, index) => {
+                    const highlighted = item.unlocked && item.endingId === highlightedEndingId;
+                    return <li {...nativeObject('ending_'+item.endingId,'card',item.name ? `结局卡片 · ${item.name}` : '结局记录卡片')} key={item.endingId}
+                      data-unlocked={item.unlocked} aria-current={highlighted || undefined}
+                      tabIndex={highlighted ? -1 : undefined} ref={highlighted ? highlightedEndingCard : undefined}>
                     <div className="player-additional-content__catalog-visual"><span>{String(index + 1).padStart(2, "0")}</span>
                     {item.coverAssetId !== null && additionalContentSources.get(item.coverAssetId)?.mimeType.startsWith("image/") === true && <DeferredAtlasImage atlas={additionalContentSources.get(item.coverAssetId)!.atlas} className="player-additional-content__catalog-cover" src={additionalContentSources.get(item.coverAssetId)!.url} alt="" />}
-                    </div><div className="player-additional-content__catalog-copy"><strong>{item.name ?? "未发现的结局"}</strong><small>{item.unlocked ? "已达成" : "继续探索不同选择"}</small></div>
-                  </li>)}
+                    </div><div className="player-additional-content__catalog-copy">
+                      <strong {...(item.name ? nativeObject('ending_name_'+item.endingId,'text',`记录名称 · ${item.name}`) : {})}>{item.name ?? "未发现的结局"}</strong>
+                      <small>{item.unlocked ? "已达成" : "继续探索不同选择"}</small>
+                    </div>{highlighted && <span className="player-ending-current-badge">本次结局</span>}
+                  </li>;
+                  })}
                 </ol>}
             </section>}
             {panelComponents(additionalSurface, true)}</PlayerPanelRegion>
@@ -2461,17 +3144,19 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
               const source = additionalContentSources.get(selectedGalleryAssetId);
               const name = item?.unlocked ? item.displayName ?? "画面" : "画面";
               const unavailable = !item?.unlocked || !source?.mimeType.startsWith("image/") || additionalContentMediaErrors.includes(selectedGalleryAssetId);
-              return <figure className="player-additional-content__preview" role="dialog" aria-modal="true" aria-label={`${name} 画面预览`}>
+              return <figure data-native-gallery-preview className="player-additional-content__preview" role="dialog" aria-modal="true" aria-label={`${name} 画面预览`}>
                 {unavailable || !source ? <p role="status">资源暂不可用，关闭后可在画廊重试。收藏记录仍然保留。</p> : <DeferredAtlasImage atlas={source.atlas} src={source.url} alt="" onResourceFailure={() => setAdditionalContentMediaErrors(current => [...new Set([...current, selectedGalleryAssetId])])} onError={() => setAdditionalContentMediaErrors(current => [...new Set([...current, selectedGalleryAssetId])])} />}
-                <figcaption><strong>{name}</strong><button ref={galleryPreviewClose} type="button" aria-label="关闭画面预览" onClick={() => setSelectedGalleryAssetId(null)}>关闭预览</button></figcaption>
+                <figcaption {...nativeObject('viewer_controls','card','大图说明栏')}><strong {...nativeObject('viewer_title','text','大图名称')}>{name}</strong><button {...nativeObject('viewer_close','return','关闭大图按钮')} ref={galleryPreviewClose} type="button" aria-label="关闭画面预览" onClick={() => setSelectedGalleryAssetId(null)}>关闭预览</button></figcaption>
               </figure>;
             })()}
           </aside>
         )}
-        {typography.projectFont !== null && <output className="player-font-status" role="status" aria-label="字体状态">
-          {fontStatus === "ready" ? `${typography.projectFont.displayName} · 项目字体已加载`
+        {(typography.projectFont !== null || secondaryFontFailures.length > 0 || skinFonts.failedComponentFontIds.length > 0) && <output data-component-font-failure={skinFonts.failedComponentFontIds.length > 0 ? "true" : undefined} className="player-font-status" role="status" aria-label="字体状态">
+          {typography.projectFont !== null && (fontStatus === "ready" ? `${typography.projectFont.displayName} · 项目字体已加载`
             : fontStatus === "loading" ? `${typography.projectFont.displayName} · 正在加载项目字体`
-              : `${typography.projectFont.displayName} 加载失败，已回退到 ${typography.locale} 可读字体`}
+              : `${typography.projectFont.displayName} 加载失败，已回退到 ${typography.locale} 可读字体`)}
+          {secondaryFontFailures.length > 0 && `${typography.projectFont !== null ? "；" : ""}${secondaryFontFailures.join("、")}加载失败，已使用系统字体。`}
+          {skinFonts.failedComponentFontIds.length > 0 && `${typography.projectFont !== null || secondaryFontFailures.length > 0 ? "；" : ""}组件字体 ${skinFonts.failedComponentFontIds.map(id => String(project.assets.assets.find(asset => (asset.assetId ?? asset.id) === id)?.displayName ?? id)).join("、")}加载失败，已使用可读回退字体。`}
         </output>}
         {(localizedMedia.fallbackResourceIds.length > 0 || localizedMedia.missingResourceIds.length > 0) && (
           <output className={`player-media-locale-status${typography.projectFont === null ? " player-media-locale-status--first" : ""}`} role="status" aria-label="语言资源状态">
@@ -2487,7 +3172,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             try { if (!editorPreview) storePlayerReadingPace(globalThis.localStorage, project.manifest.projectId, pace); } catch { /* Denied storage does not block reading. */ }
           }}><option value="standard">标准</option><option value="calm">从容</option><option value="brisk">快速</option><option value="policy">原速</option></select></label>
           {content.kind !== 'title' && snapshot.localization.availableLocales.length > 1 && <>
-            <label className="player-locale-control player-menu-only">语言<select aria-label="显示语言" value={snapshot.localization.selectedLocale} onChange={(event) => {
+            <label className="player-locale-control player-menu-only">语言<select {...nativeObject('locale','input','显示语言')} aria-label="显示语言" value={snapshot.localization.selectedLocale} onChange={(event) => {
               const locale = event.target.value;
               setState((current) => configurePlayerCoreLocaleV1(current, locale));
               if (!editorPreview) storePlayerLocalePreference(project.manifest.projectId, locale);
@@ -2500,9 +3185,9 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
           </>}
           <button
             type="button"
-            aria-label="自动播放"
+            {...nativeObject('auto','button','自动播放')} aria-label="自动播放"
             aria-pressed={autoEnabled}
-            disabled={delayedVoice || snapshot.status !== "presenting" || (content.kind !== "dialogue" && content.kind !== "narration")}
+            disabled={!!sceneRange || delayedVoice || snapshot.status !== "presenting" || (content.kind !== "dialogue" && content.kind !== "narration")}
             onClick={() => {
               stopSkip();
               setAutoEnabled((enabled) => {
@@ -2514,14 +3199,17 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
           {autoVoice && !silentReading && (content.kind === 'dialogue' || content.kind === 'narration') && <button className="player-menu-only" type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy' || !!audioElements.current.get('voice')?.error || audioElements.current.get('voice')?.dataset.voiceFailed === 'true'} title="从头重听当前语音，不改变剧情、阅读位置或个人音量" onClick={() => {
             const voice = audioElements.current.get('voice'); if (!voice) return;
             stopSkip(); setAutoEnabled(false); setAutoPlayback('off'); setReadingMenuOpen(false);
-            try { voice.currentTime = 0; } catch { /* Metadata may still be loading; play starts at zero. */ }
-            voice.dataset.voiceCompleted = 'false'; setVoicePlaying(!voice.paused); requestAudio(voice);
+            voice.dataset.voiceCompleted = 'false'; setVoicePlaying(!voice.paused);
+            if (!replayPlayerAudioClip(voice)) {
+              try { voice.currentTime = 0; } catch { /* Metadata may still be loading; play starts at zero. */ }
+              requestAudio(voice);
+            }
             queueMicrotask(() => reading.element.current?.focus({ preventScroll: true }));
           }}>重听当前语音</button>}
           {readingMenuOpen && !silentReading && appliedAudio.length > 0 && !(readingMediaSurface && (failedAudio.length > 0 || delayedAudio.length > 0)) && <button className="player-menu-only" type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={() => { setReadingMenuOpen(false); chooseSilentReading(); }}>本次先无声阅读</button>}
           <button
             type="button"
-            aria-label="快进已读"
+            {...nativeObject('skip_read','button','快进已读')} aria-label="快进已读"
             aria-pressed={skipMode === "skipRead"}
             disabled={snapshot.status !== "presenting"}
             onPointerDown={() => { if (skipActivation === "hold") startSkip("skipRead"); }}
@@ -2531,7 +3219,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
           <button
             type="button"
             className="player-menu-only"
-            aria-label="快进全部"
+            {...nativeObject('skip_all','button','快进全部')} aria-label="快进全部"
             aria-pressed={skipMode === "skipAll"}
             disabled={snapshot.status !== "presenting"}
             onPointerDown={() => { if (skipActivation === "hold") startSkip("skipAll"); }}
@@ -2563,7 +3251,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             {savePanelOpen && (
               <dialog {...panelProps('save')} ref={saveDialog} id="player-save-panel" className="player-save__panel" aria-label="存读档槽位" aria-modal="true" onCancel={event => { event.preventDefault(); if (sessionRead.isPending() || pendingRead && saveOperation !== 'busy') cancelRead(); else if (saveOperation === 'busy') backupPreparation.current?.cancel(); else closeSavePanel(); }}>
                 <PlayerPanelRegion enabled={saveLayout.enabled} rect={saveLayout.layout?.secondary} kind="secondary">
-                <header><strong>{saveView === "backup" ? "存档备份与恢复" : saveIntent === "save" ? "保存进度" : "读取进度"}</strong><button type="button" aria-label="关闭存读档" autoFocus disabled={saveOperation === "busy" && !backupCancellable} onClick={closeSavePanel}>返回故事 ×</button><span data-save-message role={saveOperation === "error" || saveOperation === 'saved' && saveList.phase === 'error' ? "alert" : "status"}>{saveMessage}{saveOperation === "error" && saveMessage === "存档损坏或与当前构建不兼容" && <small>读取失败不会修改当前剧情或原存档，可返回故事或尝试其他存档。</small>}</span></header>
+                <header><strong {...nativeObject('heading','text','存读档标题')}>{saveView === "backup" ? "存档备份与恢复" : saveIntent === "save" ? "保存进度" : "读取进度"}</strong><button type="button" {...nativeObject('return','return','关闭存读档')} aria-label="关闭存读档" autoFocus={!editorPreview || document.hasFocus()} disabled={saveOperation === "busy" && !backupCancellable} onClick={closeSavePanel}>{publicationBackupReturn.current ? "返回游戏信息 ×" : "返回故事 ×"}</button><span data-save-message role={saveOperation === "error" || saveOperation === 'saved' && saveList.phase === 'error' ? "alert" : "status"}>{saveMessage}{saveOperation === "error" && saveMessage === "存档损坏或与当前构建不兼容" && <small>读取失败不会修改当前剧情或原存档，可返回故事或尝试其他存档。</small>}</span></header>
                 </PlayerPanelRegion>
                 <PlayerPanelRegion enabled={saveLayout.enabled} rect={saveLayout.layout?.primary} kind="primary">
                 {panelComponents("save", true)}
@@ -2575,15 +3263,15 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
                   <div className="player-load-confirm__target"><strong>将读取的进度</strong><div><PlayerSaveDetails slot={pendingRead.slot} /></div></div>
                   <footer>{!sessionRead.pending && <button type="button" autoFocus onClick={cancelRead}>取消读取</button>}<button type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={() => void loadFromSlot(pendingRead.slotId, pendingRead.expectedArtifactHash)}>确认读取</button></footer>
                 </section> : <>
-                <nav className="player-save-intent" aria-label="存读档操作"><button type="button" disabled={saveOperation === 'busy' || !saveBoundaryAllowed || snapshot.sceneReplay.active} aria-pressed={saveIntent === 'save'} onClick={() => { setSaveIntent('save'); setPendingOverwrite(null); if (saveView !== 'manual' && saveView !== 'quick') setSaveView('manual'); }}>保存进度</button><button ref={readIntentTrigger} type="button" disabled={saveOperation === 'busy'} aria-pressed={saveIntent === 'load'} onClick={() => { setSaveIntent('load'); setPendingOverwrite(null); }}>读取进度</button></nav>
+                <nav className="player-save-intent" aria-label="存读档操作"><button type="button" disabled={saveOperation === 'busy' || !saveBoundaryAllowed || snapshot.sceneReplay.active} {...nativeObject('intent_save','button','保存模式')} aria-pressed={saveIntent === 'save'} onClick={() => { setSaveIntent('save'); setPendingOverwrite(null); if (saveView !== 'manual' && saveView !== 'quick') setSaveView('manual'); }}>保存进度</button><button ref={readIntentTrigger} type="button" disabled={saveOperation === 'busy'} {...nativeObject('intent_load','button','读取模式')} aria-pressed={saveIntent === 'load'} onClick={() => { setSaveIntent('load'); setPendingOverwrite(null); }}>读取进度</button></nav>
                 <p className="player-save-intro">{saveIntent === 'save' ? '选择一个手动或快速槽位保存当前故事。已有存档需要确认覆盖。' : '选择一个已有存档继续阅读。空槽位没有可读取的进度。'}</p>
                 {saveIntent === 'save' && saveView === 'manual' && saveStore.writeIfUnchanged === undefined && <p role="note">当前宿主不支持安全手动保存，请使用本游戏 Web 播放器，或从备份页导出当前进度。读取原存档不受影响。</p>}
                 <nav className="player-save__views" aria-label="存档类型">
-                  <button type="button" disabled={saveOperation === "busy"} aria-pressed={saveView === "manual"} onClick={() => setSaveView("manual")}>手动</button>
-                  <button type="button" disabled={saveOperation === "busy"} aria-pressed={saveView === "auto"} onClick={() => { setSaveIntent("load"); setSaveView("auto"); }}>自动</button>
-                  <button type="button" disabled={saveOperation === "busy"} aria-pressed={saveView === "quick"} onClick={() => setSaveView("quick")}>快速</button>
-                  <button type="button" disabled={saveOperation === "busy"} aria-pressed={saveView === "checkpoint"} onClick={() => { setSaveIntent("load"); setSaveView("checkpoint"); }}>检查点</button>
-                  <button type="button" disabled={saveOperation === "busy"} aria-pressed={saveView === "backup"} onClick={() => setSaveView("backup")}>备份</button>
+                  <button type="button" disabled={saveOperation === "busy"} {...nativeObject('tab_manual','button','手动标签')} aria-pressed={saveView === "manual"} onClick={() => setSaveView("manual")}>手动</button>
+                  <button type="button" disabled={saveOperation === "busy"} {...nativeObject('tab_auto','button','自动标签')} aria-pressed={saveView === "auto"} onClick={() => { setSaveIntent("load"); setSaveView("auto"); }}>自动</button>
+                  <button type="button" disabled={saveOperation === "busy"} {...nativeObject('tab_quick','button','快速标签')} aria-pressed={saveView === "quick"} onClick={() => setSaveView("quick")}>快速</button>
+                  <button type="button" disabled={saveOperation === "busy"} {...nativeObject('tab_checkpoint','button','检查点标签')} aria-pressed={saveView === "checkpoint"} onClick={() => { setSaveIntent("load"); setSaveView("checkpoint"); }}>检查点</button>
+                  <button type="button" disabled={saveOperation === "busy"} {...nativeObject('tab_backup','button','备份标签')} aria-pressed={saveView === "backup"} onClick={() => setSaveView("backup")}>备份</button>
                 </nav>
                 {saveView === "backup" && saveCoordinator !== undefined && <PlayerSaveBackupPanel key={`${project.manifest.projectId}:${snapshot.identities.buildId}`} state={state} store={saveStore} coordinator={saveCoordinator} slots={saveSlots}
                   currentAllowed={saveBoundaryAllowed && !snapshot.sceneReplay.active} captureCurrent={signal => captureCurrentSlot("manual", "manual-1", state, snapshot, undefined, signal)}
@@ -2593,7 +3281,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
                   isCurrent={() => saveContext.current.projectId === project.manifest.projectId && saveContext.current.store === saveStore && liveState.current.artifacts?.manifest.buildId === snapshot.identities.buildId} />}
                 {saveView !== 'backup' && <div className="player-save-grid">{(saveView === 'manual' ? Array.from({ length: 6 }, (_, index) => `manual-${savePage * 6 + index + 1}`) : saveView === 'auto' ? Array.from({ length: 5 }, (_, index) => `auto-${index + 1}`) : saveView === 'checkpoint' ? Array.from({ length: 3 }, (_, index) => `checkpoint-${index + 1}`) : ['quick-1']).map(slotId => {
                   const slot = saveSlots.find(candidate => candidate.slotId === slotId);
-                  return <PlayerSaveCard key={slotId} slotId={slotId} slot={slot} intent={saveIntent} verified={saveListReady} disabled={hostActivity !== 'active' || saveOperation === 'busy' || !saveListReady} canSave={saveBoundaryAllowed && !snapshot.sceneReplay.active && (saveView !== 'manual' || saveStore.writeIfUnchanged !== undefined)} overwrite={pendingOverwrite?.slotId === slotId}
+                  return <PlayerSaveCard {...nativeObject('slot_'+slotId,'card',playerSaveLabel(slotId))} key={slotId} slotId={slotId} slot={slot} intent={saveIntent} buttonLooks={buttonLooks} lookSample={saveLookSample&&slotId===saveLookSample.kind+"-1"?saveLookSample.action:undefined} buttonPreview={actionPreview} reducedMotion={actionLookReduced} busy={saveOperation==='busy'} verified={saveListReady} disabled={hostActivity !== 'active' || saveOperation === 'busy' || !saveListReady} canSave={saveBoundaryAllowed && !snapshot.sceneReplay.active && (saveView !== 'manual' || saveStore.writeIfUnchanged !== undefined)} overwrite={pendingOverwrite?.slotId === slotId}
                     preview={<PlayerSavePreview projectId={project.manifest.projectId} slot={slot} store={saveStore} />}
                     onSave={() => slotId.startsWith('quick-') ? void saveToSlot('quick', slotId) : requestSaveToSlot(slotId)} onRead={() => requestLoadFromSlot(slotId)} />;
                 })}</div>}
@@ -2605,12 +3293,12 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             )}
           </aside>
         )}
-        {readingMenuOpen && !editorPreview && <PlayerPublicationTools onOpenBackup={openPublicationBackup} />}
+        {readingMenuOpen && !editorPreview && <PlayerPublicationTools onOpenBackup={openPublicationBackup} onOpenManager={openPublicationManager} />}
         </PlayerPanelRegion>
         {readingMenuOpen && <>{panelComponents("menu")}{panelAudit("menu")}</>}
         </div>
         {saveFeedback && !readingResume.restored && !interruptedAudio && !interruptedVideo && !savePanelOpen && !storyAdvance.busy && !storyAdvance.error && !playbackAdvance.busy && !playbackAdvance.error && <p className="player-save-feedback" role="status" aria-live="polite">{saveFeedback}</p>}
-        {(playbackAdvance.busy || playbackAdvance.error) && !readingMenuOpen && !preferencesOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !artworkView && <aside className="player-story-progress" role={playbackAdvance.error ? 'alert' : 'status'}>
+        {(playbackAdvance.busy || playbackAdvance.error) && !readingMenuOpen && !preferencesOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !artworkView && <aside className="player-story-progress" role={playbackAdvance.error ? 'alert' : 'status'}>
           <span>{playbackAdvance.error ?? (autoEnabled ? '正在自动继续，当前句保持不变…' : '正在快进，当前句保持不变…')}</span>
           <button type="button" onClick={() => { playbackAdvance.cancel(); stopSkip(); setAutoEnabled(false); setAutoPlayback('off'); reading.element.current?.focus({ preventScroll: true }); }}>{playbackAdvance.error ? '切回手动阅读' : '停止并留在当前句'}</button>
         </aside>}
@@ -2629,23 +3317,26 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
             <PlayerLayoutBox rect={componentLayout?.secondary} kind="actions">
             {layoutSurface === "title" && inlineLayoutComponents}
             {saveStore && !savePanelOpen && <PlayerSaveListNotice phase={saveList.phase} timedOut={saveList.timedOut} disabled={hostActivity !== 'active' || saveOperation === 'busy'} retry={() => void refreshSaveSlots(true)} />}
-            {latestSlot && saveStore && recoveryOperation !== 'scanning' && (recoveryCandidate === null || !recoveryBuildCompatible) && <section className="player-recent-save" aria-label="最近存档"><button className="player-primary" type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy' || !saveListReady} onClick={() => requestLoadFromSlot(latestSlot.slotId, latestSlot.sessionArtifactHash)}>继续最近存档 <span aria-hidden="true">→</span></button><p>{playerSaveLabel(latestSlot.slotId)} · {latestSlot.sceneTitle} · {new Date(latestSlot.savedAtEpochMilliseconds).toLocaleString('zh-CN', { hour12: false })} · 本地时间</p></section>}
+            {latestSlot && saveStore && recoveryOperation !== 'scanning' && (recoveryCandidate === null || !recoveryBuildCompatible) && <section className="player-recent-save" aria-label="最近存档"><button className={latestSlotCompatible ? "player-primary" : "player-secondary"} type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy' || !saveListReady} onClick={() => {
+              if (latestSlotCompatible) requestLoadFromSlot(latestSlot.slotId, latestSlot.sessionArtifactHash);
+              else { setSaveView(latestSlot.kind); openSavePanel('load'); }
+            }}>{latestSlotCompatible ? "继续最近存档" : "查看旧版存档"} <span aria-hidden="true">→</span></button><p>{playerSaveLabel(latestSlot.slotId)} · {latestSlot.sceneTitle} · {new Date(latestSlot.savedAtEpochMilliseconds).toLocaleString('zh-CN', { hour12: false })} · 本地时间</p>{!latestSlotCompatible && <p>这份进度来自尚未核对的版本，请在原版继续；也可查看存档并导出备份。</p>}</section>}
             {sessionRead.pending && !savePanelOpen && <div className="player-load-wait" role="status" aria-live="polite"><span>{sessionRead.pending.phase === 'reading' ? '正在读取本机存档…' : '正在完整校验并准备故事…'} 长篇记录可能需要更久，取消不会改变原记录。</span><button type="button" onClick={() => cancelActiveRead()}>取消读取</button></div>}
-            <button className={latestSlot || recoveryCandidate !== null && recoveryBuildCompatible ? 'player-secondary' : 'player-primary'} type="button" disabled={hostActivity !== "active" || saveOperation === 'busy' || recoveryOperation === "scanning"} onPointerDown={(event) => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }} onClick={() => applyIntent({ kind: "primary" }, pointerInput.current)}>
+            <button ref={titleStartRef} data-title-start data-button-look="titleStart" data-player-excerpt-return className={latestSlotCompatible || recoveryCandidate !== null && recoveryBuildCompatible ? 'player-secondary' : 'player-primary'} type="button" disabled={hostActivity !== "active" || saveOperation === 'busy' || recoveryOperation === "scanning"} onPointerDown={(event) => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }} onClick={() => applyIntent({ kind: "primary" }, pointerInput.current)}>
               {skin?.title.startLabel ?? "开始故事"}
               <span aria-hidden="true">→</span>
             </button>
             {settingsApplication.ui.showInputHints && saveOperation !== 'busy' && recoveryOperation !== 'scanning' && <span className="player-hint">按 Enter 或空格开始</span>}
             <nav className="player-title-actions" aria-label="作品菜单">
               {saveStore !== undefined && <button ref={titleSaveTrigger} type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={() => openSavePanel("load")}>读取存档</button>}
-              <button ref={titlePreferencesTrigger} type="button" aria-label="打开玩家设置" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={event => { infoTrigger.current = event.currentTarget; setInfoView('preferences'); setPreferencesOpen(true); }}>设置</button>
+              <button ref={titlePreferencesTrigger} type="button" {...nativeObject('preferences','button','打开玩家设置')} aria-label="打开玩家设置" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={event => { infoTrigger.current = event.currentTarget; setInfoView('preferences'); setPreferencesOpen(true); }}>设置</button>
               {hasWebCredits(credits) && <button type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={openCredits}>制作名单</button>}
-              <button ref={titleAdditionalContentTrigger} type="button" aria-label="打开附加内容" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={openAdditionalContent}>附加内容</button>
-              {snapshot.localization.availableLocales.length > 1 && <label className="player-title-locale">语言<select aria-label="显示语言" disabled={saveOperation === 'busy'} value={snapshot.localization.selectedLocale} onChange={event => {
+              <button ref={titleAdditionalContentTrigger} type="button" aria-label="打开附加内容" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={event => openAdditionalContent(event.currentTarget)}>附加内容</button>
+              {snapshot.localization.availableLocales.length > 1 && <label className="player-title-locale">语言<select {...nativeObject('locale','input','显示语言')} aria-label="显示语言" disabled={saveOperation === 'busy'} value={snapshot.localization.selectedLocale} onChange={event => {
                 const locale = event.target.value; setState(current => configurePlayerCoreLocaleV1(current, locale)); if (!editorPreview) storePlayerLocalePreference(project.manifest.projectId, locale);
               }}>{snapshot.localization.availableLocales.map(locale => <option key={locale} value={locale}>{locale}</option>)}</select></label>}
             </nav>
-            {!editorPreview && <PlayerPublicationTools onOpenBackup={openPublicationBackup} />}
+            {!editorPreview && !(preferencesOpen && infoView === 'publication') && <PlayerPublicationTools onOpenBackup={openPublicationBackup} onOpenManager={openPublicationManager} />}
             {recoveryStore !== undefined && (recoveryCandidate !== null || recoveryOperation === 'scanning' || recoveryOperation === 'error' || newStoryConfirmation) && <div className="player-title-recovery" aria-label="开始与恢复进度">
               <div className="player-recovery" role={recoveryOperation === "error" ? "alert" : "status"} aria-live="polite" aria-busy={recoveryOperation === "scanning"}>
                 <div><strong>{newStoryConfirmation ? "确认开始新故事？" : recoveryCandidate ? "发现可恢复进度" : "恢复保护"}</strong>
@@ -2660,6 +3351,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
                       if (!cleared) return;
                       setNewStoryConfirmation(false);
                       if (audioActivity.current.hostActivity !== "active") return;
+                      setReadingEventTimeline({});
                       setState(current => dispatchPlayerCoreIntentV1(current, project, { kind: "primary" }));
                     });
                   }}>确认开始新故事</button>
@@ -2675,7 +3367,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
           </div>
         )}
 
-        {readingResume.restored && !showPlaybackRecovery && !autoEnabled && !skipActive && !storyAdvance.busy && !storyAdvance.error && !playbackAdvance.busy && !playbackAdvance.error && !artworkView && !readingMenuOpen && !preferencesOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && visibleMediaErrors.length === 0 && <aside className="player-story-progress player-reading-resume player-reading-notice" role="status" aria-live="polite">
+        {readingResume.restored && !showPlaybackRecovery && !autoEnabled && !skipActive && !storyAdvance.busy && !storyAdvance.error && !playbackAdvance.busy && !playbackAdvance.error && !artworkView && !readingMenuOpen && !preferencesOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && visibleMediaErrors.length === 0 && <aside className="player-story-progress player-reading-resume player-reading-notice" role="status" aria-live="polite">
           <span>已回到本机记录的阅读位置</span>
           <button type="button" onClick={() => { readingResume.restartParagraph(); reading.element.current?.focus({ preventScroll: true }); }}>从段首重读</button>
           <button type="button" onClick={readingResume.dismiss}>知道了</button>
@@ -2687,79 +3379,114 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
         </aside>}
         {artworkView && <button type="button" className="player-artwork-return" aria-label="恢复阅读" autoFocus onClick={restoreReading}><span>恢复阅读 <kbd>H / Esc</kbd></span></button>}
         {(content.kind === "dialogue" || content.kind === "narration") && (
-          <button
-            inert={artworkView || readingMenuOpen || historyPanelOpen}
+          <PlayerReadingWindow key={`reading-window:${nativeReadingMotionTest?.serial ?? 0}`} motionState={nativeReadingMotionState} skin={readingSkin} preview={editorPreview?.readingObject} motionEnabled={nativeReadingMotionEnabled} bindElement={readingRef}
+            inert={artworkView || readingMenuOpen || historyPanelOpen || revealSample !== undefined || nativeReadingMotionPreview}
             className={`player-dialogue player-dialogue--${stage.textboxTemplate}`}
-            style={componentLayout && layoutSurface === "reading" ? componentLayout.primary : undefined}
-            ref={readingRef}
+            {...readingObjectProps("dialogue", readingSkin, mediaAssets, editorPreview?.readingObject)}
+            style={{ ...readingObjectProps("dialogue", readingSkin, mediaAssets, editorPreview?.readingObject).style, ...(componentLayout && layoutSurface === "reading" ? componentLayout.primary : {}) }}
             type="button"
             disabled={storyAdvance.busy}
             aria-busy={storyAdvance.busy || playbackAdvance.busy}
-            data-text-ready={textReady}
+            data-reading-context={nativeReadingMotionState.context} data-reading-speaker-key={nativeReadingMotionState.speakerKey}
+            data-text-ready={revealSample !== undefined ? false : textReady}
+            data-reading-reveal-sample={revealSample}
+            data-reading-exit-disabled={revealSample === undefined && (textRevealBypassed || revealPlan.effect === "legacy") || undefined}
             data-text-reveal-duration={textRevealDuration}
-            data-text-reveal-offset={textRevealOffset}
+            data-text-reveal-offset={sampledRevealOffset}
             onScroll={() => { reading.measure(); readingResume.capture(); }}
             onPointerDown={event => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; reading.pointerDown(event); }}
             onPointerMove={reading.pointerMove}
             onPointerUp={reading.pointerUp}
             onPointerCancel={reading.cancelPointer}
             onContextMenu={reading.cancelPointer}
-            onClick={event => { if (reading.acceptClick(event.detail)) applyIntent({ kind: "primary" }, pointerInput.current); }}
+            onClick={event => { if (!nativeReadingMotionPreview && reading.acceptClick(event.detail)) applyIntent({ kind: "primary" }, pointerInput.current); }}
             aria-label="继续下一句"
+            aria-description={readingIndicatorLabel(readingSkin, textReady, reading.unread, autoEnabled)}
           >
-            {content.kind === "dialogue" && <PlayerDialogueIdentity speakerId={content.speakerId} name={speakerNames[content.speakerId] ?? content.speakerId} skin={skin} media={mediaAssets} />}
+            {content.kind === "dialogue" && <PlayerDialogueIdentity motionState={nativeReadingMotionState} motionEnabled={nativeReadingMotionEnabled} key={content.speakerId} speakerId={content.speakerId} name={speakerNames[content.speakerId] ?? content.speakerId} preview={editorPreview?.readingObject} skin={readingSkin} media={mediaAssets} />}
             <span
-              key={`${presentedText}:${textRevealDuration}:${textRevealOffset}`}
+              key={`${presentedTextId}:${readingPresentationCursor}:${presentedText}:${textRevealDuration}:${sampledRevealOffset}:${liveReadingTiming?.value?.replay ?? 0}:${nativeReadingPlaybackKey}`}
               ref={releaseAnimationsOnDetach}
               className="player-dialogue__text player-typography-text"
+              {...readingObjectProps("text", readingSkin, mediaAssets, editorPreview?.readingObject)}
+              data-reading-reveal={revealPlan.effect !== "legacy" && textGlyphs && textRevealDuration > 0 ? revealPlan.effect : undefined}
               lang={typography.locale}
               data-cjk-line-break={typography.cjk ? "strict" : "standard"}
               aria-live="polite"
-              style={{ "--gal-text-reveal-duration": `${textRevealDuration}ms`, "--gal-text-reveal-delay": `${-textRevealOffset}ms` } as React.CSSProperties}
-            ><span className="player-story-text-motion" data-story-motion={stage.textMotion?.kind} style={storyMotionStyle(stage.textMotion)}><PlayerRichText text={content.text} locale={typography.locale} /></span></span>
-            <i aria-hidden="true">{!textReady ? autoEnabled ? '显示全文并切回手动' : '点击显示全文' : reading.unread ? autoEnabled ? '读完本段后自动继续 ⌄' : '向下阅读 ⌄' : autoEnabled ? '自动阅读中 · 点按切回手动' : '点击继续 →'}</i>
-          </button>
+              style={{ ...readingObjectProps("text", readingSkin, mediaAssets, editorPreview?.readingObject).style, "--gal-text-reveal-duration": `${revealPlan.duration}ms`, "--gal-text-reveal-delay": `${(entranceTiming?.delay ?? 0) - sampledRevealOffset}ms` } as React.CSSProperties}
+            ><span className="player-story-text-motion" data-story-motion={stage.textMotion?.kind} style={storyMotionStyle(stage.textMotion)}>
+              <span className="player-reading-words" data-reading-text-entrance={!!entranceTiming || undefined}
+                style={textEntrance && entranceTiming ? readingTextEntranceStyle(textEntrance, entranceTiming, sampledRevealOffset) : undefined}>
+                {useGlyphText && textGlyphs ? <>
+                  <span aria-hidden="true" className="player-reading-visual"><ReadingTextGlyphs glyphs={textGlyphs} plan={revealPlan}
+                    offset={sampledRevealOffset} sampleTime={revealSample} locale={typography.locale} emphasis={textObject?.emphasis}
+                    phrases={textObject?.reveal?.phrases} motion={textObject?.textMotion} motionEnabled={textMotionEnabled} entrance={entranceTiming}/></span>
+                  <span className="player-reading-accessible"><PlayerRichText text={content.text} locale={typography.locale} /></span>
+                </> : <PlayerRichText text={content.text} locale={typography.locale} />}
+              </span>
+            </span></span>
+            <PlayerReadingIndicator motionState={nativeReadingMotionState} motionEnabled={nativeReadingMotionEnabled && !compactReading} skin={readingSkin} media={mediaAssets} preview={editorPreview?.readingObject} ready={nativeReadingMotionState.ready} unread={!nativeReadingMotionState.read} auto={nativeReadingMotionState.auto} />
+          </PlayerReadingWindow>
         )}
-        {compactReading && (content.kind === 'dialogue' || content.kind === 'narration') && !readingMenuOpen && !preferencesOpen && <p className="player-reading-caption">{!textReady ? autoEnabled ? '自动显示中，点文字切回手动' : '点击文字显示全文' : reading.unread ? autoEnabled ? '自动等待：下滑或点文字读完本段' : '下滑或点文字，读本段下一屏' : autoEnabled ? '自动阅读中，点文字切回手动' : '点击文字继续故事'}</p>}
+        {compactReading && (content.kind === 'dialogue' || content.kind === 'narration') && !readingMenuOpen && !preferencesOpen && <PlayerReadingIndicator key={`reading-indicator:${nativeReadingMotionTest?.serial ?? 0}`} compact motionState={nativeReadingMotionState} motionEnabled={nativeReadingMotionEnabled} skin={readingSkin} media={mediaAssets} preview={editorPreview?.readingObject} ready={nativeReadingMotionState.ready} unread={!nativeReadingMotionState.read} auto={nativeReadingMotionState.auto} />}
 
         {content.kind === "choice" && (
           <div className="player-choice-surface">
-          <div className="player-choice" data-choice-layout={skin?.reading.choiceLayout && skin.reading.choiceLayout !== "inherit" ? skin.reading.choiceLayout === "columns" ? "responsive-grid" : "vertical" : settingsApplication.choice.layout} role="group" aria-labelledby="player-choice-prompt">
-            <p id="player-choice-prompt" className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={content.prompt} locale={typography.locale} /></p>
-            {content.options.map((option, index) => (
-              <button
+          {!!choicePageRows?.length && <div className="player-choice-page-links" role="group" aria-label="剧情资料">{inlineLayoutComponents}</div>}
+          <div className="player-choice" ref={choiceFeedbackRoot} inert={!!nativeChoiceMotionTest || !!editorPreview?.readingObject?.motionPreview || !!editorPreview?.layoutMotionPaused || !!editorPreview?.readingObjectPicking || !!editorPreview?.readingObject?.appearanceOnly} key={`${readingPresentationCursor}:${content.options.map(option => option.optionId).join("|")}:${nativeChoiceMotionTest?.serial ?? 0}`} onKeyDownCapture={event => { if (["Tab", "ArrowUp", "ArrowDown", "Enter", " "].includes(event.key) || /^[1-9]$/u.test(event.key)) event.currentTarget.dataset.readingSequenceReady = "true"; }} onFocusCapture={event => { if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) event.currentTarget.dataset.readingSequenceReady = "true"; }} data-choice-layout={readingSkin?.reading.choiceLayout && readingSkin.reading.choiceLayout !== "inherit" ? readingSkin.reading.choiceLayout === "columns" ? "responsive-grid" : "vertical" : settingsApplication.choice.layout} role="group" aria-labelledby="player-choice-prompt">
+            <PlayerChoiceDecoration choiceScope={state.runtimeState?.pendingChoice?{sceneId:state.runtimeState.pendingChoice.sceneId,choiceId:state.runtimeState.pendingChoice.instructionId}:undefined} interaction={choiceInteraction} target="choicePrompt" identity={String(readingPresentationCursor)} motionEnabled={nativeReadingMotionEnabled} skin={skin} media={mediaAssets} preview={editorPreview?.readingObject} id="player-choice-prompt" hidden={skin?.readingObjects?.choicePrompt?.prompt?.visible === false && !(editorPreview?.readingObject?.target === "choicePrompt" && editorPreview.readingObject.motionPreview)} className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={content.prompt} locale={typography.locale} /></PlayerChoiceDecoration>
+            {content.options.map((option, index) => {
+              const pending = state.runtimeState?.pendingChoice;
+              const optionScope = pending ? {sceneId:pending.sceneId,choiceId:pending.instructionId,optionId:option.optionId} : undefined;
+              const numberObject = resolveWebChoiceOptionLook(choiceSkin?.readingObjects?.choiceNumber,optionScope), number = numberObject?.number;
+              const localPreview = editorPreview?.readingObject;
+              const buttonPreview = localPreview?.target === "choice" && (localPreview.motionInstance === undefined || localPreview.motionInstance === index) && !nativeChoiceMotionTest;
+              const nativeState = option.disabled ? "disabled" : choiceInteraction.pressed === index ? "pressed"
+                : choiceInteraction.hovered === index || choiceInteraction.focused === index ? "hover" : index === visibleChoiceIndex ? "selected" : "normal";
+              const buttonProps = readingObjectProps("choice",readingSkin,mediaAssets,choiceButtonPreview(index),index === visibleChoiceIndex,index,content.options.length,optionScope,undefined,nativeState);
+              return <PlayerChoiceButton skin={choiceSkin} scope={optionScope} index={index} count={content.options.length} preview={localPreview} motionEnabled={nativeReadingMotionEnabled} interaction={choiceInteraction}
                 key={option.optionId}
-                ref={(element) => { choiceButtons.current[index] = element; }}
+                {...buttonProps}
+                disabled={option.disabled || nativeChoiceMotionTest?.disabled === index || !!buttonPreview && localPreview?.state === "disabled"}
+                bindElement={(element) => { choiceButtons.current[index] = element; }}
                 type="button"
-                className={index === selectedChoiceIndex ? "is-selected" : undefined}
-                data-player-selected={index === selectedChoiceIndex ? "true" : "false"}
+                className={(!option.disabled && (buttonPreview ? localPreview?.state === "selected" : index === visibleChoiceIndex)) ? "is-selected" : undefined}
+                data-player-selected={index === visibleChoiceIndex ? "true" : "false"}
+                data-choice-scene-id={editorPreview ? optionScope?.sceneId : undefined}
+                data-choice-id={editorPreview ? optionScope?.choiceId : undefined}
+                data-choice-option-id={editorPreview ? option.optionId : undefined}
+                data-choice-option-index={editorPreview ? (option.sourceIndex ?? index)+1 : undefined}
+                aria-describedby={option.disabled?`choice-locked-${option.optionId}`:undefined}
+                data-number-side={number?.side}
+                style={{ ...buttonProps.style, ...(number ? { gap: `${number.gap}px` } : {}) }}
                 onFocus={() => setSelectedChoiceIndex(index)}
                 onPointerDown={(event) => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }}
-                onClick={() => applyIntent({ kind: "select-choice", optionId: option.optionId }, pointerInput.current)}
+                onClick={() => { if (editorPreview?.readingObject?.target === "choice" && editorPreview.readingObject.state !== "normal") return; applyIntent({ kind: "select-choice", optionId: option.optionId }, pointerInput.current); }}
               >
-                {settingsApplication.choice.showOptionNumbers && <span data-choice-number aria-hidden="true">{index + 1}</span>}<span className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={option.label} locale={typography.locale} /></span>
-              </button>
-            ))}
+                {(editorPreview?.readingObject?.target === "choiceNumber" && !!editorPreview.readingObject.motionPreview || number?.display === "show" || number?.display !== "hide" && settingsApplication.choice.showOptionNumbers) && <PlayerChoiceDecoration interaction={choiceInteraction} target="choiceNumber" optionScope={optionScope} identity={option.optionId} index={index} count={content.options.length} motionEnabled={nativeReadingMotionEnabled} skin={choiceSkin} media={mediaAssets} preview={editorPreview?.readingObject} style={number ? { width: `${number.size}px`, minHeight: `${number.size}px`, flexBasis: `${number.size}px` } : {}} data-choice-number aria-hidden="true">{readingChoiceNumber(index, number?.format)}</PlayerChoiceDecoration>}<span className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={option.label} locale={typography.locale} />{option.disabled && <small className="player-choice-disabled-reason" id={`choice-locked-${option.optionId}`} aria-hidden="true">{option.disabledReason ?? "尚未满足选择条件"}</small>}</span>
+              </PlayerChoiceButton>;
+            })}
+            {!content.options.some(option=>!option.disabled) && <p className="player-choice-unavailable" role="status">暂时没有可选项。可以读取之前的存档，或返回上一段重新选择。</p>}
           </div>
           {mediaError}
           </div>
         )}
 
         {content.kind === "ending" && (
-          <div {...panelProps('ending')} className="player-ending" inert={preferencesOpen || savePanelOpen || additionalContentOpen || historyPanelOpen || readingMenuOpen} role="status">
+          <div {...panelProps('ending')} className="player-ending" inert={preferencesOpen || savePanelOpen || additionalContentOpen || customPageOpen || historyPanelOpen || readingMenuOpen} role="status">
             <PlayerPanelRegion enabled={endingLayout.enabled} rect={endingLayout.layout?.primary} kind="primary">
-            <span>{snapshot.sceneReplay.active ? '回想结束' : skin?.screens?.ending.caption ?? '故事告一段落'}</span>
-            <h2 className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={content.name} locale={typography.locale} /></h2>
+            <span {...nativeObject('caption','text','结局引导语')}>{snapshot.sceneReplay.active ? '回想结束' : skin?.screens?.ending.caption ?? '故事告一段落'}</span>
+            <h2 {...nativeObject('heading','text','结局名称')} className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={content.name} locale={typography.locale} /></h2>
             {!snapshot.sceneReplay.active && <>
               <p className="player-ending-progress">已达成 {snapshot.additionalContent.endings.unlocked} / {snapshot.additionalContent.endings.total} 个结局</p>
-              {(skin?.screens?.ending.note ?? '已读、画廊、音乐与结局记录会保留。可以查看收藏，或读取存档探索其他选择。') && <p className="player-ending-note">{skin?.screens?.ending.note ?? '已读、画廊、音乐与结局记录会保留。可以查看收藏，或读取存档探索其他选择。'}</p>}
+              {(skin?.screens?.ending.note ?? '已读、画廊、音乐与结局记录会保留。可以查看收藏，或读取存档探索其他选择。') && <p {...nativeObject('note','text','结局说明')} className="player-ending-note">{skin?.screens?.ending.note ?? '已读、画廊、音乐与结局记录会保留。可以查看收藏，或读取存档探索其他选择。'}</p>}
               {collection.error && <p className="player-collection-error" role="alert">本机收藏记录暂未保存，请保留故事存档后重试。<button type="button" onClick={collection.retry}>重试保存收藏</button></p>}
             </>}
             <div className="player-ending-actions">
             {!snapshot.sceneReplay.active && <>
-              <button className="player-primary" type="button" onClick={() => { openAdditionalContent(); setAdditionalContentView('endings'); }}>查看收藏与结局</button>
-              {hasWebCredits(credits) && <button className="player-secondary" type="button" disabled={hostActivity !== 'active'} onClick={openCredits}>制作名单</button>}
-              {saveStore && <button className="player-secondary" type="button" onClick={() => openSavePanel('load')}>读取存档探索其他路线</button>}
+              <button {...nativeObject('collections','button','收藏与结局入口')} className="player-primary" type="button" onClick={event => openLayoutCollection(currentEndingRecorded ? 'currentEnding' : 'endings', event.currentTarget)}>查看收藏与结局</button>
+              {hasWebCredits(credits) && <button {...nativeObject('credits','button','制作名单入口')} className="player-secondary" type="button" disabled={hostActivity !== 'active'} onClick={openCredits}>制作名单</button>}
+              {saveStore && <button {...nativeObject('load','button','结局读档入口')} className="player-secondary" type="button" onClick={() => openSavePanel('load')}>读取存档探索其他路线</button>}
             </>}
             {!endingLayout.enabled && endingReturn}
             </div>
@@ -2809,6 +3536,7 @@ export function PlayerShell({ project, mediaAssets = EMPTY_MEDIA_ASSETS, onRetry
 
         {content.kind === "wait" && <div className="player-boundary" role="status">等待 {content.durationMilliseconds}ms</div>}
       </section>
-    </main>
+    {activeCustomPage&&<PlayerCustomPage onPerformanceEvent={emitPerformanceEvent} project={project} feedbackResetRevision={layoutPreviewResetRevision} variables={project.variables.variables} metricsBridge={editorPreview?.layoutVariablePreviewToken?{token:editorPreview.layoutVariablePreviewToken,projectId:project.manifest.projectId}:undefined} preserveAuthorFocus={!!editorPreview} initialItem={resolveCustomItemOrigin(customPages,editorPreview?.initialCustomListItem)} page={activeCustomPage} trailDepth={customTrail.length} media={mediaAssets} onClose={closeCustomPages} onBack={()=>{if(customTrail.length<=1)closeCustomPages();else setCustomTrail(t=>t.slice(0,-1));}} components={{disabled:hostActivity!=="active"||saveOperation==="busy"||layoutVariablePending,onNavigate:navigateLayout,navigationEnabled,actionEnabled:layoutActionEnabled,onAction:(action,trigger,source)=>{closeCustomPages();if(action!=="resume")layoutAction(action,trigger,source,true);},onVariableAction:(component,trigger,source,after,onCommit)=>{void runLayoutVariableAction(component,()=>{if(after){after();return;}if(component.navigation)navigateLayout(component.navigation,trigger,source);else{closeCustomPages();if(component.action!=="resume")layoutAction(component.action,trigger,source,true);}},onCommit);},variableActionEnabled,variableValues:layoutVariableValues,buttonImages:skin?.images?.buttons,buttonFrame:skin?.template?.frames.buttons,reducedMotion:settingsApplication.accessibility.reduceMotion||settingsApplication.accessibility.reduceFlashing||reducedReadingMotion||!!editorPreview?.layoutMotionPaused,statePreview:editorPreview?.layoutComponentState}}>{layoutVariableMessage&&<p className="player-custom-page-status" role="status">{layoutVariableMessage}</p>}</PlayerCustomPage>}
+</main></NativeObjectStructure>
   );
 }

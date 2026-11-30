@@ -1,0 +1,27 @@
+import {expect,it} from 'vitest';
+import {readStoryMotion,storyMotionParameters,type StoryMotion} from '@world-studio/story-language';
+import {CHARACTER_PHASE_STARTS,DEFAULT_PHASE_VARIANT,characterPhaseVariant} from './character-phase-starts';
+import {actionStudioPhasePreview} from './character-action-studio';
+const base:StoryMotion={kind:'breathe',duration:2100,strength:1,easing:'linear',repeat:3,loop:true,handoff:'phases',phaseModes:{entrance:'replace',idle:'replace',reaction:'replace',exit:'replace'},composition:{entrance:{kind:'fade-in',duration:680,strength:1,easing:'linear',repeat:1},entranceDelay:137,idleDelay:190,reaction:{kind:'nod',duration:780,strength:1,easing:'ease-in',repeat:2},reactionDelay:241,sequence:'after-entry',exit:{kind:'slide-out',duration:880,strength:1,easing:'ease-in',repeat:1,direction:'left',distance:48,scale:.8},exitAfter:'after-reaction',exitDelay:317}};
+const start=(id:string)=>CHARACTER_PHASE_STARTS.find(s=>s.id===id)!;
+it('provides fifteen editable phase starts that serialize and preview on their real channels',()=>{
+ expect(CHARACTER_PHASE_STARTS).toHaveLength(15);expect(new Set(CHARACTER_PHASE_STARTS.map(s=>s.id)).size).toBe(15);
+ for(const s of CHARACTER_PHASE_STARTS){const next=characterPhaseVariant(base,s.phase,s.motion,DEFAULT_PHASE_VARIANT),serialized=storyMotionParameters(next),parsed=readStoryMotion('show','show',serialized)!;expect(parsed).toBeDefined();expect(storyMotionParameters(parsed)).toEqual(serialized);const preview=actionStudioPhasePreview(next,s.phase);expect(preview.composition?.reaction).toBeUndefined();if(s.phase==='entrance')expect(preview.composition?.entrance).toBeDefined();else if(s.phase==='exit')expect(preview.composition?.exit).toBeDefined();else expect(preview.loop).toBeUndefined();}
+});
+it('derives independent amplitudes and mirrored paths from a frozen source without compounding or altering other phases',()=>{
+ const source=start('shy-arrival').motion,before=structuredClone(source),v={...DEFAULT_PHASE_VARIANT,x:150,y:50,rotation:50,scale:200,speed:125,mirrorX:true},a=characterPhaseVariant(base,'entrance',source,v),b=characterPhaseVariant(base,'entrance',source,{...v,x:100}),clip=a.composition!.entrance!;
+ expect(clip.duration).toBe(880);expect(clip.shape).toMatchObject({x:9,y:2.5,rotation:1.5,scale:.88,path:{control1X:1.5,control1Y:1.5,control2X:10.5,control2Y:.5,easing:'smooth'}});expect(b.composition!.entrance!.shape!.x).toBe(6);expect(source).toEqual(before);expect(a.composition!.reaction).toEqual(base.composition!.reaction);expect(a.kind).toBe(base.kind);expect(a.composition!.entranceDelay).toBe(137);expect(a.phaseModes).toEqual(base.phaseModes);
+});
+it('keeps local playback rhythm on request and always retains scene delays and exit anchors',()=>{
+ const idle=characterPhaseVariant(base,'idle',start('happy-rock').motion,{...DEFAULT_PHASE_VARIANT,keepRhythm:true,speed:25});expect(idle.duration).toBe(2100);expect(idle.repeat).toBe(3);expect(idle.easing).toBe('linear');expect(idle.loop).toBe(true);expect(idle.composition!.idleDelay).toBe(190);expect(idle.composition!.exit).toEqual(base.composition!.exit);
+ const exit=characterPhaseVariant(base,'exit',start('walk-away').motion,{...DEFAULT_PHASE_VARIANT,x:150,mirrorX:true,keepRhythm:true});expect(exit.composition!.exit).toMatchObject({duration:880,easing:'ease-in',direction:'left',distance:21,unit:'stage'});expect(exit.composition!.exitAfter).toBe('after-reaction');expect(exit.composition!.exitDelay).toBe(317);
+ const standalone={kind:'breathe' as const,duration:2000,strength:1,easing:'linear' as const,repeat:1,loop:true};expect(characterPhaseVariant(standalone,'idle',start('light-float').motion,DEFAULT_PHASE_VARIANT).composition).toBeUndefined();
+ const ignored=characterPhaseVariant(base,'exit',start('quiet-farewell').motion,{...DEFAULT_PHASE_VARIANT,x:NaN,y:NaN,scale:NaN,speed:NaN,keepRhythm:true});expect(ignored.composition!.exit!.kind).toBe('fade-out');expect(ignored.composition!.exit!.duration).toBe(880);
+});
+it('transforms every curve segment while retaining time shares, tangents, hold and easing',()=>{
+ const s=start('s-curve-farewell').motion,source={...s,composition:{...s.composition!,exit:{...s.composition!.exit!,path:{...s.composition!.exit!.path!,via:[{x:5,y:-2,control1X:1,control1Y:-3,control2X:4,control2Y:1,time:2,hold:.5,tangent:'smooth' as const,easing:'decelerate' as const}]}}}},next=characterPhaseVariant(base,'exit',source,{...DEFAULT_PHASE_VARIANT,x:50,y:150,mirrorY:true}),p=next.composition!.exit!.path!;
+ expect(p).toMatchObject({x:9,y:4.5,control1X:2,control1Y:9,control2X:7,control2Y:-6});expect(p.via![0]).toEqual({x:2.5,y:3,control1X:.5,control1Y:4.5,control2X:2,control2Y:-1.5,time:2,hold:.5,tangent:'smooth',easing:'decelerate'});
+});
+it('rejects invalid speed, amplitude and resulting geometry atomically',()=>{
+ const before=structuredClone(base),source=start('calm-breath').motion;expect(()=>characterPhaseVariant(base,'idle',source,{...DEFAULT_PHASE_VARIANT,speed:25})).toThrow('100–5000');expect(()=>characterPhaseVariant(base,'idle',source,{...DEFAULT_PHASE_VARIANT,x:NaN})).toThrow('0–200');expect(()=>characterPhaseVariant(base,'entrance',source,DEFAULT_PHASE_VARIANT)).toThrow('来源');const extreme={...source,shape:{x:240,y:0,rotation:0,scale:1}};expect(()=>characterPhaseVariant(base,'idle',extreme,{...DEFAULT_PHASE_VARIANT,x:200})).toThrow();expect(base).toEqual(before);
+});

@@ -41,3 +41,5 @@ describe("N42 derived Stage timeline", () => {
     expect(formatStageTimelineTime(65_432)).toBe("01:05.432");
   });
 });
+
+it('projects generated simultaneous performance cues without adding their durations twice to the clock',()=>{const timeline=projectStageTimeline([{id:'performance_cue_a',kind:'direction',command:'camera',summary:'action=move zoom=1.1 duration=600ms'},{id:'performance_cue_b',kind:'direction',command:'show',summary:'action=show asset=actor motion=fade-in motionDuration=600ms'},{id:'performance_wait_a',kind:'wait',duration:'250ms'},{id:'performance_cue_c',kind:'direction',command:'camera',summary:'action=move zoom=1.2 duration=700ms'},{id:'performance_wait_b',kind:'wait',duration:'700ms'}]);expect(timeline.cues.map(c=>c.startMilliseconds)).toEqual([0,0,0,250,250]);expect(timeline.totalDurationMilliseconds).toBe(950);});

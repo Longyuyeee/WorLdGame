@@ -1,21 +1,51 @@
+import { useState } from "react";
 import { type CanonicalProject, type WebPlayerNineSlice, type WebPlayerSkinTemplate } from "@world-studio/project-domain";
 import { ImageSelect } from "./PlayerSkinImageSettings";
+import { WorkspaceDialog } from "./WorkspaceDialog";
 
 function Range({ label, value, min = 0, max, onChange }: { label: string; value: number; min?: number; max: number; onChange: (value: number) => void }) {
   return <label className="skin-range"><span>{label}<span aria-hidden="true" className="skin-range-value">{value}px</span></span><input aria-label={label} type="range" min={min} max={max} step={1} value={value} onChange={event => onChange(Number(event.target.value))} /></label>;
 }
-function Frame({ label, value, onChange }: { label: string; value: WebPlayerNineSlice; onChange: (value: WebPlayerNineSlice) => void }) {
-  return <details className="skin-page-images"><summary>{label}九宫格</summary>
-    <label className="skin-template-checkbox"><input type="checkbox" aria-label={`启用${label}九宫格`} checked={value.enabled} onChange={event => onChange({ ...value, enabled: event.target.checked })} />启用{label}九宫格</label>
-    <small>按原图像素设置上、右、下、左切边，边角保持尺寸，中间区域拉伸。四边之和不能吃掉原图中间；按钮四状态共用切边。圆角请绘在图片内，九宫格不再额外裁切边角。</small>
-    {([['top', '上'], ['right', '右'], ['bottom', '下'], ['left', '左']] as const).map(([key, name]) => <Range key={key} label={`${label}${name}切边`} value={value[key]} max={64} onChange={number => onChange({ ...value, [key]: number })} />)}
+type FrameProps = { label: string; value: WebPlayerNineSlice; onChange: (value: WebPlayerNineSlice) => void };
+const edges = [['top', '上'], ['right', '右'], ['bottom', '下'], ['left', '左']] as const;
+function FrameToggle({ label, value, onChange }: FrameProps) {
+  return <label className="skin-template-checkbox"><input type="checkbox" aria-label={`启用${label}九宫格`} checked={value.enabled} onChange={event => onChange({ ...value, enabled: event.target.checked })} />启用{label}九宫格</label>;
+}
+function FrameEdges({ label, value, onChange }: FrameProps) {
+  return <>{edges.map(([key, name]) => <Range key={key} label={`${label}${name}切边`} value={value[key]} max={64} onChange={number => onChange({ ...value, [key]: number })} />)}</>;
+}
+function Frame(props: FrameProps) {
+  return <details className="skin-page-images"><summary>{props.label}九宫格</summary>
+    <FrameToggle {...props} />
+    <small>按原图像素设置上、右、下、左切边，边角保持尺寸，中间区域拉伸。四边之和不能吃掉原图中间。圆角请绘在图片内。</small>
+    <FrameEdges {...props} />
   </details>;
 }
-export function PlayerSkinTemplateSettings({ project, value, mode, onChange, windowAssetId = "", onWindowAssetChange }: { project: CanonicalProject; value: WebPlayerSkinTemplate; mode: "buttons" | "reading"; onChange: (value: WebPlayerSkinTemplate) => void; windowAssetId?: string; onWindowAssetChange?: (id: string) => void }) {
+export function ButtonNineSliceDialog({ value, onClose, onApply }: {
+  value: WebPlayerNineSlice;
+  onClose: () => void;
+  onApply: (value: WebPlayerNineSlice) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const dirty = value.enabled !== draft.enabled || edges.some(([key]) => value[key] !== draft[key]);
+  const controls = { label: "按钮", value: draft, onChange: setDraft };
+  return <WorkspaceDialog title="按钮九宫格" className="skin-nine-slice-dialog" initialFocusLabel="启用按钮九宫格" onClose={onClose}>
+    <div className="skin-nine-slice-form">
+      <FrameToggle {...controls} />
+      <div className="skin-nine-slice-diagram" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, index) => <span key={index}>{index === 4 ? "拉伸区域" : null}</span>)}
+      </div>
+      <div className="skin-nine-slice-edges"><FrameEdges {...controls} /></div>
+      <p>四种按钮状态共用切边。请输入原图像素，边角保持原尺寸，中间区域拉伸。</p>
+      <footer><button type="button" onClick={onClose}>取消</button><button type="button" className="skin-nine-slice-apply" disabled={!dirty} onClick={() => onApply(draft)}>应用切边</button></footer>
+    </div>
+  </WorkspaceDialog>;
+}
+export function PlayerSkinTemplateSettings({ project, value, mode, onChange, windowAssetId = "", onWindowAssetChange }: { project: CanonicalProject; value: WebPlayerSkinTemplate; mode: "reading" | "window" | "name"; onChange: (value: WebPlayerSkinTemplate) => void; windowAssetId?: string; onWindowAssetChange?: (id: string) => void }) {
   const frame = (key: keyof WebPlayerSkinTemplate["frames"], label: string) => <Frame label={label} value={value.frames[key]} onChange={next => onChange({ ...value, frames: { ...value.frames, [key]: next } })} />;
-  if (mode === "buttons") return frame("buttons", "按钮");
+  if (mode === "window") return <><ImageSelect project={project} label="窗体九宫格图片" value={windowAssetId} onChange={id => onWindowAssetChange?.(id)} />{frame("window", "对白窗体")}</>;
   const characters = project.characters.characters.filter(row => typeof row.id === "string" && typeof row.displayName === "string"), portrait = value.portrait;
-  return <><ImageSelect project={project} label="窗体九宫格图片" value={windowAssetId} onChange={id => onWindowAssetChange?.(id)} />{frame("window", "对白窗体")}<section className="skin-page-images" aria-label="姓名框与角色头像模板"><h4>姓名框与角色头像</h4>
+  return <>{mode === "reading" && <><ImageSelect project={project} label="窗体九宫格图片" value={windowAssetId} onChange={id => onWindowAssetChange?.(id)} />{frame("window", "对白窗体")}</>}<section className="skin-page-images" aria-label="姓名框与角色头像模板"><h4>姓名框与角色头像</h4>
     <label>姓名框样式<select aria-label="姓名框样式" value={value.name.mode} onChange={event => onChange({ ...value, name: { ...value.name, mode: event.target.value as "inline" | "badge" } })}><option value="inline">行内姓名</option><option value="badge">独立姓名框</option></select></label>
     <label>姓名框对齐<select aria-label="姓名框对齐" value={value.name.align} onChange={event => onChange({ ...value, name: { ...value.name, align: event.target.value as "left" | "right" } })}><option value="left">左侧</option><option value="right">右侧</option></select></label>
     <ImageSelect project={project} label="姓名框图片" value={value.name.backgroundAssetId} onChange={backgroundAssetId => onChange({ ...value, name: { ...value.name, backgroundAssetId } })} />

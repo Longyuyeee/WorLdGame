@@ -1,0 +1,64 @@
+.app-shell .layout-device-transfer-dialog[open] {
+  --transfer-base: var(--wg-color-bg-surface-1, #fff);
+  --transfer-muted: var(--wg-color-bg-surface-2, #f8f7fc);
+  --transfer-border: var(--wg-color-border-subtle, #ded9ec);
+  --transfer-accent: var(--accent, #7552bc);
+  display: flex;
+  flex-direction: column;
+  width: min(1080px, calc(100vw - 24px));
+  height: min(690px, calc(100dvh - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--transfer-border);
+  border-radius: 16px;
+  overflow: hidden;
+  color: var(--wg-color-text-primary);
+  background: var(--transfer-muted);
+}
+.app-shell .layout-device-transfer-dialog > header { padding: 12px 16px; border-block-end: 1px solid var(--transfer-border); background: var(--transfer-base); }
+.app-shell .layout-device-transfer-dialog > header > div { min-width: 0; overflow-wrap: anywhere; }
+.app-shell .layout-device-transfer-dialog > .writer-dialog-body { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; overflow: hidden; padding: 0; }
+.layout-device-transfer-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 13px;
+}
+.layout-device-transfer-card { display: grid; align-content: start; gap: 9px; min-width: 0; padding: 13px; border: 1px solid var(--transfer-border); border-radius: 11px; background: var(--transfer-base); }
+.layout-device-transfer-edit { overflow-y: auto; }
+.layout-device-transfer-preview { grid-template-rows: auto auto minmax(0, 1fr); }
+.layout-device-transfer-card h3, .layout-device-transfer-card p { margin: 0; }
+.layout-device-transfer-card h3 { font-size: .95rem; }
+.layout-device-transfer-card small { line-height: 1.5; overflow-wrap: anywhere; }
+.layout-device-transfer-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 7px; }
+.layout-device-transfer-row strong { overflow-wrap: anywhere; min-width: 0; }
+.app-shell .skin-editor .layout-device-transfer-row > select { width: auto; max-width: 100%; min-width: 0; }
+.layout-device-transfer-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.layout-device-transfer-edit ul { display: grid; align-content: start; gap: 7px; list-style: none; margin: 0; padding: 0; }
+.layout-device-transfer-edit li { display: grid; gap: 5px; min-width: 0; border: 1px solid var(--transfer-border); border-radius: 8px; padding: 8px; }
+.layout-device-transfer-edit li[data-changed] { border-color: color-mix(in srgb, var(--transfer-border), var(--transfer-accent) 48%); }
+.layout-device-transfer-values { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; padding: 7px; border-radius: 6px; background: var(--transfer-muted); }
+.layout-device-transfer-values > div { display: grid; align-content: start; gap: 3px; min-width: 0; }
+.layout-device-transfer-values b { font-size: .79rem; }
+.app-shell .layout-device-transfer-preview > .skin-preview.skin-preview--fit { min-height: 0; height: 100%; max-width: 100%; }
+.layout-device-transfer-preview > .skin-preview > .skin-preview-content { min-width: 0; overflow: hidden; }
+.layout-device-transfer-preview > .skin-preview > .skin-preview-content > .skin-preview-holder { min-height: 0; flex: 1 1 0; }
+.layout-device-transfer-preview > .skin-preview > .skin-preview-content > header,
+.layout-device-transfer-preview > .skin-preview > .skin-preview-content > .skin-preview-tools { display: none; }
+.app-shell .layout-device-transfer-dialog .layout-device-transfer-controls button[aria-pressed="true"],
+.app-shell .layout-device-transfer-dialog .layout-device-transfer-tabs button[aria-pressed="true"] { border-color: var(--transfer-accent); background: color-mix(in srgb, var(--transfer-accent) 12%, var(--transfer-base)); color: inherit; }
+.layout-device-transfer-tabs { display: none; }
+.layout-device-transfer-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex: 0 0 auto; padding: 11px 16px; border-block-start: 1px solid var(--transfer-border); background: var(--transfer-base); }
+.layout-device-transfer-footer > button { margin-inline-start: auto; white-space: nowrap; }
+@media (max-width: 740px) {
+  .layout-device-transfer-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; }
+  .layout-device-transfer-body { grid-template-columns: minmax(0, 1fr); padding: 8px 10px; }
+  .layout-device-transfer-card { padding: 9px; }
+  .layout-device-transfer-body[data-pane="edit"] .layout-device-transfer-preview,
+  .layout-device-transfer-body[data-pane="preview"] .layout-device-transfer-edit { display: none; }
+  .app-shell .layout-device-transfer-dialog > header, .layout-device-transfer-footer { padding: 9px 11px; }
+}

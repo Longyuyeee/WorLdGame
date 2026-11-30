@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { App } from './App';
@@ -19,7 +20,7 @@ it('chooses named scenes but writes stable IDs into Script, including duplicate 
   expect(screen.getByText(/参数有未应用的修改/)).toBeVisible();
   fireEvent.click(screen.getByRole('button',{name:'应用修改'}));
   expect(screen.getByRole('button',{name:/02旧车站/})).toBeEnabled();
-  fireEvent.click(screen.getByRole('tab',{name:'Script'}));
+  chooseEditorControl("tab", "脚本");
   expect((screen.getByLabelText('权威脚本编辑器') as HTMLTextAreaElement).value).toContain('scene_right');
   expect((screen.getByLabelText('权威脚本编辑器') as HTMLTextAreaElement).value).not.toContain('旧车站');
 });

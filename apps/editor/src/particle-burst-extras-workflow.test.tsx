@@ -1,0 +1,22 @@
+import {act,fireEvent,render,screen} from '@testing-library/react';
+import {expect,it,vi} from 'vitest';
+import {useState} from 'react';
+import {createProjectTemplate} from '@world-studio/project-domain';
+import {DEFAULT_STAGE_EFFECT,readStageParticleBursts} from '@world-studio/story-core';
+import {stageEffectForm} from './stage-effect-form';
+import {ParticleBurstSequenceControls} from './ParticleBurstSequenceControls';
+function setup(onImport?:((file:File)=>Promise<string>)){
+ const p=createProjectTemplate('分次图片','018f08d8-71a1-7bc2-a627-2f4a843ee150'),project={...p,assets:{...p.assets,assets:[{assetId:'stars',kind:'ui',displayName:'星点'},{assetId:'leaves',kind:'ui',displayName:'叶片'}]}},change=vi.fn(),preview=vi.fn(),busy=vi.fn();
+ function Harness(){const [form,setForm]=useState(stageEffectForm({...DEFAULT_STAGE_EFFECT,enabled:true,kind:'snow',particleMotion:'custom',particleEmission:'sequence',particleBursts:'0,12,1/500,18,1',particleWindEnabled:true,particleWindX:7}));return <ParticleBurstSequenceControls form={form} assets={{project,reader:null,onImport,onBusyChange:busy}} presets={[]} onChange={f=>{setForm(f);change(f);}} onPreview={preview} onSeek={vi.fn()} burstPreview={null} onBurstPreview={vi.fn()} onStageEdit={vi.fn()}/>;}
+ render(<Harness/>);fireEvent.click(screen.getByRole('button',{name:'纹理旋转风力'}));return {change,preview,busy};
+}
+it('retains custom images and independent motion across inheritance, validates drafts, and confirms the combined changes once',()=>{
+ const {change}=setup();fireEvent.change(screen.getByLabelText('本次爆发纹理来源'),{target:{value:'image'}});expect(screen.getByRole('button',{name:'更新本次爆发'})).toBeDisabled();fireEvent.click(screen.getByRole('button',{name:'选择特效图片：星点'}));fireEvent.change(screen.getByLabelText('本次爆发旋转风力起点'),{target:{value:'逆风星屑'}});fireEvent.change(screen.getByLabelText('本次自转速度最小值'),{target:{value:'200'}});expect(screen.getByRole('button',{name:'更新本次爆发'})).toBeDisabled();fireEvent.change(screen.getByLabelText('本次自转速度最小值'),{target:{value:'60'}});fireEvent.click(screen.getByRole('button',{name:'更新本次爆发'}));expect(change).toHaveBeenCalledTimes(1);const rows=()=>readStageParticleBursts(change.mock.calls.at(-1)![0].particleBursts)!;expect(rows()[0]!.extras).toMatchObject({textureMode:'image',textureAssetId:'stars',rotationOverride:true,windOverride:true,windX:-4});expect(rows()[1]).toEqual({at:500,count:18,enabled:true});
+ fireEvent.change(screen.getByLabelText('本次爆发纹理来源'),{target:{value:'builtin'}});fireEvent.click(screen.getByRole('button',{name:'更新本次爆发'}));expect(rows()[0]!.extras).toMatchObject({textureMode:'builtin',textureAssetId:'stars'});fireEvent.click(screen.getByRole('button',{name:'本页三组恢复继承，保留参数'}));fireEvent.click(screen.getByRole('button',{name:'更新本次爆发'}));expect(rows()[0]!.extras).toMatchObject({textureMode:'inherit',textureAssetId:'stars',rotationOverride:false,spinMax:160,windOverride:false,windX:-4});expect(screen.getByText(/风力 · 继承整层 · 7%/)).toBeTruthy();
+ fireEvent.change(screen.getByLabelText('本次爆发纹理来源'),{target:{value:'image'}});expect(screen.getByText('星点',{selector:'strong'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'取消爆发修改'}));expect(screen.getByLabelText('本次爆发纹理来源')).toHaveValue('inherit');
+});
+it('merges an imported image with edits made while it loads and ignores a late result after switching to another burst',async()=>{
+ let resolve!:(id:string)=>void;const importing=vi.fn(()=>new Promise<string>(r=>{resolve=r;})),{change,busy}=setup(importing);
+ fireEvent.change(screen.getByLabelText('本次爆发纹理来源'),{target:{value:'image'}});fireEvent.change(screen.getByLabelText('导入特效图片'),{target:{files:[new File(['<svg/>'],'stars.svg',{type:'image/svg+xml'})]}});fireEvent.change(screen.getByLabelText('本次爆发旋转风力起点'),{target:{value:'轻旋花瓣'}});await act(async()=>resolve('stars'));fireEvent.click(screen.getByRole('button',{name:'更新本次爆发'}));expect(readStageParticleBursts(change.mock.calls.at(-1)![0].particleBursts)![0]!.extras).toMatchObject({textureMode:'image',textureAssetId:'stars',spinMin:-24,windX:1.2});expect(busy.mock.calls.map(c=>c[0])).toEqual([true,false]);
+ fireEvent.change(screen.getByLabelText('导入特效图片'),{target:{files:[new File(['<svg/>'],'leaves.svg',{type:'image/svg+xml'})]}});fireEvent.change(screen.getByLabelText('当前爆发阶段'),{target:{value:'1'}});await act(async()=>resolve('leaves'));expect(screen.getByLabelText('本次爆发纹理来源')).toHaveValue('inherit');expect(screen.queryByRole('button',{name:'更新本次爆发'})).toBeNull();expect(change).toHaveBeenCalledTimes(1);
+});

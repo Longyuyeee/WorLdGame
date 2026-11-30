@@ -1,0 +1,6 @@
+import {expect,it} from 'vitest';
+import {applyWebPlayerAppearance,applyCustomDetailLayoutStart,updateCustomDetailBody,createProjectTemplate,createWebCustomDetailPage,defaultWebPlayerLayout,defaultWebPlayerSkin,DEFAULT_WEB_PLAYER_APPEARANCE,readWebPlayerAppearance,loadProject,saveProject} from '@world-studio/project-domain';
+import {createFormalWebArtifact} from './formal-web-export';
+it('preserves ordinary editable detail components and responsive geometry through canonical save and formal HTML',async()=>{
+ const base=createProjectTemplate('排版保存','detail-layout-transfer'),page=updateCustomDetailBody(applyCustomDetailLayoutStart(createWebCustomDetailPage('page_1'),'article'),'mobile',{height:60,width:88}),project=applyWebPlayerAppearance(base,{...DEFAULT_WEB_PLAYER_APPEARANCE,skin:{...defaultWebPlayerSkin(),layout:{...defaultWebPlayerLayout(),pages:[page]}}}),reopened=loadProject(saveProject(project)),artifact=await createFormalWebArtifact(reopened,{read:async()=>null},{javascript:'',css:''}),payload=JSON.parse(new DOMParser().parseFromString(artifact.html,'text/html').getElementById('world-project')!.textContent!);expect(readWebPlayerAppearance(payload.project)!.skin!.layout!.pages![0]).toEqual(page);expect(reopened.scripts).toEqual(base.scripts);
+});

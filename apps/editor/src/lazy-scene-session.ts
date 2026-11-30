@@ -320,7 +320,7 @@ function statementStructure(statement: StoryStatement): unknown {
     case "dialogue": return { id: statement.id, kind: statement.kind, speakerId: statement.speakerId, textId: statement.textId };
     case "narration": return { id: statement.id, kind: statement.kind, textId: statement.textId };
     case "direction": return { ...statement, summary: undefined };
-    case "choice": return { id: statement.id, kind: statement.kind, options: statement.options.map((option) => ({ id: option.id, targetSceneId: option.targetSceneId })) };
+    case "choice": return { id: statement.id, kind: statement.kind, options: statement.options.map((option) => ({ id: option.id, targetSceneId: option.targetSceneId,visibleWhen:option.visibleWhen,enabledWhen:option.enabledWhen,disabledReason:option.disabledReason })) };
     case "label": return { id: statement.id, kind: statement.kind, name: statement.name };
     case "jump":
     case "call": return { id: statement.id, kind: statement.kind, targetLabel: statement.targetLabel };

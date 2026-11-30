@@ -1,31 +1,93 @@
 import { defaultWebPlayerScreens, WEB_PLAYER_SCREEN_LABELS, WEB_ADDITIONAL_LAYOUT_LABELS, type WebAdditionalLayoutSurface, type WebPlayerScreenId, type WebPlayerScreenPanel, type WebPlayerScreens } from "@world-studio/project-domain";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { StudioIcon } from "./studio-icon";
+import { WorkspaceDialog } from "./WorkspaceDialog";
+import "./styles/other-screen-workspace.css";
 
-const descriptions: Record<WebPlayerScreenId, string> = {
-  menu: "玩家暂停阅读、调整推进方式和进入其他页面的地方。",
-  save: "调整存档卡片的密度与窗体；预览中的保存仅临时保留。",
-  history: "保持正文可读、查找与返回入口可见。记录区会独立滚动。",
-  preferences: "外观由作者设定，个人字号、音量与无障碍仍由玩家选择。",
-  additional: "收藏画廊、音乐、回想和结局的统一入口。",
-  credits: "为制作人员、来源署名和较长许可文字留出阅读空间。",
-  ending: "调整故事结束的告别文字和返回入口。结局名称仍在剧情中编辑。"
-};
 const ranges = [["本页宽度", "width", 320, 1200, 20, "px"], ["本页圆角", "radius", 0, 40, 1, "px"], ["本页内边距", "padding", 12, 40, 1, "px"], ["本页不透明度", "opacity", 55, 100, 1, "%"], ["本页文字大小", "fontSize", 12, 24, 1, "px"]] as const;
 
-export function PlayerOtherScreenSettings({ screens, selected, onSelect, onChange, layoutControls, freeLayout = false, additionalLayoutSurface = "additional", onSelectAdditionalLayout }: {
+export type OtherScreenMode = "style" | "layout";
+const screenModes = [["style", "窗体样式", "assets"], ["layout", "自由布局", "appearance"]] as const;
+
+function CopyPanelStyleDialog({ source, onApply, onClose }: {
+  source: WebPlayerScreenId;
+  onApply: (destinations: readonly WebPlayerScreenId[]) => void;
+  onClose: () => void;
+}) {
+  const targets = (Object.keys(WEB_PLAYER_SCREEN_LABELS) as WebPlayerScreenId[]).filter(id => id !== source);
+  const [destinations, setDestinations] = useState(targets);
+  return <WorkspaceDialog title="统一窗体风格" location={`来源 · ${WEB_PLAYER_SCREEN_LABELS[source]}`} className="screen-style-copy-dialog" onClose={onClose}>
+    <div className="screen-style-copy">
+      <p>将当前页的圆角、内边距、不透明度、字号和入场动效复制到所选页面。</p>
+      <fieldset>
+        <legend>应用到哪些页面</legend>
+        {targets.map(id => <label key={id}>
+          <input type="checkbox" checked={destinations.includes(id)} onChange={event => {
+            const checked = event.target.checked;
+            setDestinations(current => checked ? [...current, id] : current.filter(target => target !== id));
+          }} />{WEB_PLAYER_SCREEN_LABELS[id]}
+        </label>)}
+      </fieldset>
+      <footer>
+        <button type="button" onClick={onClose}>取消</button>
+        <button type="button" className="studio-primary" disabled={!destinations.length} onClick={() => onApply(destinations)}>
+          {destinations.length ? `应用到 ${destinations.length} 页` : "应用风格"}
+        </button>
+      </footer>
+    </div>
+  </WorkspaceDialog>;
+}
+
+export function PlayerOtherScreenSettings({ screens, selected, onSelect, onChange, mode, onModeChange, layoutControls, screenTools, onEditBackground, freeLayout = false, additionalLayoutSurface = "additional", onSelectAdditionalLayout, savePreview }: {
   screens: WebPlayerScreens; selected: WebPlayerScreenId; onSelect: (id: WebPlayerScreenId) => void; onChange: (screens: WebPlayerScreens) => void;
-  layoutControls?: ReactNode; freeLayout?: boolean;
+  mode: OtherScreenMode; onModeChange: (mode: OtherScreenMode) => void;
+  layoutControls?: ReactNode; screenTools?: ReactNode; onEditBackground: () => void; freeLayout?: boolean;
   additionalLayoutSurface?: WebAdditionalLayoutSurface; onSelectAdditionalLayout?: (id: WebAdditionalLayoutSurface) => void;
+  savePreview?: {value:"save"|"load";onChange:(mode:"save"|"load")=>void};
 }) {
   const panel = screens.panels[selected];
   const edit = (patch: Partial<WebPlayerScreenPanel>) => onChange({ ...screens, panels: { ...screens.panels, [selected]: { ...panel, ...patch } } });
-  return <>
-    <div className="skin-section-heading"><h4>把每一页都照顾好</h4><p>先选页面，再调整窗体。配色与字体沿用当前皮肤，手机自动收窄。</p></div>
-    <label>正在编辑的界面<select aria-label="正在编辑的界面" value={selected} onChange={event => onSelect(event.target.value as WebPlayerScreenId)}>{Object.entries(WEB_PLAYER_SCREEN_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-    <p className="skin-screen-description">{descriptions[selected]}</p>
-    {selected === "additional" && onSelectAdditionalLayout && <><label>附加内容布局页面<select aria-label="附加内容布局页面" value={additionalLayoutSurface} onChange={event => onSelectAdditionalLayout(event.target.value as WebAdditionalLayoutSurface)}>{Object.entries(WEB_ADDITIONAL_LAYOUT_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label><p>总览与四个分组的位置、手机布局和组件独立，关闭某页自由布局只恢复该页模板。下面的字体、底色、背景与窗体风格由附加内容共用；分组返回总览，总览返回原游戏页面。</p></>}
-    {layoutControls}
-    {freeLayout && <p className="skin-screen-description">自由布局已启用：在组件中调整内容区、标题与返回区的位置和尺寸。下面的窗体宽度、位置、整页入场动效与面板预设暂停使用，圆角、字体、底色和素材仍生效；内边距用于内容区，返回区保持紧凑。较窄的存档内容区自动采用单列。</p>}
+  const [copyOpen, setCopyOpen] = useState(false);
+  const styleBody = useRef<HTMLDivElement>(null);
+  const layoutBody = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const body = mode === "layout" ? layoutBody.current : styleBody.current;
+    if (body) body.scrollTop = 0;
+  }, [selected, mode, additionalLayoutSurface]);
+  const copyStyle = (destinations: readonly WebPlayerScreenId[]) => {
+    const { radius, padding, opacity, fontSize, motion } = panel;
+    const panels = { ...screens.panels };
+    for (const id of destinations) panels[id] = { ...panels[id], radius, padding, opacity, fontSize, motion };
+    onChange({ ...screens, panels });
+    setCopyOpen(false);
+  };
+  return <section className="skin-screen-workbench" aria-label="其他页面编辑">
+    <header className="skin-screen-header">
+      <div className="skin-screen-selectors">
+        <label>正在编辑的界面<select aria-label="正在编辑的界面" value={selected} onChange={event => onSelect(event.target.value as WebPlayerScreenId)}>{Object.entries(WEB_PLAYER_SCREEN_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+        {selected === "save" && savePreview && <label>存读档预览模式<select aria-label="存读档预览模式" value={savePreview.value}
+          onChange={event => savePreview.onChange(event.target.value === "load" ? "load" : "save")}>
+          <option value="save">保存进度</option><option value="load">读取进度</option>
+        </select></label>}
+        {selected === "additional" && onSelectAdditionalLayout && <label>附加内容布局页面<select aria-label="附加内容布局页面" value={additionalLayoutSurface}
+          onChange={event => onSelectAdditionalLayout(event.target.value as WebAdditionalLayoutSurface)}>
+          {Object.entries(WEB_ADDITIONAL_LAYOUT_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select></label>}
+      </div>
+      <nav className="skin-screen-tabs" aria-label="页面编辑方式">
+        {screenModes.map(([id, label, icon]) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => onModeChange(id)}><StudioIcon name={icon} />{label}</button>)}
+      </nav>
+    </header>
+    <div ref={layoutBody} className="skin-screen-body" hidden={mode !== "layout"} role="region" aria-label="页面自由布局">
+      {layoutControls}
+    </div>
+    <div ref={styleBody} className="skin-screen-body" hidden={mode !== "style"} role="region" aria-label="页面窗体样式">
+    <div className="skin-screen-actions">
+      <button type="button" aria-haspopup="dialog" onClick={onEditBackground}>编辑页面背景</button>
+      <button type="button" aria-haspopup="dialog" onClick={() => setCopyOpen(true)}>统一窗体风格</button>
+    </div>
+    {selected === "additional" && <small>总览、画廊、音乐、回想和结局共用窗体样式，各自的自由布局在对应页面编辑。</small>}
+    {freeLayout && <small>本页宽度、位置与整页入场由自由布局控制。</small>}
     <div className="skin-screen-presets" aria-label="本页布局预设">
       <button type="button" disabled={freeLayout} onClick={() => edit({ width: 560, radius: 14, padding: 20, placement: "center" })}>紧凑卡片</button>
       <button type="button" disabled={freeLayout} onClick={() => edit({ width: 1040, radius: 28, padding: 32, placement: "center" })}>宽阔面板</button>
@@ -40,8 +102,10 @@ export function PlayerOtherScreenSettings({ screens, selected, onSelect, onChang
       <label>结局说明<textarea aria-label="结局说明" rows={3} maxLength={300} value={screens.ending.note} onChange={event => onChange({ ...screens, ending: { ...screens.ending, note: event.target.value } })} /></label>
       <label>返回按钮文字<input aria-label="返回按钮文字" maxLength={24} value={screens.ending.returnLabel} onChange={event => onChange({ ...screens, ending: { ...screens.ending, returnLabel: event.target.value } })} /></label>
     </>}
-    <button type="button" onClick={() => onChange({ ...screens, panels: Object.fromEntries(Object.entries(screens.panels).map(([id, item]) => [id, { ...item, radius: panel.radius, padding: panel.padding, opacity: panel.opacity, fontSize: panel.fontSize, motion: panel.motion }])) as WebPlayerScreens["panels"] })}>统一窗体风格</button>
-    <small>将本页圆角、间距、透明度、字号和动效应用到其他页面，各页宽度与位置保留。可撤销。</small>
-    <button type="button" onClick={() => { const defaults = defaultWebPlayerScreens(); onChange({ ...screens, panels: { ...screens.panels, [selected]: defaults.panels[selected] }, ...(selected === "save" ? { saveColumns: defaults.saveColumns } : {}), ...(selected === "ending" ? { ending: defaults.ending } : {}) }); }}>恢复本页窗体默认</button>
-  </>;
+    {screenTools}
+    <button type="button" onClick={() => { const defaults = defaultWebPlayerScreens(); onChange({ ...screens, panels: { ...screens.panels, [selected]: defaults.panels[selected] }, ...(selected === "save" ? { saveColumns: defaults.saveColumns } : {}) }); }}>恢复本页窗体默认</button>
+    {selected === "ending" && <button type="button" onClick={() => onChange({ ...screens, ending: defaultWebPlayerScreens().ending })}>恢复结局文字默认</button>}
+    </div>
+    {copyOpen && <CopyPanelStyleDialog key={selected} source={selected} onApply={copyStyle} onClose={() => setCopyOpen(false)} />}
+  </section>;
 }

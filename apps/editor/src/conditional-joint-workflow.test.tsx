@@ -1,0 +1,13 @@
+import {fireEvent,render,screen,within} from '@testing-library/react';
+import {expect,it,vi} from 'vitest';
+import {readWebPlayerAppearance,type CanonicalProject} from '@world-studio/project-domain';
+import {ReadingEventDialog} from './ReadingEventDialog';
+import {conditionalJointFixture} from './conditional-joint.fixture';
+vi.mock('./player-skin-preview',()=>({PlayerSkinPreview:({project}:{project:CanonicalProject})=><output data-testid='conditional-project'>{JSON.stringify(readWebPlayerAppearance(project)?.skin?.readingEvents)}</output>}));
+const ui=()=>within(screen.getByRole('dialog',{name:'条件阅读演出工作台'})),press=(name:string)=>fireEvent.click(ui().getByRole('button',{name})),change=(name:string,value:string)=>fireEvent.change(ui().getByLabelText(name),{target:{value}});
+it('selects a saved complete combination, keeps per-action edits through selection changes and adopts without touching prose',()=>{
+ const f=conditionalJointFixture(),apply=vi.fn();render(<ReadingEventDialog project={f.library} skin={readWebPlayerAppearance(f.library)!.skin!} scope={f.scope} reader={null} onApply={apply} onClose={vi.fn()}/>);press('舞台与共同组合');change('条件完整组合来源','镜头与暖读');fireEvent.click(ui().getByText('取用哪些动作 · 3/3',{exact:true}));change('演出动作镜头缩放','2');change('条件舞台动作开始时间','50');fireEvent.click(ui().getByLabelText('条件取用舞台动作：zoom'));fireEvent.click(ui().getByLabelText('条件取用舞台动作：zoom'));change('条件当前舞台动作','zoom');expect(ui().getByLabelText('演出动作镜头缩放')).toHaveValue(2);expect(ui().getByLabelText('条件舞台动作开始时间')).toHaveValue(50);press('阅读接在所选舞台动作一轮之后');expect(ui().getByLabelText('条件阅读延迟')).toHaveValue(1400);press('载入静音候选');expect(ui().getByTestId('conditional-project')).toHaveTextContent('"zoom":"2"');press('采用条件演出与新变量');expect(apply).toHaveBeenCalledOnce();expect(apply.mock.lastCall![0].project.scripts).toEqual(f.library.scripts);expect(apply.mock.lastCall![0].skin.readingEvents[0].stage.readingAt).toBe(1400);
+},15000);
+it('supports stage-only rules and local undo, and abandons a joint condition draft without changing the project',()=>{
+ const f=conditionalJointFixture(),apply=vi.fn(),close=vi.fn();render(<ReadingEventDialog project={f.library} skin={readWebPlayerAppearance(f.library)!.skin!} reader={null} onApply={apply} onClose={close}/>);press('舞台与共同组合');fireEvent.click(ui().getByLabelText('条件组合同时采用阅读'));expect(ui().getByLabelText('条件组合同时采用阅读')).not.toBeChecked();press('撤销条件编辑');expect(ui().getByLabelText('条件组合同时采用阅读')).toBeChecked();change('演出动作镜头缩放','2.4');press('放弃本轮条件演出');expect(close).toHaveBeenCalledOnce();expect(apply).not.toHaveBeenCalled();expect(f.rule.stage?.cues[0]?.parameters.zoom).toBe('1.8');
+});

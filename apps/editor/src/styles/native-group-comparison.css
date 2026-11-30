@@ -1,0 +1,36 @@
+.native-group-comparison{min-width:0;display:grid;gap:9px;align-content:start}
+.native-group-comparison-controls,.native-group-comparison-switch{display:flex;flex-wrap:wrap;gap:6px;align-items:end}
+.native-group-comparison-controls>label{flex:1 1 112px;margin:0}
+.native-group-comparison-panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.native-group-comparison-pane{min-width:0;border:1px solid var(--border,#ded6e8);border-radius:10px;padding:8px}
+.native-group-comparison-pane>header{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:3px 2px 7px}
+.native-group-comparison-pane[data-candidate=A]>header{color:var(--accent,#68449c)}
+.native-group-comparison-pane[data-candidate=B]>header{color:var(--text,#342d44)}
+.native-group-comparison-pane>.skin-preview{min-height:0!important;max-width:none;padding:0}
+.native-group-comparison-pane .skin-preview-content>:is(header,.skin-preview-tools){display:none}
+.native-group-comparison-pane .skin-preview-holder{min-height:190px}
+.native-group-comparison-pane ul{font-size:12px;padding-inline-start:17px;margin-block:4px}
+.native-group-comparison-switch{display:none}
+.native-group-comparison-switch button[aria-pressed=true]{border-color:var(--accent,#68449c);background:var(--surface-soft,#f1ecfb)}
+.native-group-comparison-heading{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.native-group-comparison-heading>button{flex-shrink:0}
+.native-group-comparison-edit{display:flex;gap:6px}
+.native-group-comparison-edit>button{flex:1}
+.native-group-comparison-edit button[aria-pressed=true]{border-color:var(--accent,#68449c);background:var(--surface-soft,#f1ecfb)}
+.native-object-group-dialog[data-comparing][open]{width:min(1350px,calc(100vw - 28px))}
+.native-object-group-dialog[data-comparing]>.layout-preset-narrow-switch{display:none}
+@media(max-width:650px){
+ .native-group-comparison-switch{display:flex}
+ .native-group-comparison-switch button{flex:1}
+ .native-group-comparison-panes{grid-template-columns:minmax(0,1fr)}
+ .native-group-comparison[data-narrow-candidate=A] [data-candidate=B],.native-group-comparison[data-narrow-candidate=B] [data-candidate=A]{display:none}
+}
+@media(max-width:580px){
+ .native-object-group-dialog[data-comparing][open]{height:calc(100dvh - 28px)}
+ .native-object-group-dialog[data-comparing]>.layout-preset-narrow-switch{display:flex;gap:6px;padding:6px 12px}
+ .native-object-group-dialog[data-comparing]>.layout-preset-narrow-switch button{flex:1}
+ .native-object-group-dialog[data-comparing] .native-group-body{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-height:0;overflow:hidden}
+ .native-object-group-dialog[data-comparing] :is(.native-group-controls,.native-group-preview){overflow-y:auto}
+ .native-object-group-dialog[data-narrow-panel=parameters] .native-group-preview,
+ .native-object-group-dialog[data-narrow-panel=preview] .native-group-controls{display:none}
+}

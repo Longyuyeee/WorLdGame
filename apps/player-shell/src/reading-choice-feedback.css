@@ -1,0 +1,9 @@
+.player-shell .player-choice-exit-layer { position:absolute; z-index:12; pointer-events:none !important; overflow:hidden; display:block; contain:layout paint; }
+.player-choice-exit-layer *, .player-choice-exit-layer { pointer-events:none !important; }
+.player-shell .player-choice-exit-layer [data-reading-object] { animation:none !important; transition:none !important; }
+.player-shell .player-choice-exit-layer [data-reading-object="choice"] { cursor:default; }
+.player-shell[data-effective-reduce-motion="true"] .player-choice-exit-layer,
+.player-shell[data-settings-reduce-flashing="true"] .player-choice-exit-layer,
+.player-shell:not([data-host-activity="active"]) .player-choice-exit-layer { display:none; }
+
+.player-choice-disabled-reason{display:block;margin-top:.4em;font-size:.78em;line-height:1.5;opacity:.85;font-weight:400}.player-choice-unavailable{font-size:14px;line-height:1.6;text-align:center;opacity:.8}.player-choice button:disabled{cursor:not-allowed}

@@ -1,0 +1,185 @@
+.reading-object-header:has(.reading-bundle-header-actions) {
+  flex-wrap: wrap;
+}
+
+.reading-bundle-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app-shell .reading-text-preset-bundle-dialog[open] {
+  width: min(820px, calc(100vw - 24px));
+  max-width: none;
+}
+
+.reading-text-preset-bundle-dialog > .writer-dialog-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.reading-text-preset-bundle-content {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px;
+}
+
+.reading-text-preset-bundle-review-settings {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 12px;
+}
+
+.reading-text-preset-bundle-review-settings select {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (min-width: 960px) {
+  .app-shell .reading-text-preset-bundle-dialog--review[open] {
+    width: min(1120px, calc(100vw - 32px));
+  }
+
+  .reading-text-preset-bundle-review-content {
+    grid-template-columns: minmax(300px, 0.83fr) minmax(0, 1.17fr);
+    align-items: start;
+  }
+
+  .reading-text-preset-bundle-review-content > .reading-text-preset-preview {
+    position: sticky;
+    top: 0;
+  }
+
+  .reading-text-preset-bundle-review-settings > .reading-text-preset-bundle-preview-jump {
+    display: none;
+  }
+}
+
+.reading-text-preset-bundle-list, .reading-text-preset-bundle-review {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  margin: 0;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.reading-text-preset-bundle-list label, .reading-text-preset-bundle-review label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.reading-text-preset-bundle-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--wg-color-border-subtle);
+  padding-block-end: 10px;
+}
+
+.reading-text-preset-bundle-choice:last-child {
+  border: 0;
+  padding-block-end: 0;
+}
+
+.reading-text-preset-bundle-options {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.reading-text-preset-bundle-options :is(select, input) {
+  min-width: 0;
+  width: 100%;
+}
+
+.reading-text-preset-reuse-comparison {
+  width: 100%;
+  margin-top: 7px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+}
+
+.reading-text-preset-reuse-comparison :is(th, td) {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--wg-color-border-subtle);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.reading-text-preset-reuse-comparison td:last-child {
+  background: var(--wg-color-bg-surface-2);
+}
+
+.reading-text-preset-bundle-list .reading-text-preset-bundle-row {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+
+.reading-text-preset-bundle-row small {
+  display: block;
+}
+
+.reading-text-preset-bundle-recipe {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding-block: 6px;
+}
+
+.reading-text-preset-bundle-recipe + .reading-text-preset-bundle-recipe {
+  border-top: 1px solid var(--wg-color-border-subtle);
+}
+
+.reading-text-preset-bundle-dialog details > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.reading-text-preset-bundle-dialog .reading-text-preset-preview {
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 10px;
+}
+
+.reading-text-preset-bundle-dialog .reading-text-preset-footer {
+  flex-wrap: wrap;
+  padding-inline: 20px;
+}
+
+.reading-text-preset-bundle-dialog .reading-text-preset-footer button:last-child {
+  margin-inline-start: auto;
+}
+
+.app-shell .reading-text-preset-bundle-dialog .studio-primary:enabled {
+  color: white;
+  background: var(--studio-accent);
+  border-color: var(--studio-accent);
+}
+
+@media (max-width: 540px) {
+  .reading-text-preset-bundle-content, .reading-text-preset-bundle-dialog .reading-text-preset-footer {
+    padding-inline: 12px;
+  }
+
+  .reading-text-preset-bundle-choice {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .reading-text-preset-bundle-dialog .reading-text-preset-preview {
+    padding-inline: 8px;
+  }
+}

@@ -1,0 +1,126 @@
+.app-shell dialog.motion-comparison-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, calc(100vw - 32px));
+  height: min(700px, calc(100dvh - 24px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+}
+.app-shell .motion-comparison-dialog > header { flex: none; margin: 0; padding: 11px 15px; }
+.app-shell dialog.motion-comparison-dialog > header small { display: block; }
+.app-shell .motion-comparison-dialog > .writer-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.motion-workspace .motion-compare-entry { min-height: 34px; white-space: nowrap; }
+.motion-comparison-mobile { display: none; }
+.motion-comparison-body {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 12px 15px;
+  background: var(--wg-color-bg-surface-2, #f2f5fa);
+}
+.motion-comparison-details, .motion-comparison-stage {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--wg-color-border-subtle, #dbe4ef);
+  border-radius: 12px;
+}
+.motion-comparison-dialog h3 { margin: 0; font-size: 16px; }
+.motion-comparison-details {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--wg-color-bg-surface-1, #fff);
+}
+.motion-comparison-details table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.motion-comparison-details :is(th, td) {
+  padding: 8px 5px;
+  border-bottom: 1px solid var(--wg-color-border-subtle, #dbe4ef);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.motion-comparison-details th:first-child { width: 24%; }
+.motion-comparison-details thead th { font-size: 12px; background: var(--wg-color-bg-surface-2, #f3f1fa); }
+.motion-comparison-details tr[data-changed] td {
+  background: color-mix(in srgb, #8e6fc7 16%, var(--wg-color-bg-surface-1, #fff));
+  color: var(--wg-color-text-primary, #53417a);
+  font-weight: 650;
+}
+.motion-comparison-stage { display: flex; flex-direction: column; overflow: hidden; background: #1b263d; color: #edf2ff; }
+.motion-comparison-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 7px; padding: 8px 10px; }
+.motion-comparison-heading > div { display: flex; gap: 5px; }
+.app-shell dialog.motion-comparison-dialog .motion-comparison-heading button { min-height: 34px; background: #283652; border-color: #515f7f; color: #edf2ff; }
+.app-shell dialog.motion-comparison-dialog .motion-comparison-heading button:hover { background: #334265; }
+.app-shell dialog.motion-comparison-dialog .motion-comparison-heading button[aria-pressed="true"] { background: #4b3776; border-color: #b8a3eb; }
+.motion-comparison-stage > .skin-preview {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  padding: 7px;
+  color: var(--wg-color-text-primary, #25324a);
+}
+.motion-comparison-stage > .skin-preview > .skin-preview-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100%;
+  gap: 7px;
+  overflow: hidden;
+}
+.motion-comparison-stage > .skin-preview > .skin-preview-content > header { grid-column: 2; grid-row: 1; }
+.motion-comparison-stage > .skin-preview > .skin-preview-content > header > div { display: none; }
+.motion-comparison-stage > .skin-preview > .skin-preview-content > .skin-preview-tools { grid-column: 1; grid-row: 1; margin: 0; }
+.motion-comparison-stage .skin-preview-tools > :is(span, button) { display: none; }
+.motion-comparison-stage > .skin-preview > .skin-preview-content > .skin-preview-holder {
+  display: grid;
+  place-items: center;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  min-height: 0;
+  background: #111931;
+}
+.motion-comparison-stage .skin-preview-holder :is(.skin-preview-frame, .skin-preview-live) { min-height: 0; }
+.motion-comparison-stage .skin-preview-content > .character-playback-controls[data-compact] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  gap: 3px;
+  padding: 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #8e6fc7 11%, var(--wg-color-bg-surface-1, #fff));
+}
+.motion-comparison-stage .character-playback-controls[data-compact] > header > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.app-shell dialog.motion-comparison-dialog .character-playback-controls[data-compact] button { min-height: 30px; padding: 4px 7px; font-size: 11px; }
+.app-shell dialog.motion-comparison-dialog .character-playback-time { display: flex; align-items: center; gap: 4px; margin: 0; white-space: nowrap; }
+.app-shell dialog.motion-comparison-dialog .character-playback-time input { width: 72px; min-height: 30px; padding: 4px 5px; }
+.app-shell dialog.motion-comparison-dialog .character-playback-controls input[type="range"] { width: 100%; height: 20px; min-height: 20px; padding: 0; accent-color: #785caf; }
+.motion-comparison-footer { padding: 10px 15px; border-top: 1px solid var(--wg-color-border-subtle, #dbe4ef); }
+
+@media (max-width: 760px) {
+  .app-shell dialog.motion-comparison-dialog[open] { width: calc(100vw - 16px); height: calc(100dvh - 16px); }
+  .app-shell .motion-comparison-dialog > header, .motion-comparison-footer { padding: 8px 10px; }
+  .motion-comparison-mobile { display: flex; gap: 7px; padding: 6px 10px; }
+  .app-shell dialog.motion-comparison-dialog .motion-comparison-mobile button { min-height: 36px; }
+  .app-shell dialog.motion-comparison-dialog .motion-comparison-mobile button[aria-pressed="true"] {
+    background: color-mix(in srgb, #8e6fc7 16%, var(--wg-color-bg-surface-1, #fff));
+    border-color: #a693d5;
+  }
+  .motion-comparison-body { grid-template-columns: minmax(0, 1fr); padding: 8px; }
+  .motion-comparison-body[data-pane="stage"] .motion-comparison-details,
+  .motion-comparison-body[data-pane="details"] .motion-comparison-stage { display: none; }
+}

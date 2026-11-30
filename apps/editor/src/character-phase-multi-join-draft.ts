@@ -1,0 +1,12 @@
+import {STORY_TIMED_AXES,makeStoryMotionAxisEase,readStoryMotionAxisBezier,validateStoryMotionAxisPose,type StoryMotionTimedAxis,type StoryMotionAxisEase} from '@world-studio/story-language';
+import {defaultPhaseMultiJoinPlan,hasPhaseMultiJoins,type PhaseMultiJoinPlan,type PhaseMultiJoinSide,type PhaseMultiJoinEdge} from './character-phase-multi-joins';
+export interface PhaseMultiJoinEdgeDraft {mode:PhaseMultiJoinEdge['mode'];initialized:boolean;duration:string;pose:string;easing:string;curve:string[];}
+export interface PhaseMultiJoinDraft {axes:Record<StoryMotionTimedAxis,Record<PhaseMultiJoinSide,PhaseMultiJoinEdgeDraft>>;}
+export function multiJoinDraft(plan:PhaseMultiJoinPlan=defaultPhaseMultiJoinPlan()):PhaseMultiJoinDraft {
+ return {axes:Object.fromEntries(STORY_TIMED_AXES.map(axis=>[axis,Object.fromEntries((['entry','exit'] as const).map(side=>{const edge=plan.axes[axis][side],easing=edge.mode==='none'?'ease-in-out':edge.easing;return [side,{mode:edge.mode,initialized:edge.mode!=='none',duration:String(edge.mode==='none'?80:edge.duration),pose:String(edge.mode==='pose'?edge.pose:axis==='scale'?1:axis==='opacity'&&side==='exit'?100:0),easing:easing.startsWith('curve(')?'custom':easing,curve:(readStoryMotionAxisBezier(easing)??[.42,0,.58,1]).map(String)}];}))])) as PhaseMultiJoinDraft['axes']};
+}
+const numeric=(v:string)=>v.trim()===''?NaN:Number(v);
+export function readMultiJoinDraft(draft:PhaseMultiJoinDraft):PhaseMultiJoinPlan|undefined {
+ const plan=defaultPhaseMultiJoinPlan();for(const axis of STORY_TIMED_AXES)for(const side of ['entry','exit'] as const){const row=draft.axes[axis][side];if(row.mode==='none')continue;const prefix=(axis==='rotation'?'旋转':axis==='scale'?'缩放':'淡变')+(side==='entry'?'进入':'结束'),duration=numeric(row.duration);if(!Number.isFinite(duration)||duration<=0||duration>5000||Number(duration.toFixed(6))!==duration)throw Error(`${prefix}连接时长需大于0且不超过5000ms，最多六位小数。`);let easing:StoryMotionAxisEase;try{easing=row.mode==='hold'?'linear':row.easing==='custom'?makeStoryMotionAxisEase(row.curve.map(numeric)):row.easing as StoryMotionAxisEase;}catch{throw Error(`${prefix}曲线控制点需在0–1之间。`);}const pose=numeric(row.pose);if(row.mode==='pose'&&!validateStoryMotionAxisPose(axis,pose))throw Error(`${prefix}实际姿态超出本维范围或精度。`);plan.axes[axis][side]=row.mode==='pose'?{mode:row.mode,duration,easing,pose}:{mode:row.mode,duration,easing};}
+ return hasPhaseMultiJoins(plan)?plan:undefined;
+}

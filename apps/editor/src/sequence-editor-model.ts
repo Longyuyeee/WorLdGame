@@ -10,7 +10,16 @@ const quote = (value: string) => JSON.stringify(value);
 export function sequenceInsertionAnchor(statements: readonly StoryStatement[], sceneId: string, selectedId: string, before=false): string {
   const index=statements.findIndex(item=>item.id===selectedId);
   const selected=statements[index];
-  const anchor=before || selected?.kind==='end' ? statements[index-1] : selected;
+  let boundary = index;
+  // Keep a line's generated effects and text restoration together when adding content.
+  if (selected?.kind === "dialogue" || selected?.kind === "narration") {
+    if (before) {
+      while (boundary > 0 && statements[boundary - 1]?.kind === "direction" && statements[boundary - 1]!.id.startsWith("motion_cue_")) boundary--;
+    } else {
+      while (statements[boundary + 1]?.kind === "direction" && statements[boundary + 1]!.id.startsWith("motion_reset_")) boundary++;
+    }
+  }
+  const anchor=before || selected?.kind==='end' ? statements[boundary-1] : statements[boundary];
   return anchor===undefined ? sceneId : anchor.kind==='choice' ? anchor.options.at(-1)?.id ?? anchor.id : anchor.id;
 }
 const stable = (values: readonly string[], fallback: string) => values[0] ?? fallback;
@@ -46,7 +55,7 @@ export function duplicateSequencePlan(statement: StoryStatement, afterId: string
   if(statement.kind==="direction")return [{afterId,node:{kind:"directive",command:statement.command,id:statementId,argumentsRaw:statement.summary}}];
   if(statement.kind==="choice"){
     const steps:SequenceInsertStep[]=[{afterId,node:{kind:"choice",promptRaw:quote(statement.prompt),id:statementId,trailingMetadata:""}}];let anchor=statementId;
-    for(const option of statement.options){const id=createId("option");steps.push({afterId:anchor,node:{kind:"choice-option",labelRaw:quote(option.label),targetLabel:option.targetSceneId,id,trailingMetadata:""}});anchor=id;}return steps;
+    for(const option of statement.options){const id=createId("option");steps.push({afterId:anchor,node:{kind:"choice-option",labelRaw:quote(option.label),targetLabel:option.targetSceneId,...(option.visibleWhen===undefined?{}:{visibleWhen:option.visibleWhen}),...(option.enabledWhen===undefined?{}:{enabledWhen:option.enabledWhen}),...(option.disabledReason===undefined?{}:{disabledReason:option.disabledReason}),id,trailingMetadata:""}});anchor=id;}return steps;
   }
   if(statement.kind==="label")return [{afterId,node:{kind:"label",name:createId("label"),id:statementId,trailingMetadata:""}}];
   if(statement.kind==="jump")return [{afterId,node:{kind:"jump",targetLabel:statement.targetLabel,id:statementId,trailingMetadata:""}}];

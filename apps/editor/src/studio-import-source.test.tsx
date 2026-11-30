@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, expect, it, vi } from "vitest";
@@ -21,19 +22,19 @@ it("explicitly reimporting the same work uses new ZIP text while ordinary recent
   render(<StudioLauncher />);
   fireEvent.change(screen.getByLabelText("导入工程 ZIP"), { target: { files: [archive("Original imported prompt")] } });
   await ready();
-  fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+  chooseEditorControl("tab", "脚本");
   expect((screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement).value).toContain("Original imported prompt");
   fireEvent.click(screen.getByLabelText("项目菜单")); fireEvent.click(screen.getByRole("button", { name: /所有项目/ }));
   await screen.findByLabelText("导入工程 ZIP");
   fireEvent.change(screen.getByLabelText("导入工程 ZIP"), { target: { files: [archive("Fresh imported prompt")] } });
   await ready();
-  fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+  chooseEditorControl("tab", "脚本");
   expect((screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement).value).toContain("Fresh imported prompt");
   expect((screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement).value).not.toContain("Original imported prompt");
   fireEvent.click(screen.getByLabelText("项目菜单")); fireEvent.click(screen.getByRole("button", { name: /所有项目/ }));
   await screen.findByLabelText("导入工程 ZIP");
   fireEvent.click(screen.getAllByRole("button", { name: /Branching Golden/ })[0]!);
   await ready();
-  fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+  chooseEditorControl("tab", "脚本");
   expect((screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement).value).toContain("Fresh imported prompt");
 }, 15000);

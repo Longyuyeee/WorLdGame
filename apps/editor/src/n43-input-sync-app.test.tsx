@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseEditorControl } from "./editor-workspace-test-controls";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 
@@ -23,21 +24,24 @@ describe("N43-E4 input equivalence and cross-view sync", () => {
     expect(Number(shell.getAttribute("data-sync-audit-duration"))).toBeLessThanOrEqual(500);
     expect(Number(shell.getAttribute("data-sync-audit-projected-revision"))).toBeGreaterThan(Number(shell.getAttribute("data-sync-audit-source-revision")));
 
-    fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+    chooseEditorControl("tab", "脚本");
     expect((screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement).value).toContain(text);
     expect(screen.getByTestId("preview-step")).toHaveTextContent(text);
   });
 
   it("exposes the same route nudge through declared keyboard and touch controls", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" }));
+    chooseEditorControl("tab", "路线");
     const node = screen.getByRole("button", { name: "路线场景：风中的天台 · scn_rooftop" });
     fireEvent.click(node);
     expect(node).toHaveAttribute("aria-keyshortcuts", "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown");
 
     fireEvent.keyDown(node, { key: "ArrowRight", altKey: true });
     expect(node.style.getPropertyValue("--route-x")).toBe("672px");
-    fireEvent.click(screen.getByRole("button", { name: "节点左移 24" }));
+    fireEvent.click(screen.getByRole("button", { name: "查看场景详情" }));
+    const details = within(screen.getByRole("dialog", { name: "场景详情" }));
+    fireEvent.click(details.getByRole("button", { name: "布局与属性" }));
+    fireEvent.click(details.getByRole("button", { name: "节点左移 24" }));
     expect(node.style.getPropertyValue("--route-x")).toBe("648px");
   });
 });

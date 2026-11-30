@@ -6,6 +6,14 @@ import type {
 } from "@world-studio/project-persistence";
 
 export type ProductionPhaseState = "blocked" | "current" | "ready" | "complete";
+export type ProductionStorageStatus = "loading" | "unavailable" | "ready" | "importing" | "success" | "cancelled" | "error";
+
+export const PHASE_STATE_LABEL: Record<ProductionPhaseState, string> = {
+  blocked: "等待前置",
+  current: "当前任务",
+  ready: "等待审阅",
+  complete: "已验证"
+};
 
 export interface ProductionPhase {
   readonly id: "intake" | "inspection" | "optimization" | "delivery";

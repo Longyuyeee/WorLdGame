@@ -9,6 +9,7 @@ import type {
   StoryDocument,
   StorySyntaxNode
 } from "./model";
+import { parseChoiceAvailability } from "./choice-availability";
 
 const identifier = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 const knownDirectives = new Set(["background", "show", "camera", "audio", "textbox"]);
@@ -158,7 +159,9 @@ function parseChoiceOption(
   if (targetLabel === undefined || tail === undefined) {
     return undefined;
   }
-  const metadata = parseMetadata(tail);
+  const availability = parseChoiceAvailability(tail);
+  if (availability.problem) diagnostics.push(diagnostic("MALFORMED_CHOICE_OPTION", availability.problem, range));
+  const metadata = parseMetadata(availability.tail);
   if (metadata.malformedId) {
     diagnostics.push(diagnostic("MALFORMED_ID", "Choice option contains a malformed @id(...)", range));
   }
@@ -167,6 +170,7 @@ function parseChoiceOption(
     range,
     labelRaw: quoted.raw,
     targetLabel,
+    ...availability.fields,
     ...(metadata.id === undefined ? {} : { id: metadata.id }),
     trailingMetadata: metadata.trailingMetadata
   };

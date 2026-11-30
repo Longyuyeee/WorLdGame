@@ -25,6 +25,9 @@ export interface RuntimeChoiceOptionV1 {
   readonly optionId: string;
   readonly label: string;
   readonly targetSceneId: string;
+  readonly disabled?: boolean;
+  readonly disabledReason?: string;
+  readonly sourceIndex?: number;
 }
 
 export interface RuntimePendingChoiceV1 {
@@ -100,6 +103,7 @@ export interface RuntimeAudioTrackStateV1 {
   readonly status: "playing" | "paused";
   readonly loop: boolean;
   readonly volumePermille: number;
+  readonly clip?: { readonly from: number; readonly to: number; readonly owner: number };
 }
 
 export interface RuntimeAudioStateV1 {
@@ -204,7 +208,17 @@ export interface RuntimeBarrierApprovedInputV1 {
   readonly descriptorId: string;
 }
 
-export type RuntimeInputV1 = RuntimeChoiceInputV1 | RuntimeEffectCompletedInputV1 | RuntimeEffectCancelledInputV1 | RuntimeBarrierApprovedInputV1;
+export interface RuntimeVariablesChangedInputV1 {
+  readonly schemaVersion: 1;
+  readonly kind: "variablesChanged";
+  readonly inputId: string;
+  readonly executionId: string;
+  readonly expectedStateRevision: number;
+  readonly logicalSequence: number;
+  readonly instructionId: string;
+  readonly updates: readonly { readonly variableId: string; readonly value: RuntimeScalar }[];
+}
+export type RuntimeInputV1 = RuntimeChoiceInputV1 | RuntimeEffectCompletedInputV1 | RuntimeEffectCancelledInputV1 | RuntimeBarrierApprovedInputV1 | RuntimeVariablesChangedInputV1;
 
 export interface RuntimeInputReceiptV1 {
   readonly input: RuntimeInputV1;

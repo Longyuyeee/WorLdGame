@@ -8,6 +8,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@world-studio/runtime": "0.12.0-n31"
+    "@world-studio/runtime": "0.12.0-n31",
+    "@world-studio/story-core": "0.0.0-s0.29"
   }
 }

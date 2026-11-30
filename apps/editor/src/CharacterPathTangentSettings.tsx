@@ -1,0 +1,13 @@
+import { storyMotionPathSegments,type StoryMotionExitPath } from "@world-studio/story-language";
+import { useMotionViewState } from "./motion-editing-view";
+import { CHARACTER_TANGENT_LABELS,characterPathJoin,setCharacterPathTangent,smoothCharacterPathNode,smoothCharacterPath,straightenCharacterPathLeg,type CharacterPathTangentMode } from "./character-path-tangents";
+import type { ExitPathPoint } from "./character-exit-path";
+export function CharacterPathTangentSettings({path,index,point,onPoint,limit,prefix,onChange}:{path:StoryMotionExitPath;index:number;point:ExitPathPoint;onPoint:(point:ExitPathPoint)=>void;limit:number;prefix:string;onChange:(path:StoryMotionExitPath)=>void}) {
+  const [open,setOpen]=useMotionViewState(`${prefix}/path-tangents-open`,false),join=characterPathJoin(path,index,point),node=join === null?undefined:path.via![join],parts=storyMotionPathSegments(path),valid=parts.every(p=>[p.x,p.y,p.control1X,p.control1Y,p.control2X,p.control2Y].every(v=>Number.isFinite(v) && Math.abs(v)<=limit));
+  return <details className="path-route-tangents" open={open}><summary onClick={event=>{event.preventDefault();setOpen(v=>!v);}}>切线联动与平滑</summary>
+    <label>当前编辑点<select aria-label={`${prefix}路径当前点`} value={point} onChange={event=>onPoint(event.target.value as ExitPathPoint)}><option value="end">{index<parts.length-1?`节点${index+1}`:"最终端点"}</option><option value="control1">控制点1 · 本段起点一侧</option><option value="control2">控制点2 · 本段终点一侧</option></select></label>
+    {node?<><strong>节点{join!+1} · 连接第{join!+1}、{join!+2}段</strong><label>接缝方式<select aria-label={`${prefix}节点${join!+1}切线模式`} value={node.tangent ?? "corner"} disabled={!valid} onChange={event=>onChange(setCharacterPathTangent(path,join!,event.target.value as CharacterPathTangentMode,limit,point === "control1"?"outgoing":"incoming"))}>{Object.entries(CHARACTER_TANGENT_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><p>{!node.tangent || node.tangent === "corner"?"两侧控制点独立调整；移动节点不带动控制点。":node.tangent === "smooth"?"拖一侧柄，另一侧保持反向共线和原有路径单位长度；移动节点会带动两侧柄。":"拖一侧柄，两侧保持反向共线且等长；移动节点会带动两侧柄。"}设置随路径保存，预设和动作片段可继续复用。</p><button type="button" disabled={!valid} onClick={()=>onChange(smoothCharacterPathNode(path,join!,limit))}>自动平滑节点{join!+1}</button></>:<p>当前点位于整条路径的起点或终点，没有另一侧切线。选择中间节点，或相邻段的控制点，可设置接缝联动。</p>}
+    <div className="path-route-tools"><button type="button" disabled={!valid} onClick={()=>onChange(straightenCharacterPathLeg(path,index,limit))}>拉直当前段</button><button type="button" disabled={!valid || parts.length<2} onClick={()=>onChange(smoothCharacterPath(path,limit))}>整条路径自动平滑</button></div>
+    <small>拉直会同步相邻已联动的柄；自动平滑按相邻节点生成切线。端点、移动／停留份数和总时长保留。边界附近会缩短柄以保持方向；坐标最多两位小数。</small>
+  </details>;
+}

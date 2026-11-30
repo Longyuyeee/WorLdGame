@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, expect, it, vi } from "vitest";
@@ -16,14 +17,14 @@ it.each([false, true])("locates a cross-scene loop or false exit (%s), repairs i
   ] }, "cross-repair-ui");
   render(<App initialProject={project} autosaveDebounceMs={60_000} />);
   await screen.findByRole("button", { name: "保存到本机" });
-  fireEvent.click(screen.getByRole("tab", { name: "Flow" }));
+  chooseEditorControl("tab", "路线");
   fireEvent.click(screen.getByRole("button", { name: constant ? "进入诊断内容：CONSTANT_CONDITION_FALSE · check_b" : "进入诊断内容：CROSS_SCENE_CLOSED_CYCLE · jump_b" }));
   expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-context-statement-id", constant ? "check_b" : "jump_b");
   const inspector = within(screen.getByRole("form", { name: constant ? "条件类型化参数" : "跳转类型化参数" }));
   if (constant) fireEvent.change(inspector.getByRole("textbox", { name: "条件表达式（可手动编辑复杂条件）" }), { target: { value: "true" } });
   else fireEvent.change(inspector.getByRole("combobox"), { target: { value: "finish" } });
   fireEvent.click(inspector.getByRole("button", { name: "应用修改" }));
-  fireEvent.click(screen.getByRole("tab", { name: "Flow" }));
+  chooseEditorControl("tab", "路线");
   expect(screen.queryByRole("button", { name: /进入诊断内容：CROSS_SCENE/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "撤销" }));
   expect(screen.getByRole("button", { name: "进入诊断内容：CROSS_SCENE_CLOSED_CYCLE · jump_b" })).toBeEnabled();

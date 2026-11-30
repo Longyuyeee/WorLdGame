@@ -1,6 +1,6 @@
 import {afterEach,describe,it,expect,vi} from "vitest";
 import {acquireOrdinaryCanvasImage,nativeAtlasDiagnostics,NATIVE_DECODE_TIMEOUT_MS,waitForOrdinaryImageRelease} from "./native-atlas";
-import {ImageResourceBudgetError,OrdinaryImageRetiringError,pngPixels,preflightPngPixels} from "./image-resource-policy";
+import {ImageRenderBudgetBusyError,ImageResourceBudgetError,OrdinaryImageRetiringError,pngPixels,preflightPngPixels} from "./image-resource-policy";
 afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();});
 function png(width=8,height=8){const bytes=new Uint8Array(33);bytes.set([137,80,78,71,13,10,26,10]);const view=new DataView(bytes.buffer);view.setUint32(8,13);view.setUint32(12,0x49484452);view.setUint32(16,width);view.setUint32(20,height);return bytes;}
 const url=(width=8,height=8)=>`data:image/png;base64,${btoa(String.fromCharCode(...png(width,height)))}`;
@@ -93,6 +93,28 @@ describe("ordinary PNG ownership and policy",()=>{
     const first=await acquireOrdinaryCanvasImage(url(2048,2048),document.createElement("canvas")),second=await acquireOrdinaryCanvasImage(url(2048,2048),document.createElement("canvas"));
     vi.stubGlobal("createImageBitmap",vi.fn());await expect(acquireOrdinaryCanvasImage(url(),document.createElement("canvas"))).rejects.toBeInstanceOf(ImageResourceBudgetError);
     expect(nativeAtlasDiagnostics().accountedBytes).toBe(64*1024*1024);first.release();second.release();
+  });
+  it("distinguishes temporary decode pressure from a full live canvas budget", async () => {
+    setup();
+    vi.stubGlobal("fetch", async (source: string) => new Response(png(source === "blob:large" ? 2048 : 1536, source === "blob:large" ? 2048 : 1536)));
+    let finish!: (bitmap: { width: number; height: number; close: () => void }) => void;
+    const decode = vi.fn().mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce({ width: 1536, height: 1536, close: vi.fn() });
+    vi.stubGlobal("createImageBitmap", decode);
+    const controller = new AbortController();
+    const firstImage = acquireOrdinaryCanvasImage("blob:large", document.createElement("canvas"), controller.signal);
+    await vi.waitFor(() => expect(decode).toHaveBeenCalledOnce());
+    const smaller = document.createElement("canvas");
+    await expect(acquireOrdinaryCanvasImage("blob:smaller", smaller, controller.signal)).rejects.toBeInstanceOf(ImageRenderBudgetBusyError);
+    const waiting = waitForOrdinaryImageRelease(controller.signal, true);
+    expect(nativeAtlasDiagnostics().ordinaryReleaseWaiters).toBe(1);
+    finish({ width: 2048, height: 2048, close: vi.fn() });
+    const first = await firstImage;
+    await waiting;
+    const second = await acquireOrdinaryCanvasImage("blob:smaller", smaller, controller.signal);
+    expect(decode).toHaveBeenCalledTimes(2);
+    first.release(); second.release();
+    expect(nativeAtlasDiagnostics()).toMatchObject({ accountedBytes: 0, ordinaryReleaseWaiters: 0 });
   });
   it("reads a bounded PNG header for Blob/directory URLs and cancels the response reader",async()=>{
     const cancel=vi.fn(),releaseLock=vi.fn(),read=vi.fn().mockResolvedValueOnce({done:false,value:png().subarray(0,12)}).mockResolvedValueOnce({done:false,value:png().subarray(12)});

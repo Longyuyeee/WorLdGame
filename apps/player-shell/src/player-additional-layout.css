@@ -1,3 +1,11 @@
+.player-shell[data-additional-content="open"] .player-control-layer[data-open="false"] {
+  /* The collection overlay shares the stage bounds instead of the desktop reading dock. */
+  display: contents;
+}
+.player-shell[data-additional-content="open"] .player-control-layer :is(.player-history-controls, .player-playback-controls, .player-save > button, .player-save__quick-controls) {
+  visibility: hidden;
+  pointer-events: none;
+}
 .player-shell .player-additional-content[data-panel-layout] { display: block; z-index: 45; backdrop-filter: none; }
 .player-shell .player-additional-content[data-panel-layout] [data-panel-region="secondary"] header > div { flex-basis: 100%; order: 1; }
 .player-shell .player-additional-content[data-panel-layout] [data-panel-region="secondary"] header > div > span { font-size: 11px; }
@@ -7,6 +15,51 @@
 .player-shell .player-additional-content[data-panel-layout] :is(strong,small,h3) { overflow-wrap: anywhere; }
 .player-shell .player-additional-content[data-panel-layout] .player-additional-content__music audio { width: 100%; min-width: 0; }
 .player-shell .player-additional-content__music li:not(:has(> .player-additional-content__catalog-cover)) { grid-template-columns: 32px minmax(0, 1fr); }
+
+.player-shell .player-additional-content[data-collection-navigation] {
+  --collection-accent: #ffce84;
+  --collection-inset: clamp(12px, 2.5vw, 26px);
+  gap: 13px;
+  padding: 0 var(--collection-inset) var(--collection-inset);
+  scroll-padding-block-start: 74px;
+}
+.player-additional-content[data-collection-navigation="gallery"] { --collection-accent: #d3bfff; }
+.player-additional-content[data-collection-navigation="music"] { --collection-accent: #9ce7da; }
+.player-additional-content[data-collection-navigation="replay"] { --collection-accent: #acd5ff; }
+.player-shell .player-additional-content[data-collection-navigation] > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  justify-content: start;
+  gap: 8px;
+  margin-inline: calc(-1 * var(--collection-inset));
+  padding: 9px var(--collection-inset);
+  background: var(--player-panel, #15182b);
+  border-bottom: 1px solid rgb(255 255 255 / .14);
+}
+.player-additional-content[data-collection-navigation] > header > div { flex: 1; min-width: 0; }
+.player-additional-content[data-collection-navigation] > header h2 { font-size: clamp(17px, 3vw, 24px); }
+.player-additional-content[data-collection-navigation] > header button { flex: none; white-space: nowrap; }
+.player-additional-content[data-collection-navigation] > header .player-collection-overview {
+  color: var(--collection-accent);
+  border-color: color-mix(in srgb, var(--collection-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--collection-accent) 13%, transparent);
+}
+.player-additional-content[data-collection-navigation] .player-additional-content__detail { gap: 12px; }
+.player-additional-content[data-collection-navigation] .player-additional-content__detail-heading {
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--collection-accent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--collection-accent) 9%, transparent);
+}
+.player-additional-content[data-collection-navigation] .player-additional-content__detail-heading span { display: none; }
+.player-additional-content[data-collection-navigation] .player-additional-content__detail-heading p { color: var(--collection-accent); }
+@media (max-width: 520px), (max-height: 480px) {
+  .player-shell .player-additional-content[data-collection-navigation] { gap: 10px; }
+  .player-shell .player-additional-content[data-collection-navigation] > header { gap: 5px; padding-block: 6px; }
+  .player-shell .player-additional-content[data-collection-navigation] > header button { padding-inline: 7px; font-size: 12px; }
+  .player-additional-content[data-collection-navigation] .player-additional-content__grid section { min-height: 0; gap: 5px; padding: 10px 12px; }
+}
 @container player-panel-content (max-width: 560px) {
   .player-shell .player-additional-content[data-panel-layout] :is(.player-additional-content__music,.player-additional-content__replay,.player-additional-content__endings) li { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; padding: 12px; }
   .player-shell .player-additional-content[data-panel-layout] li > :is(div,.player-additional-content__catalog-cover) { grid-column: 2; }

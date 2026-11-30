@@ -1,0 +1,52 @@
+.native-object-batch-dialog{box-sizing:border-box;width:min(1440px,96vw);max-width:96vw;max-height:94dvh;padding:0;border:1px solid var(--border,#ded6e8);border-radius:18px;background:var(--surface,#fff);color:var(--text,#342d44);box-shadow:0 20px 90px #20132c45;overflow:auto}
+.native-object-batch-dialog::backdrop{background:#20172d7a;backdrop-filter:blur(4px)}
+.native-object-batch-dialog input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;max-width:16px!important;padding:0!important;flex:0 0 16px;align-self:center}
+.native-object-batch-dialog>header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:16px 20px;border-bottom:1px solid var(--border,#ded6e8)}
+.native-object-batch-dialog h3{margin:0 0 5px;font-size:19px}.native-object-batch-dialog p{font-size:12px;line-height:1.7;margin:6px 0}
+.native-batch-body{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);height:min(640px,65dvh);min-height:360px;gap:16px;padding:14px 20px}
+.native-batch-inspector{overflow:auto;min-height:0;padding-right:8px}.native-batch-inspector label{display:grid;gap:5px;font-size:12px;margin:8px 0}.native-batch-inspector label:has(input[type=checkbox]){display:flex;align-items:flex-start;gap:7px}
+.native-batch-scope{padding:8px 10px;background:var(--surface-soft,#f7f3fb);border:1px solid var(--border,#ded6e8);border-radius:10px}.native-batch-scope>label:last-child{font-size:11px}
+.native-batch-inspector nav{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;padding:5px 0;background:var(--surface,#fff)}.native-batch-inspector nav button{font-size:12px;min-height:34px;padding:5px 9px}.native-batch-inspector nav button[aria-selected=true]{background:#68449c;color:#fff;border-color:#68449c}
+.native-batch-selection-tools{display:flex;flex-wrap:wrap;gap:4px}.native-batch-selection-tools button{font-size:11px;padding:4px 8px;min-height:30px}
+.native-batch-object-list{list-style:none;padding:0;margin:10px 0}.native-batch-object-list>li{display:flex;align-items:center;justify-content:space-between;gap:5px;padding-block:4px;border-bottom:1px solid var(--border,#e7e0ed)}.native-batch-object-list label{flex:1;min-width:0;margin:4px 0}.native-batch-object-list small{display:block;font-size:10px;opacity:.75}.native-batch-object-list button{font-size:11px;padding:3px 6px;min-height:28px}
+.native-batch-inspector details>button{display:block;font-size:12px;min-height:32px;margin:5px 0}.native-batch-inspector details>strong{font-size:12px;display:block}
+.native-batch-field{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;align-items:end;padding:5px 0;border-bottom:1px solid var(--border,#e7e0ed)}.native-batch-field>div{display:flex;gap:5px;align-items:center;padding-bottom:8px}.native-batch-field input[type=number]{width:100%;min-width:0}.native-batch-field>select{margin-bottom:8px;min-width:0;width:100%}.native-batch-color input[type=color]{width:30px;min-width:30px;padding:2px}.native-batch-color input:not([type=color]){min-width:0;width:100%}
+.native-batch-preview{display:flex;flex-direction:column;min-width:0;min-height:0}.native-batch-preview>.skin-preview{flex:1;min-height:0;width:100%;max-width:none}.native-batch-result-summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:9px 12px;background:#f1ecfb;border:1px solid #d9cbea;border-radius:10px;font-size:12px;color:#49355f}.native-batch-result-summary>span{flex-basis:100%;font-size:11px}.native-batch-result-summary label{display:flex;align-items:center;gap:5px;font-size:11px;margin:0}
+.native-batch-result-summary>strong{order:1}.native-batch-result-summary>label{order:2;display:flex!important;align-items:center!important;width:auto!important;margin:0!important;gap:5px!important}.native-batch-result-summary>button{order:3;font-size:12px;min-height:30px;padding:3px 9px;margin-left:auto}.native-batch-result-summary>span{order:4}
+.native-batch-preview .skin-preview>.skin-preview-content>header,.native-batch-preview .skin-preview>.skin-preview-content>.skin-preview-note{display:none}
+.native-batch-error{padding:8px 10px;background:#fff2df;color:#7b431d;border-radius:8px}
+.native-batch-review{padding:0 20px 8px;font-size:12px;line-height:1.7}.native-batch-review summary{cursor:pointer;padding:8px 0}.native-batch-review details>div{max-height:250px;overflow:auto;background:var(--surface-soft,#f8f5fc);padding:8px 16px;border-radius:8px}.native-batch-review ol>li{margin-bottom:10px}
+.native-object-batch-dialog>footer{position:sticky;bottom:0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 20px;border-top:1px solid var(--border,#ded6e8);background:var(--surface,#fff);z-index:12}.native-object-batch-dialog>footer>div{display:flex;flex-wrap:wrap;gap:6px}.native-object-batch-dialog .native-batch-apply{background:#68449c;color:#fff;border-color:#68449c}
+.native-batch-selection-canvas{position:absolute;inset:0;z-index:7;overflow:hidden;pointer-events:none}.native-batch-selection-outline{position:absolute;box-sizing:border-box;border:2px solid #a885ed;box-shadow:0 0 0 1px #39255070}.native-batch-selection-outline[data-part=text]{border:1px solid #56bed3}.native-batch-selection-outline[data-part=button],.native-batch-selection-outline[data-part=return]{border-color:#e8b661}
+.native-batch-field>div>small{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;min-width:2ch}
+.app-shell .skin-editor .native-object-batch-dialog .native-batch-inspector nav button[aria-selected=true]{background:#68449c;color:#fff;border-color:#68449c}
+@media(max-width:820px){.native-batch-body{grid-template-columns:minmax(260px,1fr) minmax(220px,1fr);padding:10px;gap:8px}.native-object-batch-dialog>header,.native-object-batch-dialog>footer{padding:10px}.native-object-batch-dialog>footer button{font-size:12px}}
+@media(max-width:580px){.native-batch-body{display:flex;flex-direction:column;height:70dvh;overflow:auto}.native-batch-inspector{overflow:visible;padding:0}.native-batch-preview{min-height:380px;flex-shrink:0}.native-batch-field{grid-template-columns:1.2fr 1fr}}
+.native-preset-navigation{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-block:8px}
+.native-batch-selection-outline[data-focused=true]{border:3px solid #bca6ff;box-shadow:0 0 0 2px #392550}
+.native-object-batch-dialog[data-preset-selection] .layout-preset-parameter{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center}
+.native-object-batch-dialog[data-preset-selection] .native-batch-inspector .layout-preset-parameter label{margin:0;align-items:center}
+.native-style-recipe{margin-block:10px;padding:10px 12px;border:1px solid var(--border,#ded6e8);border-radius:10px;background:var(--surface-soft,#f7f3fb);font-size:12px}
+.native-style-recipe summary{cursor:pointer;font-weight:650}
+.native-style-recipe ul{list-style:none;margin:6px 0;padding:0;overflow-wrap:anywhere}
+.native-style-recipe li{padding-block:3px;border-bottom:1px solid var(--border,#ded6e8)}
+.native-style-recipe li>div{display:grid;gap:6px;padding:0 0 6px 23px}
+.native-style-recipe-actions{display:flex;flex-wrap:wrap;gap:5px}
+.native-style-recipe button{font-size:12px;padding:4px 9px;min-height:32px}
+.native-recipe-color{display:flex;align-items:center;gap:6px}
+.native-preset-selection-adjust{margin-block:6px;border-bottom:1px solid var(--border,#ded6e8);padding-bottom:6px}
+.native-preset-selection-adjust summary{cursor:pointer;font-size:12px}
+.native-preset-selection-actions{display:flex;flex-wrap:wrap;gap:5px;margin-block:5px}
+.native-preset-selection-actions>label{flex:1 1 150px;min-width:0}
+.native-preset-selection-actions>button{min-height:30px;padding:4px 8px;font-size:11px}
+.native-preset-scope{padding:8px 10px;margin-block:8px;border:1px solid var(--border,#ded6e8);border-radius:8px}
+.native-preset-scope summary{cursor:pointer;font-size:12px}
+.native-preset-scope .native-batch-scope{padding:0;border:0;background:none}
+.native-object-batch-dialog[data-preset-selection] .native-batch-result-summary label{white-space:nowrap}
+.native-selection-header-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.native-selection-header-actions button{white-space:nowrap}
+.native-object-batch-dialog[data-comparing] .native-batch-preview{overflow:auto}
+@media(max-width:650px){
+ .native-object-batch-dialog[data-preset-selection]>header{flex-wrap:wrap;gap:6px}
+ .native-selection-header-actions{justify-content:flex-start}
+}

@@ -5,11 +5,12 @@ import {
   type CompilerArtifactsV1,
   type CompilerDiagnostic
 } from "@world-studio/project-compiler";
-import { verifiedWebSaveSourceHashes, type CanonicalProject, type JsonObject, type JsonValue } from "@world-studio/project-domain";
+import { verifiedWebSaveSourceHashes, applyWebLayoutVariableActions, sha256, type WebLayoutInteraction, type CanonicalProject, type JsonObject, type JsonValue } from "@world-studio/project-domain";
 import {
   RUNTIME_VERSION,
   compactRuntimeHistoryV1,
   advanceRuntimeHistoryToPresentationV1,
+  advanceRuntimeHistoryV1,
   backRuntimeHistoryV1,
   backRuntimeHistoryToCursorV1,
   createRuntimeHistorySessionV1,
@@ -43,6 +44,7 @@ import {
   rehydrateRuntimePresentationHostV1,
   reconcileRuntimePresentationHostV1,
   settleRuntimePresentationEffectV1,
+  mergeCharacterPresentationEffectV1,
   type RuntimePresentationHostStateV1
 } from "@world-studio/runtime-host";
 import { createPlayerReplayEntryV1, loadPlayerReplayEntryV1, type PlayerReplayEntryV1, type PlayerReplayArtifactsV1 } from './player-replay-entry';
@@ -219,7 +221,7 @@ export interface PlayerCoreSnapshotV1 {
     | { readonly kind: "title" }
     | { readonly kind: "dialogue"; readonly speakerId: string; readonly textId: string; readonly text: string }
     | { readonly kind: "narration"; readonly textId: string; readonly text: string }
-    | { readonly kind: "choice"; readonly prompt: string; readonly options: readonly { readonly optionId: string; readonly label: string }[] }
+    | { readonly kind: "choice"; readonly prompt: string; readonly options: readonly { readonly optionId: string; readonly label: string; readonly disabled?:boolean; readonly disabledReason?:string; readonly sourceIndex?:number }[] }
     | { readonly kind: "wait"; readonly durationMilliseconds: number }
     | { readonly kind: "effect"; readonly descriptorId: string; readonly canCancel: boolean }
     | { readonly kind: "barrier"; readonly descriptorId: string; readonly reason: string }
@@ -565,6 +567,7 @@ export function advancePlayerCore(state: PlayerCoreState): PlayerCoreState {
 export function selectPlayerCoreChoice(state: PlayerCoreState, optionId: string): PlayerCoreState {
   const pending = state.runtimeState?.pendingChoice ?? null;
   if (state.status !== "waiting-choice" || state.runtimeState === null || pending === null) return state;
+  if (pending.options.some(option=>option.optionId === optionId && option.disabled)) return state;
   if (!pending.options.some((option) => option.optionId === optionId)) return playerError(state, "PLAYER_CHOICE_MISSING", `Choice option does not exist: ${optionId}`);
   const input: RuntimeInputV1 = {
     schemaVersion: 1,
@@ -760,7 +763,24 @@ export function schedulePlayerCorePlaybackV1(state: PlayerCoreState, policy: Pla
 }
 
 function eventAtHistoryCursor(history: RuntimeHistorySessionV1): RuntimeEventV1 | null {
-  return history.cursor === 0 ? null : history.entries[history.cursor - 1]?.event ?? null;
+  for (let i = history.cursor - 1; i >= 0; i--) {
+    const entry = history.entries[i]!;
+    if (entry.input?.kind !== "variablesChanged") return entry.event;
+  }
+  return null;
+}
+
+export function canApplyPlayerCoreLayoutVariablesV1(state: PlayerCoreState): boolean {
+  return ["presenting", "waiting-choice"].includes(state.status) && state.artifacts !== null && state.historySession !== null && state.runtimeState !== null && !state.runtimeState.pendingEffect && !state.runtimeState.pendingBarrier && state.currentEvent !== null && ["dialogue", "narration", "choice"].includes(state.currentEvent.kind);
+}
+export function applyPlayerCoreLayoutVariablesV1(state: PlayerCoreState, interaction: WebLayoutInteraction, variables: readonly JsonObject[]): { readonly ok: true; readonly state: PlayerCoreState; readonly summary: string } | { readonly ok: false; readonly message: string } {
+  if (!canApplyPlayerCoreLayoutVariablesV1(state)) return { ok: false, message: "请在游戏阅读或选择时使用变量按钮。" };
+  const runtime = state.runtimeState!, history = state.historySession!, calculated = applyWebLayoutVariableActions(interaction, variables, runtime.variables);
+  if (!calculated.ok) return calculated;
+  const input: RuntimeInputV1 = { schemaVersion: 1, kind: "variablesChanged", inputId: `player.ui.${sha256(JSON.stringify({ executionId: runtime.executionId, revision: runtime.stateRevision, tail: history.entries.at(-1)?.entryId ?? "", archive: history.archives.at(-1)?.archiveId ?? "", updates: calculated.updates }))}`, executionId: runtime.executionId, expectedStateRevision: runtime.stateRevision, logicalSequence: runtime.nextInputSequence, instructionId: state.currentEvent!.instructionId, updates: calculated.updates };
+  const moved = advanceRuntimeHistoryV1(state.artifacts!.story, history, { input });
+  if (moved.diagnostics.length) return { ok: false, message: "变量动作未能应用，当前剧情保持。" };
+  return { ok: true, summary: calculated.summary, state: { ...resetPlayback(state), runtimeState: moved.state, historySession: moved.session } };
 }
 
 function visibleHistoryEvent(event: RuntimeEventV1 | null): event is PlayerHistoryVisibleEventV1 {
@@ -770,7 +790,7 @@ function visibleHistoryEvent(event: RuntimeEventV1 | null): event is PlayerHisto
 function checkpointEffects(history: RuntimeHistorySessionV1, cursor = history.cursor) {
   const activeByChannel = new Map<string, import("@world-studio/runtime").RuntimeEffectIntentV1>();
   for (const entry of history.entries.slice(0, cursor)) {
-    for (const effect of entry.effects) activeByChannel.set(effect.channel, effect);
+    for (const effect of entry.effects) activeByChannel.set(effect.channel, mergeCharacterPresentationEffectV1(activeByChannel.get(effect.channel),effect));
     if (entry.input?.kind === "effectCancelled") {
       for (const [channel, effect] of activeByChannel) {
         if (effect.effectId === entry.input.effectId) activeByChannel.delete(channel);
@@ -805,7 +825,7 @@ function captureReplayEntries(state: Pick<PlayerCoreExecutionStateV1, 'artifacts
         if (entry !== null) entries = [...entries.filter(item => item.sceneId !== entry.sceneId), entry];
       }
     }
-    for (const effect of step.effects) effects.set(effect.channel, effect);
+    for (const effect of step.effects) effects.set(effect.channel, mergeCharacterPresentationEffectV1(effects.get(effect.channel),effect));
   }
   return entries;
 }
@@ -1071,8 +1091,8 @@ function presentation(state: PlayerCoreState): { readonly value: PlayerCoreSnaps
   }
   if (event?.kind === "choice") {
     const prompt = translatedPlayerText(state, entries, event.instructionId, event.prompt);
-    const options = event.options.map(({ optionId, label }) => ({ optionId, ...translatedPlayerText(state, entries, optionId, label) }));
-    return { value: { kind: "choice", prompt: prompt.text, options: options.map(({ optionId, text }) => ({ optionId, label: text })) }, fallbackUsed: prompt.fallback || options.some((option) => option.fallback) };
+    const options = (state.runtimeState?.pendingChoice?.options ?? event.options).map(({ optionId, label, disabled,disabledReason,sourceIndex }) => ({ optionId,...(disabled?{disabled:true}:{}),...(disabledReason?{disabledReason}:{}),...(sourceIndex===undefined?{}:{sourceIndex}), ...translatedPlayerText(state, entries, optionId, label) }));
+    return { value: { kind: "choice", prompt: prompt.text, options: options.map(({ text,fallback: _fallback,...option }) => ({ ...option, label: text })) }, fallbackUsed: prompt.fallback || options.some((option) => option.fallback) };
   }
   if (event?.kind === "wait") return { value: { kind: "wait", durationMilliseconds: event.durationMilliseconds }, fallbackUsed: false };
   if (event?.kind === "ending") {

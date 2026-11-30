@@ -41,7 +41,8 @@ describe("ProjectEntityManager", () => {
     create("变量", { "变量名称": "Trust", "变量类型": "number", "变量默认值": "3" });
     create("变量", { "变量名称": "Route", "变量类型": "string", "变量默认值": "common" });
     tab("章节与场景");
-    fireEvent.click(screen.getAllByRole("button", { name: "设为入口" }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: "场景操作：Ending" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "场景操作" })).getByRole("button", { name: "设为游戏开场" }));
     fireEvent.click(screen.getByRole("button", { name: "保存工程" }));
     await screen.findByText("已保存到工程目录");
     const reopened = await openProject(workspace);
@@ -57,10 +58,24 @@ describe("ProjectEntityManager", () => {
   });
   it("searches all entities and keeps ordering actions available", async () => {
     await setup();
+    const search = screen.getByRole("button", { name: "搜索作品内容" });
+    fireEvent.click(search);
+    const searchDialog = screen.getByRole("dialog", { name: "搜索作品内容" });
     set("搜索全部实体", "Main");
-    expect(screen.getByRole("list", { name: "搜索结果" })).toHaveTextContent("章节");
-    expect(screen.getByRole("button", { name: "Main上移" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Start上移" })).toBeDisabled();
+    const results = within(searchDialog).getByRole("list", { name: "搜索结果" });
+    expect(results).toHaveTextContent("章节");
+    expect(screen.getByRole("button", { name: "编辑场景：Start" })).toBeInTheDocument();
+    fireEvent.click(within(results).getByRole("button", { name: /Main/ }));
+    const editor = screen.getByRole("dialog", { name: "编辑章节" });
+    expect(searchDialog).not.toBeInTheDocument();
+    fireEvent.click(within(editor).getByRole("button", { name: "取消" }));
+    expect(search).toHaveFocus();
+    for (const [kind, name] of [["章节", "Main"], ["场景", "Start"]]) {
+      fireEvent.click(screen.getByRole("button", { name: `${kind}操作：${name}` }));
+      const actions = screen.getByRole("dialog", { name: `${kind}操作` });
+      expect(within(actions).getByRole("button", { name: `${name}上移` })).toBeDisabled();
+      fireEvent.click(within(actions).getByRole("button", { name: "关闭" }));
+    }
   });
   it("requires reference migration before deleting a character", async () => {
     const workspace = new MemoryWorkspace();
@@ -77,6 +92,7 @@ describe("ProjectEntityManager", () => {
     let serial = 0;
     render(<ProjectEntityManager session={session} workspace={workspace} onSession={() => undefined} onOpenEditor={() => undefined} idFactory={() => `migrate${++serial}`} />);
     tab("角色");
+    fireEvent.click(screen.getByRole("button", { name: "角色操作：A" }));
     fireEvent.click(screen.getByRole("button", { name: "删除角色A" }));
     const dialog = screen.getByRole("alertdialog", { name: "删除前引用分析" });
     expect(dialog).toHaveTextContent("speakerId");
@@ -92,6 +108,7 @@ describe("ProjectEntityManager", () => {
   it("moves a scene to another chapter without requiring a rename", async () => {
     const { workspace } = await setup();
     create("章节", { "新章节名称": "Second" });
+    fireEvent.click(screen.getByRole("button", { name: "场景操作：Start" }));
     fireEvent.click(screen.getByRole("button", { name: "修改场景：Start" }));
     fireEvent.change(screen.getByLabelText("新场景所属章节"), { target: { value: screen.getByRole("option", { name: "Second" }).getAttribute("value") } });
     fireEvent.click(screen.getByRole("button", { name: "保存场景" }));

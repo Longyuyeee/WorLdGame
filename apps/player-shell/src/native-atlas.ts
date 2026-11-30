@@ -1,5 +1,5 @@
 import { unzlib, unzlibSync } from "fflate";
-import { ImageResourceBudgetError, OrdinaryImageRetiringError, preflightPngPixels } from "./image-resource-policy";
+import { ImageRenderBudgetBusyError, ImageResourceBudgetError, OrdinaryImageRetiringError, preflightPngPixels } from "./image-resource-policy";
 import { readOrdinaryPngSource } from "./ordinary-png-source";
 import { createBlobDigest, createLosslessDicingRgbaDigest, parseLosslessDicingPngDeliveryManifest, type LosslessDicingPngDeliveryManifest } from "@world-studio/project-persistence";
 
@@ -109,6 +109,7 @@ const RENDER_BUDGET = 64 * 1024 * 1024;
 export const NATIVE_DECODE_TIMEOUT_MS = 5_000;
 let quarantinedGroups = 0;
 let ordinaryBitmapDecodes=0, ordinaryQuarantinedDecodes=0;
+let ordinaryImagePreparations = 0;
 const ordinaryReleaseWaiters = new Set<() => void>();
 export const nativeAtlasDiagnostics = () => ({ groups: cache.size, accountedBytes, peakBytes, budgetBytes: RENDER_BUDGET, activeDecodes, queuedDecodes: decodeQueue.length, peakDecodes, decodedGroups, cacheHits, quarantinedGroups, ordinaryBitmapDecodes, ordinaryQuarantinedDecodes, ordinaryReleaseWaiters: ordinaryReleaseWaiters.size });
 function publishDiagnostics() {
@@ -119,13 +120,20 @@ function publishDiagnostics() {
     document.documentElement.dataset.nativeAtlasScheduler = JSON.stringify(nativeAtlasDiagnostics());
   }
 }
-function reserve(bytes: number) { if (!Number.isSafeInteger(bytes) || bytes < 0 || accountedBytes + bytes > RENDER_BUDGET) throw new ImageResourceBudgetError("Atlas renderer memory budget exceeded"); accountedBytes += bytes; peakBytes = Math.max(peakBytes, accountedBytes); publishDiagnostics(); }
+function reserve(bytes: number) {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) throw new ImageResourceBudgetError("Invalid image reservation");
+  if (accountedBytes + bytes > RENDER_BUDGET) {
+    const BudgetError = ordinaryImagePreparations > 1 ? ImageRenderBudgetBusyError : ImageResourceBudgetError;
+    throw new BudgetError("Atlas renderer memory budget exceeded");
+  }
+  accountedBytes += bytes; peakBytes = Math.max(peakBytes, accountedBytes); publishDiagnostics();
+}
 
-/** No allocation or decode retry while an abandoned physical decode owns its
- * reservation. One bounded, cancellable presentation wait; never force-free. */
-export async function waitForOrdinaryImageRelease(signal: AbortSignal): Promise<void> {
+/** Wait for retiring decodes, or also for live preparations to release their temporary bytes. */
+export async function waitForOrdinaryImageRelease(signal: AbortSignal, includePreparing = false): Promise<void> {
   signal.throwIfAborted();
-  if (ordinaryQuarantinedDecodes === 0) return;
+  const pending = () => ordinaryQuarantinedDecodes > 0 || includePreparing && ordinaryImagePreparations > 0;
+  if (!pending()) return;
   await new Promise<void>((resolve, reject) => {
     let done = false;
     const finish = (error?: unknown) => {
@@ -133,7 +141,7 @@ export async function waitForOrdinaryImageRelease(signal: AbortSignal): Promise<
       clearTimeout(timer); signal.removeEventListener('abort', cancel); ordinaryReleaseWaiters.delete(receive); publishDiagnostics();
       error === undefined ? resolve() : reject(error);
     };
-    const receive = () => { if (ordinaryQuarantinedDecodes === 0) finish(); };
+    const receive = () => { if (!pending()) finish(); };
     const cancel = () => finish(signal.reason);
     const timer = setTimeout(() => finish(new DOMException('Prior image decode has not released', 'TimeoutError')), NATIVE_DECODE_TIMEOUT_MS);
     ordinaryReleaseWaiters.add(receive); signal.addEventListener('abort', cancel, { once: true }); publishDiagnostics();
@@ -149,6 +157,7 @@ export async function acquireOrdinaryCanvasImage(url: string, canvas: HTMLCanvas
   let bytes=0, encodedBytes=0, released=false, physicalPending=false;
   const clearBudget=()=>{if(!physicalPending){accountedBytes-=bytes;bytes=0;publishDiagnostics();}};
   const release=()=>{if(released)return;released=true;if(image){image.onload=image.onerror=null;image.src="";}canvas.width=canvas.height=0;clearBudget();};
+  ordinaryImagePreparations++;
   try {
     const owned=typeof createImageBitmap==="function";
     const source=owned?await readOrdinaryPngSource(url,signal,(width,height)=>{
@@ -207,6 +216,10 @@ export async function acquireOrdinaryCanvasImage(url: string, canvas: HTMLCanvas
     if(image)image.src="";
     return {source:canvas,width,height,release};
   } catch(error){release();throw error;}
+  finally {
+    ordinaryImagePreparations--;
+    for (const receive of [...ordinaryReleaseWaiters]) receive();
+  }
 }
 async function decode(group: NativeAtlasDelivery, manifest: LosslessDicingPngDeliveryManifest, needed: () => boolean, signal: AbortSignal): Promise<DecodedGroup> {
   signal.throwIfAborted();

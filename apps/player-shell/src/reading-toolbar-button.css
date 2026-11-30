@@ -1,0 +1,143 @@
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance] {
+  color: var(--toolbar-color, var(--layout-color, var(--player-ink, #f8f7ff)));
+  background: var(--toolbar-background, var(--layout-background, var(--player-panel, #111425)));
+  border-color: var(--toolbar-border-color, var(--layout-border-color, var(--player-muted, #77758b)));
+  font-size: var(--toolbar-font-size, var(--layout-font-size, inherit));
+  font-weight: var(--toolbar-font-weight, var(--layout-font-weight, inherit));
+  font-family: var(--toolbar-font, var(--layout-font, inherit));
+  text-align: var(--toolbar-align, var(--layout-align, center));
+  border-radius: var(--toolbar-radius, var(--layout-radius, 12px));
+  padding: var(--toolbar-padding, var(--layout-padding, 8px 14px));
+  border-width: var(--toolbar-border-width, var(--layout-border-width, 1px));
+  opacity: var(--toolbar-opacity, var(--layout-opacity, var(--toolbar-default-opacity, 1)));
+}
+
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance]:disabled,
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance][data-toolbar-preview-state="disabled"] { --toolbar-default-opacity: .45; }
+
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance]:not([data-toolbar-preview-state]):is(:hover, :focus-visible):not(:disabled),
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance][data-toolbar-preview-state="hover"] {
+  --toolbar-color: var(--layout-hover-color);
+  --toolbar-background: var(--layout-hover-background);
+  --toolbar-border-color: var(--layout-hover-border-color);
+  --toolbar-font-size: var(--layout-hover-font-size);
+  --toolbar-font-weight: var(--layout-hover-font-weight);
+  --toolbar-font: var(--layout-hover-font);
+  --toolbar-align: var(--layout-hover-align);
+  --toolbar-radius: var(--layout-hover-radius);
+  --toolbar-padding: var(--layout-hover-padding);
+  --toolbar-border-width: var(--layout-hover-border-width);
+  --toolbar-opacity: var(--layout-hover-opacity);
+  --toolbar-image: var(--layout-hover-image);
+  --toolbar-image-size: var(--layout-hover-image-size);
+  --toolbar-frame-source: var(--layout-hover-frame-source);
+  --toolbar-frame-slice: var(--layout-hover-frame-slice);
+  --toolbar-frame-width: var(--layout-hover-frame-width);
+  --toolbar-image-radius: var(--layout-hover-image-radius);
+  --toolbar-image-padding: var(--layout-hover-image-padding);
+  --toolbar-image-border-width: var(--layout-hover-image-border-width);
+}
+
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance]:not([data-toolbar-preview-state]):active:not(:disabled),
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance][data-toolbar-preview-state="pressed"] {
+  --toolbar-color: var(--layout-pressed-color);
+  --toolbar-background: var(--layout-pressed-background);
+  --toolbar-border-color: var(--layout-pressed-border-color);
+  --toolbar-font-size: var(--layout-pressed-font-size);
+  --toolbar-font-weight: var(--layout-pressed-font-weight);
+  --toolbar-font: var(--layout-pressed-font);
+  --toolbar-align: var(--layout-pressed-align);
+  --toolbar-radius: var(--layout-pressed-radius);
+  --toolbar-padding: var(--layout-pressed-padding);
+  --toolbar-border-width: var(--layout-pressed-border-width);
+  --toolbar-opacity: var(--layout-pressed-opacity);
+  --toolbar-image: var(--layout-pressed-image);
+  --toolbar-image-size: var(--layout-pressed-image-size);
+  --toolbar-frame-source: var(--layout-pressed-frame-source);
+  --toolbar-frame-slice: var(--layout-pressed-frame-slice);
+  --toolbar-frame-width: var(--layout-pressed-frame-width);
+  --toolbar-image-radius: var(--layout-pressed-image-radius);
+  --toolbar-image-padding: var(--layout-pressed-image-padding);
+  --toolbar-image-border-width: var(--layout-pressed-image-border-width);
+}
+
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance]:not([data-toolbar-preview-state]):disabled,
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance][data-toolbar-preview-state="disabled"] {
+  --toolbar-color: var(--layout-disabled-color);
+  --toolbar-background: var(--layout-disabled-background);
+  --toolbar-border-color: var(--layout-disabled-border-color);
+  --toolbar-font-size: var(--layout-disabled-font-size);
+  --toolbar-font-weight: var(--layout-disabled-font-weight);
+  --toolbar-font: var(--layout-disabled-font);
+  --toolbar-align: var(--layout-disabled-align);
+  --toolbar-radius: var(--layout-disabled-radius);
+  --toolbar-padding: var(--layout-disabled-padding);
+  --toolbar-border-width: var(--layout-disabled-border-width);
+  --toolbar-opacity: var(--layout-disabled-opacity);
+  --toolbar-image: var(--layout-disabled-image);
+  --toolbar-image-size: var(--layout-disabled-image-size);
+  --toolbar-frame-source: var(--layout-disabled-frame-source);
+  --toolbar-frame-slice: var(--layout-disabled-frame-slice);
+  --toolbar-frame-width: var(--layout-disabled-frame-width);
+  --toolbar-image-radius: var(--layout-disabled-image-radius);
+  --toolbar-image-padding: var(--layout-disabled-image-padding);
+  --toolbar-image-border-width: var(--layout-disabled-image-border-width);
+}
+
+.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-images] {
+  --layout-current-radius: var(--toolbar-radius, var(--layout-radius, 12px));
+  --layout-current-padding: var(--toolbar-padding, var(--layout-padding, 8px));
+  --layout-current-border-width: var(--toolbar-border-width, var(--layout-border-width, 1px));
+  background-image: var(--toolbar-image, var(--layout-normal-image));
+  background-size: var(--toolbar-image-size, var(--layout-normal-image-size));
+  background-position: center;
+  background-repeat: no-repeat;
+  border-image-source: var(--toolbar-frame-source, var(--layout-normal-frame-source));
+  border-image-slice: var(--toolbar-frame-slice, var(--layout-normal-frame-slice));
+  border-image-width: var(--toolbar-frame-width, var(--layout-normal-frame-width));
+  border-image-repeat: stretch;
+  border-radius: var(--toolbar-image-radius, var(--layout-normal-image-radius));
+  padding: var(--toolbar-image-padding, var(--layout-normal-image-padding));
+  border-width: var(--toolbar-image-border-width, var(--layout-normal-image-border-width));
+}
+
+.player-shell .player-compact-toolbar > button[data-toolbar-content] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: var(--toolbar-align, var(--layout-align, center));
+  gap: 6px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.reading-toolbar-label { overflow-wrap: anywhere; }
+.reading-toolbar-icon { flex: none; inline-size: 1.2em; block-size: 1.2em; object-fit: contain; line-height: 1.2; }
+.reading-toolbar-icon-contrast { display: none; }
+.player-shell[data-settings-high-contrast="true"] img.reading-toolbar-icon { display: none; }
+.player-shell[data-settings-high-contrast="true"] .reading-toolbar-icon-contrast { display: inline; }
+
+button[data-toolbar-icon-only] .reading-toolbar-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.player-shell .player-compact-toolbar[data-toolbar-flow] {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.player-shell .player-compact-toolbar[data-toolbar-flow]:not([data-toolbar-geometry]) {
+  max-inline-size: calc(100% - 28px);
+  max-block-size: min(36dvh, 190px);
+}
+
+.player-shell .player-compact-toolbar[data-toolbar-flow="wrap"] { flex-wrap: wrap; }
+.player-shell .player-compact-toolbar[data-toolbar-flow="scroll"] { flex-flow: row nowrap; }
+.player-shell .player-compact-toolbar[data-toolbar-flow="column"] { flex-flow: column nowrap; }
+.player-shell .player-compact-toolbar[data-toolbar-flow] > button { flex-shrink: 0; }

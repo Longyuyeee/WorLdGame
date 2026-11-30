@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { CanonicalProject, VariableScope, VariableType } from "@world-studio/project-domain";
 import { StudioIcon } from "./studio-icon";
 
@@ -28,8 +28,9 @@ function initialValues(project: CanonicalProject, target: EntityTarget): EntityV
   };
 }
 
-export function ProjectEntityDialog({ project, target, returnAfterCreate = false, error, onSubmit, onClose }: {
+export function ProjectEntityDialog({ project, target, returnAfterCreate = false, createSceneLabel, error, onSubmit, onClose }: {
   readonly project: CanonicalProject; readonly target: EntityTarget; readonly returnAfterCreate?: boolean;
+  readonly createSceneLabel?: string | undefined;
   readonly error: string | null; readonly onSubmit: (values: EntityValues) => void; readonly onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -37,11 +38,15 @@ export function ProjectEntityDialog({ project, target, returnAfterCreate = false
   const [values, setValues] = useState(baseline);
   const [cancelNotice, setCancelNotice] = useState(false);
   const dirty = JSON.stringify(values) !== JSON.stringify(baseline);
-  useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel?.open) panel?.showModal();
+    return () => { if (panel?.open) panel.close(); };
+  }, []);
   const update = <K extends keyof EntityValues>(key: K, value: EntityValues[K]) => { setValues(current => ({ ...current, [key]: value })); setCancelNotice(false); };
   const submit = (event: FormEvent) => { event.preventDefault(); onSubmit({ ...values, name: values.name.trim() }); };
   const label = ENTITY_LABELS[target.kind];
-  return <dialog className="entity-edit-dialog" ref={dialog} aria-labelledby="entity-dialog-title" onCancel={event => { if (dirty) { event.preventDefault(); setCancelNotice(true); } else onClose(); }}>
+  return <dialog className="entity-edit-dialog" ref={dialog} aria-labelledby="entity-dialog-title" onCancel={event => { event.preventDefault(); if (dirty) setCancelNotice(true); else onClose(); }}>
     <form onSubmit={submit}>
       <header><span className="entity-symbol" data-kind={target.kind}><StudioIcon name={target.kind === "character" ? "characters" : target.kind === "variable" ? "variables" : "story"} /></span><div><p className="eyebrow">{target.id ? "编辑作品内容" : "为故事添加内容"}</p><h2 id="entity-dialog-title">{target.id ? "编辑" : "创建"}{label}</h2></div></header>
       <label>{label}名称<input autoFocus required maxLength={100} aria-label={target.kind === "character" ? "角色显示名" : target.kind === "variable" ? "变量名称" : target.kind === "chapter" ? "新章节名称" : "新场景名称"} value={values.name} placeholder={target.kind === "character" ? "例如：小夏" : target.kind === "variable" ? "例如：好感度" : target.kind === "scene" ? "例如：雨后的车站" : "例如：重逢"} onChange={event => update("name", event.target.value)} /></label>
@@ -51,7 +56,7 @@ export function ProjectEntityDialog({ project, target, returnAfterCreate = false
       {target.id && <details><summary>技术信息</summary><code>{target.id}</code></details>}
       {error && <p className="entity-form-error" role="alert">{error}</p>}
       {cancelNotice && <p role="status">还有未保存的输入。请保存，或点击“放弃修改”关闭。</p>}
-      <footer><button type="button" onClick={onClose}>{dirty ? "放弃修改" : "取消"}</button><button className="studio-primary" disabled={!values.name.trim() || (!!target.id && !dirty)}>{target.id ? `保存${label}` : returnAfterCreate && target.kind === "scene" ? "创建并写作" : `创建${label}`}</button></footer>
+      <footer><button type="button" onClick={onClose}>{dirty ? "放弃修改" : "取消"}</button><button className="studio-primary" disabled={!values.name.trim() || (!!target.id && !dirty)}>{target.id ? `保存${label}` : target.kind === "scene" ? createSceneLabel ?? (returnAfterCreate ? "创建并写作" : "创建场景") : `创建${label}`}</button></footer>
     </form>
   </dialog>;
 }

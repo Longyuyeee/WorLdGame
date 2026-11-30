@@ -1,0 +1,168 @@
+.appearance-flow-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(1280px, calc(100vw - 32px));
+  height: min(860px, calc(100dvh - 32px));
+  overflow: hidden;
+}
+
+.appearance-flow-dialog > header {
+  flex-shrink: 0;
+}
+
+.appearance-flow-dialog > header > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.appearance-flow-body {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(190px, 22vw, 256px);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.appearance-flow-inspector {
+  grid-row: 1;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-inline-start: 1px solid var(--wg-color-border-subtle, #ded6e8);
+}
+
+.appearance-flow-tools,
+.appearance-flow-tools > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.appearance-flow-tools {
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #ded6e8);
+  border-radius: 10px;
+}
+
+.appearance-flow-commands { display: grid; gap: 10px; padding: 0; border: 0; }
+.appearance-flow-commands > div:first-child { justify-content: space-between; }
+.appearance-flow-commands > div:last-child { display: grid; }
+.appearance-flow-commands button { width: 100%; text-align: start; }
+.appearance-flow-commands .appearance-flow-source:not(:disabled) {
+  color: var(--studio-accent);
+  background: var(--studio-accent-soft);
+  border-color: var(--studio-accent);
+}
+.appearance-flow-inspector .appearance-flow-choice-pick > [role="group"] {
+  flex: 1 1 100%;
+  max-height: 180px;
+  overflow: auto;
+}
+.appearance-flow-inspector .appearance-flow-tools label { width: 100%; display: grid; }
+.appearance-flow-inspector .appearance-flow-tools select { width: 100%; }
+
+.appearance-flow-tools span {
+  font-size: 12px;
+  color: var(--text-secondary, #646476);
+}
+
+.appearance-flow-tools label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.appearance-flow-tools select {
+  max-width: 100%;
+}
+
+.appearance-flow-choice-pick button[aria-pressed="true"],
+.appearance-flow-compare button[aria-pressed="true"] {
+  background: var(--surface-soft, #f2ecfc);
+  border-color: var(--accent, #68449c);
+}
+
+.appearance-flow-choice-pick button small {
+  margin-inline-start: 6px;
+  color: var(--text-secondary, #646476);
+}
+
+.appearance-flow-choice-pick:is([aria-label="试玩页面对象多选"],[aria-label="试玩图层多选"]) > [role="group"] {
+  flex: 1 1 360px;
+  max-height: 92px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.appearance-flow-choice-pick .appearance-flow-choice-apply:not(:disabled) {
+  background: var(--accent, #68449c);
+  border-color: var(--accent, #68449c);
+  color: white;
+}
+
+.appearance-flow-compare > strong {
+  font-size: 13px;
+}
+
+.appearance-flow-dialog .appearance-flow-body > .skin-preview {
+  grid-row: 1;
+  grid-column: 1;
+  width: auto;
+  height: 100%;
+  max-width: none;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 14px;
+}
+.appearance-flow-dialog .skin-preview--fit > .skin-preview-content { overflow: hidden; }
+.appearance-flow-dialog .skin-preview--fit .skin-preview-holder { flex: 1 1 0; min-height: 0; }
+.appearance-flow-dialog .skin-preview-tools .appearance-viewport-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.appearance-flow-dialog .appearance-viewport-trigger small { color: var(--wg-color-text-secondary); }
+
+.skin-combo-playtest .appearance-flow-body {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.skin-combo-playtest-controls {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px;
+  border-block-end: 1px solid var(--wg-color-border-subtle, #ded6e8);
+}
+
+.skin-combo-playtest-controls button { min-height: 32px; }
+
+@media (max-height: 480px) {
+  .appearance-flow-dialog > header { padding: 8px 12px; gap: 8px; }
+  .appearance-flow-dialog > header h3 { font-size: 17px; margin-block: 0 3px; }
+  .appearance-flow-dialog > header p { margin: 0; font-size: 11px; }
+  .appearance-flow-inspector { padding: 7px 9px; }
+  .appearance-flow-dialog .appearance-flow-body > .skin-preview { padding: 7px; }
+  .appearance-flow-dialog .skin-preview-tools { margin-block: 0 5px; }
+  .skin-combo-playtest-controls { padding: 4px 8px; }
+}
+
+@media (max-width: 720px) {
+  .appearance-flow-dialog[open] { width: calc(100vw - 16px); height: calc(100dvh - 16px); }
+  .appearance-flow-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) clamp(132px, 30dvh, 235px); }
+  .appearance-flow-inspector { grid-column: 1; grid-row: 2; border-inline-start: 0; border-block-start: 1px solid var(--wg-color-border-subtle); padding: 9px; }
+  .appearance-flow-commands > div:last-child { display: flex; }
+  .appearance-flow-commands button { width: auto; flex: 1 1 auto; }
+  .appearance-flow-dialog .appearance-flow-body > .skin-preview { min-height: 0; padding: 8px; }
+}

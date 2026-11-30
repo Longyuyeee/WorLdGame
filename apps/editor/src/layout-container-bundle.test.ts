@@ -1,0 +1,5 @@
+import {expect,it} from 'vitest';
+import {containerFixture} from './layout-container.fixture';
+import {captureLayoutComponentGroup} from './layout-component-groups';
+import {exportLayoutGroupBundle,readLayoutGroupBundle} from './layout-group-bundle';
+it('carries live container rules and independent phone member settings through a standalone group bundle',async()=>{const f=containerFixture(),page={...f.page,containers:[{...f.container,members:f.container.members.map((m,i)=>i?m:{...m,mobile:{width:120,height:80,align:'center' as const}}),mobile:{...f.container.desktop,direction:'grid' as const,columns:2}}]},group=captureLayoutComponentGroup(page,'menu',f.ids,'component_group_1','响应资料区'),bytes=await exportLayoutGroupBundle(f.project,group,null,'',false),read=await readLayoutGroupBundle(bytes);expect(read.group).toEqual(group);expect(read.group.containers![0]!.mobile?.direction).toBe('grid');expect(read.group.containers![0]!.members[0]!.mobile?.height).toBe(80);expect(f.page.containers[0]!.members[0]).not.toHaveProperty('mobile');});

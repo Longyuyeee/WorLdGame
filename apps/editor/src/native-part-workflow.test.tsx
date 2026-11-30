@@ -1,0 +1,16 @@
+import {pickLayoutObject} from './pick-layout-object.test-helper';
+import {useState} from 'react';
+import {fireEvent,render,screen} from '@testing-library/react';
+import {expect,it,vi} from 'vitest';
+import {defaultWebPlayerLayout,defaultWebPlayerScreens,type WebPlayerScreens,type WebLayoutVisualState} from '@world-studio/project-domain';
+import {readingLayoutDirectFixture} from './reading-layout-direct.fixture';
+import {PlayerLayoutSettings} from './PlayerLayoutSettings';
+const canvasEdit=vi.fn();
+function Host(){const f=readingLayoutDirectFixture(),[screens,setScreens]=useState(defaultWebPlayerScreens()),[device,setDevice]=useState<'desktop'|'mobile'>('desktop'),[state,setState]=useState<WebLayoutVisualState>('normal'),[selection,setSelection]=useState('primary');return <><PlayerLayoutSettings canvasEditing onCanvasEditingChange={canvasEdit} value={{...defaultWebPlayerLayout(),save:f.page}} surface='save' project={f.project} screens={screens} onScreensChange={setScreens} onChange={vi.fn()} selection={selection} setSelection={setSelection} device={device} setDevice={setDevice} visualState={state} onVisualStateChange={setState} templates={[]} onTemplatesChange={vi.fn()}/><output data-testid='parts'>{JSON.stringify(screens)}</output></>;}
+it('selects native groups in the shared workspace, authors state/phone overrides and reuses/reset all states',()=>{
+ render(<Host/>);pickLayoutObject('native_button');fireEvent.click(screen.getByRole('button',{name:'外观与状态'}));expect(canvasEdit).toHaveBeenCalledWith(false);expect(screen.queryByRole('button',{name:'结束画面布局编辑'})).not.toBeInTheDocument();expect(screen.getByRole('region',{name:'原生部件外观编辑'})).toBeVisible();expect(screen.getByText('本状态图片与九宫格')).toBeInTheDocument();
+ fireEvent.click(screen.getByLabelText('自定义背景颜色'));fireEvent.change(screen.getByLabelText('部件背景颜色HEX'),{target:{value:'#7755aa'}});fireEvent.click(screen.getByRole('button',{name:'悬停'}));fireEvent.click(screen.getByLabelText('自定义背景颜色'));fireEvent.change(screen.getByLabelText('部件背景颜色HEX'),{target:{value:'#aa5588'}});
+ fireEvent.change(screen.getByLabelText('布局调整设备'),{target:{value:'mobile'}});fireEvent.click(screen.getByLabelText('自定义字号'));fireEvent.change(screen.getByLabelText('部件字号'),{target:{value:'21'}});let value=JSON.parse(screen.getByTestId('parts').textContent!) as WebPlayerScreens;expect(value.parts!.save!.button).toMatchObject({common:{normal:{background:'#7755aa'},hover:{background:'#aa5588'}},mobile:{hover:{fontSize:21}}});
+ pickLayoutObject('native_return');fireEvent.click(screen.getByRole('button',{name:'保存与复用'}));fireEvent.click(screen.getByText('复用其他部件的整组状态外观'));fireEvent.change(screen.getByLabelText('原生部件外观来源'),{target:{value:'save:button:mobile'}});fireEvent.click(screen.getByRole('button',{name:'取用整组部件外观'}));value=JSON.parse(screen.getByTestId('parts').textContent!);expect(value.parts!.save!.return!.mobile).toMatchObject({normal:{background:'#7755aa'},hover:{background:'#aa5588',fontSize:21}});
+ fireEvent.click(screen.getByRole('button',{name:'恢复当前部件组手机继承'}));value=JSON.parse(screen.getByTestId('parts').textContent!);expect(value.parts!.save!.return).toBeUndefined();expect(value.parts!.save!.button!.common!.hover!.background).toBe('#aa5588');
+});

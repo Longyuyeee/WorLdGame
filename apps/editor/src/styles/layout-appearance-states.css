@@ -1,0 +1,22 @@
+.layout-appearance-editor, .layout-appearance-states, .layout-appearance-detail, .layout-appearance-meter { display: grid; gap: 12px; min-width: 0; }
+.layout-appearance-tabs, .layout-appearance-starts, .layout-appearance-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.layout-appearance-tabs { padding: 4px; border-radius: 12px; background: #9272b510; }
+.layout-appearance-tabs button[aria-pressed=true] { background: #9d7acc25; border-color: #9d7acc; }
+.layout-appearance-states { padding: 10px; border: 1px solid #a28ac044; border-radius: 12px; }
+.layout-appearance-states p { margin: 0; line-height: 1.7; }
+.layout-appearance-starts button:last-child { grid-column: 1/-1; }
+.layout-appearance-state-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; max-height: 210px; overflow-y: auto; }
+.layout-appearance-state-list button { display: flex; align-items: center; gap: 6px; text-align: left; }
+.layout-appearance-state-list strong { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.layout-appearance-state-list small { font-size: 10px; }
+.layout-appearance-state-list button[aria-pressed=true] { border-color: #a582c5; background: #a582c510; }
+.layout-appearance-swatch { width: 18px; height: 18px; flex: 0 0 18px; border: 1px solid #8886; border-radius: 6px; }
+.layout-appearance-preview-note { padding: 9px; border-radius: 8px; background: #9d7acc12; }
+.layout-appearance-detail summary { min-height: 36px; padding-block: 8px; cursor: pointer; }
+.app-shell .settings-workspace .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-appearance-editor :is(input,select,button,textarea) { min-width: 0; max-width: 100%; box-sizing: border-box; min-height: 44px; white-space: normal; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-appearance-editor { max-width: 100%; box-sizing: border-box; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-appearance-check { display: flex; align-items: center; min-height: 44px; gap: 8px; }
+.app-shell .settings-workspace .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-appearance-editor input[type=checkbox] { width: 18px; min-width: 18px; min-height: 18px; height: 18px; margin: 0; flex: 0 0 18px; }
+.layout-appearance-meter .layout-style-color, .layout-appearance-editor .layout-style-field > .layout-style-color { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 6px; align-items: center; }
+.layout-appearance-meter input[type=color] { width: 100%; height: 44px; padding: 3px; }
+.layout-appearance-editor :is(.layout-style-override,.layout-style-transparent) { min-height: 44px; align-items: center; }

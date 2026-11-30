@@ -1,0 +1,82 @@
+@import "./reading-motion-triggers.css";
+
+.choice-availability-dialog > header, .choice-availability-dialog > footer { padding:12px 18px; }
+.choice-availability-dialog .reading-motion-trigger-body { grid-template-columns:minmax(310px,.84fr) minmax(0,1.16fr); gap:14px; padding:12px 18px; }
+.choice-availability-dialog :is(.reading-motion-trigger-inspector,.reading-motion-trigger-preview) { display:flex; flex-direction:column; gap:10px; overflow:auto; }
+.choice-mobile-panes { display:none; }
+.choice-condition-targets { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; flex:none; }
+.choice-condition-targets > button { display:flex; flex-direction:column; align-items:flex-start; text-align:left; }
+.choice-condition-targets > button small { margin:1px 0 0; color:var(--wg-color-text-secondary,#596982); }
+.choice-condition-modes { display:flex; flex-wrap:wrap; gap:6px; }
+.app-shell .choice-availability-dialog :is(.choice-condition-targets,.choice-condition-modes,.choice-mobile-panes) > button[aria-pressed="true"] {
+  color:var(--wg-color-text-primary,#153b32); background:color-mix(in srgb,#5ca594 19%,var(--wg-color-bg-surface-1,#fff)); border-color:#6da798;
+}
+.app-shell dialog.choice-availability-dialog label { display:flex; flex-direction:column; gap:5px; padding:0; margin:0; min-width:0; }
+.app-shell dialog.choice-availability-dialog .choice-condition-toggle, .app-shell dialog.choice-availability-dialog .choice-condition-copy > label {
+  flex-direction:row; align-items:center; gap:8px;
+}
+.choice-availability-dialog label :is(input:not([type="checkbox"]),select) { width:100%; }
+.app-shell dialog.choice-availability-dialog .choice-condition-control {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:0; padding:10px; min-width:0; border:1px solid #91aab855; border-radius:10px;
+}
+.choice-condition-rules, .choice-condition-results { list-style:none; margin:0; padding:0; }
+.choice-condition-rules { display:grid; gap:6px; }
+.choice-condition-rule {
+  display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr) minmax(0,.8fr); gap:6px; padding:7px;
+  border:1px solid #91aab844; border-radius:8px; background:var(--wg-color-bg-surface-2,#f4f7fb);
+}
+.choice-rule-heading { grid-column:1/-1; display:flex; align-items:center; gap:6px; font-size:12px; }
+.choice-rule-heading > button { margin-inline-start:auto; }
+.app-shell dialog.choice-availability-dialog .choice-rule-heading > button { min-height:27px; padding:3px 7px; }
+.choice-rule-match { border-radius:99px; background:#edbe6b33; color:var(--wg-color-text-primary,#754b14); padding:2px 6px; font-size:11px; }
+.choice-rule-match[data-matched="true"] { background:#64bba833; }
+.choice-rule-add { justify-self:start; }
+.choice-expression-replace { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.choice-expression-variables { overflow-wrap:anywhere; }
+.choice-expression-variables ul { font-size:12px; padding-inline-start:18px; }
+.choice-condition-variables, .choice-condition-copy {
+  flex:none; border:1px solid #91aab855; border-radius:9px; padding:8px 10px;
+  background:color-mix(in srgb,#5ca594 8%,var(--wg-color-bg-surface-1,#fff));
+}
+.choice-availability-dialog summary { cursor:pointer; font-size:13px; font-weight:600; }
+.choice-condition-copy > button { margin:6px 5px 0 0; }
+.choice-condition-copy > label { padding-block:4px!important; }
+.choice-condition-message:empty { display:none; }
+.choice-trial-fields { display:grid; gap:6px; max-height:min(185px,24dvh); overflow:auto; padding:4px 2px; }
+.choice-availability-dialog .choice-trial-fields label {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; margin:4px 0;
+}
+.choice-trial-fields p { margin:0; }
+.choice-trial-fields label > span, .choice-condition-results span { overflow-wrap:anywhere; }
+.choice-condition-results { display:flex; flex-wrap:wrap; gap:6px; flex:none; }
+.choice-condition-results li {
+  padding:6px 8px; border:1px solid #799cb144; border-radius:8px; font-size:12px; display:grid;
+  grid-template-columns:auto minmax(0,1fr); gap:2px 7px; background:#abd8c71c; max-width:100%;
+}
+.choice-condition-results strong { color:var(--wg-color-text-primary,#347660); }
+.choice-condition-results small { grid-column:2; margin:0; overflow-wrap:anywhere; }
+.choice-condition-results [data-result="locked"] { background:#ebca8625; }
+.choice-condition-results [data-result="hidden"] { background:#9aa4b520; }
+.choice-condition-results [data-result="error"] { background:#bd536327; }
+.choice-condition-warning { padding:8px 10px; border:1px solid #d6b16c88; border-radius:8px; background:#f5dca52b; }
+.app-shell dialog.choice-availability-dialog .reading-motion-trigger-preview>.skin-preview { flex:1 0 170px; min-height:170px; }
+.choice-availability-dialog .skin-preview-tools { flex-wrap:wrap; }
+.choice-availability-dialog .skin-preview-tools select { width:auto; }
+.choice-availability-dialog .skin-preview-tools > button { white-space:nowrap; }
+.choice-availability-dialog > footer > div { display:flex; gap:6px; }
+.app-shell dialog.choice-availability-dialog > footer > button:disabled { opacity:1; background:var(--wg-color-bg-surface-2,#edf1f4); color:var(--wg-color-text-secondary,#53637a); }
+.choice-inspector__availability { margin-top:8px; }
+.choice-inspector__availability > small { display:block; line-height:1.6; margin-top:5px; }
+
+@media(max-width:760px) {
+  .choice-availability-dialog { width:calc(100vw - 16px); height:calc(100dvh - 16px); max-height:none; }
+  .choice-availability-dialog > header,.choice-availability-dialog > footer { padding:8px 10px; }
+  .choice-mobile-panes { display:flex; padding:6px 10px; gap:6px; border-bottom:1px solid #91aab855; }
+  .choice-availability-dialog .reading-motion-trigger-body { grid-template-columns:minmax(0,1fr); overflow:hidden; padding:8px; }
+  .choice-availability-dialog [data-pane="rules"] .reading-motion-trigger-preview,
+  .choice-availability-dialog [data-pane="preview"] .reading-motion-trigger-inspector { display:none; }
+  .choice-condition-rule { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .choice-condition-rule > label:first-of-type { grid-column:1/-1; }
+  .app-shell dialog.choice-availability-dialog > footer button { padding-inline:6px; min-width:0; }
+  .choice-availability-dialog .reading-motion-trigger-inspector { padding-right:4px; }
+}

@@ -1,0 +1,37 @@
+import { expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { createGalSettingsApplicationV1, withProjectSettings } from "@world-studio/gal-settings";
+import { applyWebPlayerAppearance, createProjectTemplate, DEFAULT_WEB_PLAYER_APPEARANCE, defaultWebPlayerSkin, type WebReadingRevealPhrase } from "@world-studio/project-domain";
+import { readingGlyphs, readingRevealPhraseMatches, readingRevealSchedule, readingRevealPlan, ReadingTextGlyphs } from "./reading-text-reveal";
+import { PlayerShell } from "./PlayerShell";
+const rule=(text:string,id="revealphrase_one"):WebReadingRevealPhrase=>({id,enabled:true,match:"all",parts:[{text}]});
+const base=()=>createProjectTemplate("短语编排","018f08d8-71a1-7bc2-a627-2f4a843ee542");
+it("matches repeated literals with first/all, disabled and priority rules while rejecting partial graphemes and ruby",()=>{
+ const glyphs=readingGlyphs("月光｜月光《げっこう》月光👨‍👩‍👧‍👦e\u0301","zh-CN")!,all=rule("月光");expect(readingRevealPhraseMatches(glyphs,[all])).toHaveLength(3);expect(readingRevealPhraseMatches(glyphs,[{...all,match:"first"}])).toHaveLength(1);expect(readingRevealPhraseMatches(glyphs,[{...all,enabled:false}])).toEqual([]);
+ const split={...all,parts:[{text:"月"},{text:"光"}]};expect(readingRevealPhraseMatches(glyphs,[split])).toHaveLength(2);expect(readingRevealPhraseMatches(glyphs,[rule("👨"),rule("e","revealphrase_e")])).toEqual([]);
+ const overlap=rule("月光月光","revealphrase_overlap");expect(readingRevealPhraseMatches(glyphs,[all,overlap]).map(row=>row.phraseId)).toEqual([all.id,all.id,all.id]);expect(readingRevealPhraseMatches(glyphs,[overlap,all]).map(row=>row.phraseId)).toEqual([overlap.id,all.id]);
+});
+it("merges automatic groups or splits a literal without changing unrelated text and preserves per-part settings",()=>{
+ const glyphs=readingGlyphs("alpha beta gamma!","en")!,phrase=rule("alpha beta "),config={effect:"fade" as const,interval:40,duration:200,group:"word" as const,groupInterval:400,phrases:[phrase]};
+ const merged=readingRevealSchedule(glyphs,config,"en");expect(merged.groups.map(row=>glyphs.slice(row.start,row.end).map(unit=>unit.text).join(""))).toEqual(["alpha beta ","gamma!"]);
+ const split=readingRevealSchedule(glyphs,{...config,phrases:[{...phrase,parts:[{text:"alpha ",value:{color:"#ffcc88"}},{text:"beta ",value:{effect:"rise",duration:600}}]}]},"en");expect(split.groups.map(row=>row.value)).toEqual([{color:"#ffcc88"},{effect:"rise",duration:600},undefined]);expect(split.groups.map(row=>row.at)).toEqual([0,400,800]);
+ const miss=readingRevealSchedule(readingGlyphs("other words","en")!,config,"en");expect(miss.groups.some(row=>row.phraseId)).toBe(false);
+});
+it("includes local delay, stagger and duration in the maximum completion time, speed scaling and 30-second bound",()=>{
+ const text="甲乙丙",glyphs=readingGlyphs(text,"zh-CN")!,config={effect:"fade" as const,interval:100,duration:200,phrases:[{...rule("甲乙"),parts:[{text:"甲乙",value:{effect:"fade" as const,duration:1200,delay:400,stagger:100}}]}]},app=createGalSettingsApplicationV1(base().settings,"web");
+ expect(readingRevealPlan(text,glyphs,config,app,"project")).toMatchObject({offsets:[400,500,100],durations:[1200,1200,200],duration:1700});expect(readingRevealSchedule(glyphs,config).groups.map(row=>row.rank)).toEqual([1,0]);expect(readingRevealPlan(text,glyphs,config,app,"project",false,2)).toMatchObject({offsets:[200,250,50],duration:850});
+ const long="甲乙，".repeat(180),slow=readingRevealSchedule(readingGlyphs(long,"zh-CN")!,{...config,order:"reverse",interval:160,phrases:[{...rule("甲乙"),parts:[{text:"甲乙",value:{duration:1600,delay:4000,stagger:240}}]}]},"zh-CN",.5);expect(slow.duration).toBeLessThanOrEqual(30000);expect(Math.max(...slow.offsets.map((time,index)=>time+slow.durations[index]!))).toBeLessThanOrEqual(30000.000001);
+});
+it("renders local custom entrance over a fading paragraph in a muted player and keeps decoration when motion is reduced",()=>{
+ const original=base(),scene=original.scenes[0]!,phrase={...rule("月光"),parts:[{text:"月光",value:{effect:"custom" as const,scale:60,rotate:8,duration:900,delay:200,color:"#ffd58a",bold:true}}]},text="｜月光《げっこう》来了";
+ const project=applyWebPlayerAppearance({...original,scripts:{[scene.id]:{...original.scripts[scene.id]!,statements:[{id:"line",kind:"narration",textId:"text",text},{id:"end",kind:"end",endingName:"读完了"}]}}},{...DEFAULT_WEB_PLAYER_APPEARANCE,skin:{...defaultWebPlayerSkin(),readingObjects:{text:{reveal:{effect:"fade",interval:80,duration:200,phrases:[phrase]}}}}});
+ const {container,unmount}=render(<PlayerShell project={project} editorPreview={{autoStart:true,readingObject:{target:"text",state:"normal"}}}/>);expect(container.querySelector("main")).toHaveAttribute("data-player-muted","true");
+ const local=container.querySelector<HTMLElement>('[data-reading-reveal-phrase="revealphrase_one"]')!;expect(local).toHaveAttribute("data-reading-glyph-reveal","custom");expect(local.style.getPropertyValue("--reading-glyph-delay")).toBe("200ms");expect(local.style.getPropertyValue("--reading-glyph-duration")).toBe("900ms");expect(local.querySelector(".player-reading-arrival")).toHaveStyle({"--reading-arrival-scale":"0.6","--reading-arrival-rotate":"8deg"});expect(local.querySelector("ruby rt")).toHaveTextContent("げっこう");expect(container.querySelectorAll(".player-reading-arrival")).toHaveLength(1);
+ const reader=screen.getByRole("button",{name:"继续下一句"});fireEvent.click(reader);expect(reader).toHaveAttribute("data-text-ready","true");fireEvent.click(reader);expect(screen.getByText("读完了")).toBeVisible();unmount();
+ const reduced={...project,settings:withProjectSettings(project.settings,{accessibility:{reduceMotion:true}})},view=render(<PlayerShell project={reduced} editorPreview={{autoStart:true,readingObject:{target:"text",state:"normal"}}}/>);expect(screen.getByRole("button",{name:"继续下一句"})).toHaveAttribute("data-text-ready","true");expect(view.container.querySelector(".player-reading-arrival")).toBeNull();expect(view.container.querySelector(".player-reading-ink")).toHaveStyle({color:"#ffd58a",fontWeight:"bold"});view.unmount();
+ const missing={...reduced,scripts:{[scene.id]:{...reduced.scripts[scene.id]!,statements:[{id:"other",kind:"narration" as const,textId:"other_text",text:"太阳来了"}]}}},unmatched=render(<PlayerShell project={missing} editorPreview={{autoStart:true,readingObject:{target:"text",state:"normal"}}}/>);expect(unmatched.container.querySelector(".player-reading-glyph")).toBeNull();
+});
+it("uses a delayed one-step reveal for instant groups and lets more specific emphasis override local decoration",()=>{
+ const text="甲乙",glyphs=readingGlyphs(text,"zh-CN")!,config={effect:"custom" as const,interval:50,duration:500,phrases:[{...rule(text),parts:[{text,value:{effect:"instant" as const,delay:300,stagger:25,duration:1200,color:"#ffcc88"}}]}]};expect(readingRevealSchedule(glyphs,config)).toMatchObject({offsets:[300,325],durations:[1,1],duration:326});
+ const schedule=readingRevealSchedule(glyphs,config),view=render(<ReadingTextGlyphs glyphs={glyphs} plan={{effect:"custom",arrival:config,glyphDuration:500,...schedule}} offset={0} locale="zh-CN" emphasis={[{id:"emphasis_specific",phrase:"乙",enabled:true,match:"all",bold:false,underline:true,color:"#88ccff"}]}/>);expect(view.container.querySelector(".player-reading-ink")).toHaveStyle({color:"#ffcc88"});expect(view.container.querySelector('[data-reading-emphasis="emphasis_specific"]')).toHaveStyle({color:"#88ccff",textDecoration:"underline"});
+});

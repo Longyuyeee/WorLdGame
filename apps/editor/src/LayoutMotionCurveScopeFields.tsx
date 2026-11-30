@@ -1,0 +1,4 @@
+import type { LayoutMotionCurveScope } from "./layout-motion-curve-edit";
+export function LayoutMotionCurveScopeFields({value,onChange,prefix}:{value:LayoutMotionCurveScope;onChange:(scope:LayoutMotionCurveScope)=>void;prefix:string}){
+ return <div className="layout-motion-curve-scope" role="group" aria-label={`${prefix}范围`}><label>控制点<select aria-label={`${prefix}控制点范围`} value={value.side} onChange={e=>onChange({...value,side:e.target.value as LayoutMotionCurveScope["side"]})}><option value="both">两侧控制点</option><option value="outgoing">1 · 起侧</option><option value="incoming">2 · 终侧</option></select></label><label>坐标<select aria-label={`${prefix}坐标范围`} value={value.axis} onChange={e=>onChange({...value,axis:e.target.value as LayoutMotionCurveScope["axis"]})}><option value="both">横向与纵向</option><option value="x">只改横向</option><option value="y">只改纵向</option></select></label></div>;
+}

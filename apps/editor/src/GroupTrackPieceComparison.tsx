@@ -1,0 +1,37 @@
+import {useCallback,useId,useLayoutEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
+import {STORY_POSE_AXES,sampleStoryMotionTrack,type StoryPoseAxis} from '@world-studio/story-language';
+import type {CharacterPlaybackStatus} from '@world-studio/player-shell/layout';
+import {GroupTrackPieceContributions} from './GroupTrackPieceContributions';
+import {characterPoseTracks} from './character-pose-tracks';
+import {groupTrackPieceComparison,type GroupPieceComparisonMode} from './group-track-piece-comparison';
+import {GROUP_TRACK_PIECE_LIMIT,type GroupTrackRecipeStack,type GroupTrackRecipePiece} from './group-track-recipe-stack-settings';
+import type {CharacterTrackTimelineBinding} from './motion-editing-view';
+import {useMotionViewState} from './motion-editing-view';
+import './styles/group-piece-comparison.css';
+
+const names={x:'横移',y:'纵移',rotation:'旋转',scale:'缩放'};
+const modes=[['before','片段前','#8392a5'],['after','片段后','#a27ac5'],['final','最终结果','#24a59a']] as const;
+const display=(n:number)=>Number(n.toFixed(5));
+export function GroupTrackPieceComparison({scope,stack,piece,mode,onMode,onSelect,onBind,onSeek,onTakeOver}:{scope:string;stack:GroupTrackRecipeStack;piece:GroupTrackRecipePiece;mode:GroupPieceComparisonMode;onMode:(mode:GroupPieceComparisonMode)=>void;onSelect:(id:string)=>void;onBind:(binding:CharacterTrackTimelineBinding|null,owner:string)=>void;onSeek:(time:number,owner:string)=>void;onTakeOver:(axes:readonly StoryPoseAxis[],name:string,at:number)=>void}) {
+ const comparison=useMemo(()=>groupTrackPieceComparison(stack,piece.id),[stack,piece.id]),clip=comparison[mode] ?? comparison.final,owner=useId();
+ const [task,setTask]=useState<'compare'|'sources'|'edit'>('compare'),[axis,setAxis]=useState<StoryPoseAxis>('x'),[axes,setAxes]=useState<StoryPoseAxis[]>([...piece.settings.axes]),[name,setName]=useState(`第${comparison.segment+1}段自定轨道`),[error,setError]=useState('');
+ const [at,setAt]=useMotionViewState(`${scope}/comparison-position`,50),position=useRef(at);position.current=at;
+ const latest=useRef({onBind,onSeek,clip,setAt});latest.current={onBind,onSeek,clip,setAt};
+ const receive=useCallback((status:CharacterPlaybackStatus)=>{if(status.ready)latest.current.setAt(Number(Math.max(0,Math.min(100,status.time/latest.current.clip.duration*100)).toFixed(2)));},[]);
+ useLayoutEffect(()=>{latest.current.onBind({owner,label:'组合轨道同进度对照',clip,time:position.current*clip.duration/100,onPlayback:receive},owner);},[owner,JSON.stringify(clip),receive]);
+ useLayoutEffect(()=>()=>latest.current.onBind(null,owner),[owner]);
+ const seek=(value:number)=>{if(!Number.isFinite(value))return;const next=Math.max(0,Math.min(100,value));setAt(next);onSeek(next*clip.duration/100,owner);};
+ const tracks=useMemo(()=>{const rows=modes.map(([id,label,color])=>({id,label,color,points:comparison[id]?characterPoseTracks(comparison[id])[axis]:null})),values=rows.flatMap(t=>t.points?.map(p=>p.value) ?? []),min=Math.min(...values),max=Math.max(...values),spread=Math.max(max-min,axis==='scale'?.01:1);
+  return rows.map(t=>({...t,path:t.points?[...new Set([...Array.from({length:101},(_,i)=>i),...t.points.map(p=>p.at)])].sort((a,b)=>a-b).map((time,i)=>`${i?'L':'M'}${12+time*3.36},${(max===min?60:96-(sampleStoryMotionTrack(t.points!,time)-min)/spread*72).toFixed(3)}`).join(' '):''}));
+ },[comparison,axis]);
+ const unit=(clip.shape?.unit ?? 'px')==='px'?'px':clip.shape?.unit==='stage'?'% 舞台':'% 人物';
+ return <section className='group-piece-comparison' aria-label='组合轨道对照与独立编辑'>
+  <header><strong>第{comparison.segment+1}段 · 看清每一层，再接着改</strong><small>右侧：{modes.find(m=>m[0]===mode)![1]} · 同进度静音对照</small></header>
+  <nav className='group-piece-compare-modes' aria-label='舞台对照结果'>{modes.map(([id,label,color])=><button type='button' key={id} aria-label={`舞台对照：${label}`} aria-pressed={mode===id} disabled={!comparison[id]} onClick={()=>onMode(id)} style={{'--comparison-color':color} as CSSProperties}>{label}<small>{comparison[id]?`${comparison[id].duration}ms × ${comparison[id].repeat}`:'创建前无此段'}</small></button>)}</nav>
+  <div className='group-piece-compare-time'><label>共同进度<input aria-label='组合对照进度' type='range' min={0} max={100} step={.1} value={at} onChange={e=>seek(Number(e.target.value))}/></label><label>%<input aria-label='组合对照进度百分比' type='number' min={0} max={100} step={.1} value={at} onChange={e=>seek(Number(e.target.value))}/></label></div>
+  <nav className='group-piece-compare-tasks' aria-label='轨道对照任务'>{([['compare','效果对照'],['sources','来源归属'],['edit','接着编辑']] as const).map(([id,label])=><button type='button' key={id} aria-pressed={task===id} onClick={()=>setTask(id)}>{label}</button>)}</nav>
+  {task==='compare' && <><div className='group-piece-compare-axes'>{STORY_POSE_AXES.map(a=><button type='button' key={a} aria-label={`对照${names[a]}曲线`} aria-pressed={axis===a} onClick={()=>setAxis(a)}>{names[a]}</button>)}</div><svg className='group-piece-compare-chart' viewBox='0 0 360 122' role='img' aria-label={`${names[axis]}片段前后与最终结果曲线`}><path d='M12 24H348M12 60H348M12 96H348' stroke='currentColor' opacity='.08'/>{tracks.map(t=>t.points && <path key={t.id} d={t.path} fill='none' stroke={t.color} strokeWidth={t.id===mode?2.5:1.4} opacity={t.id===mode?1:.65} strokeDasharray={t.id==='final'?undefined:'4 3'}/>)}<path d={`M${12+at*3.36} 16V102`} stroke='currentColor' opacity='.5'/><text x='12' y='116'>0%</text><text x='326' y='116'>100%</text></svg><div className='group-piece-compare-legend'>{tracks.map(t=><span key={t.id} style={{color:t.color}}>{t.label} · {t.points?`${display(sampleStoryMotionTrack(t.points,at))}${axis==='rotation'?'°':axis==='scale'?'倍':unit}`:'无此段'}</span>)}</div><details className='group-piece-compare-numbers'><summary>查看四轨数值与节点数</summary><table aria-label='当前进度四轨数值'><thead><tr><th>{display(at)}%</th>{modes.map(([id,label])=><th key={id}>{label}</th>)}</tr></thead><tbody>{STORY_POSE_AXES.map(a=><tr key={a}><th>{names[a]}<small>{a==='rotation'?'°':a==='scale'?'倍':unit}</small></th>{modes.map(([id])=><td key={id}>{comparison[id]?display(sampleStoryMotionTrack(characterPoseTracks(comparison[id])[a],at)):'—'}</td>)}</tr>)}</tbody></table><small>{tracks.map(t=>`${t.label}：${t.points?.length ?? 0}节点`).join(' · ')}</small></details><small>曲线与数值使用各自原始周期的相同百分比；右侧舞台继续计算人物与阶段速度。切换对照不会采用到作品。</small></>}
+  {task==='sources' && <GroupTrackPieceContributions stack={stack} segment={comparison.segment} selected={piece.id} onSelect={onSelect}/>}
+  {task==='edit' && <div className='group-piece-takeover'><p>从最终结果取出自选轨道，放到本人的最后一个组合片段，直接进入时间轴。建立时画面保持，原片段继续保留。</p><fieldset><legend>独立编辑哪些轨道</legend>{STORY_POSE_AXES.map(a=><label key={a}><input type='checkbox' aria-label={`独立编辑${names[a]}轨道`} checked={axes.includes(a)} onChange={e=>setAxes(v=>e.target.checked?[...v,a]:v.filter(k=>k!==a))}/>{names[a]}</label>)}</fieldset><label>独立片段名称<input aria-label='最终轨道独立片段名称' value={name} maxLength={60} onChange={e=>setName(e.target.value)}/></label><small>所选轨道保存为此刻的固定结果；以后调整早期片段时，这些轨道由新片段控制，其他轨道继续跟随原组合。跳过或移除新片段可恢复原组合的控制。</small><button type='button' disabled={!axes.length || !name.trim() || stack.pieces.length>=GROUP_TRACK_PIECE_LIMIT} onClick={()=>{try{onTakeOver(axes,name,at);setError('');}catch(e){setError((e as Error).message);}}}>建立独立片段并编辑时间轴 →</button>{stack.pieces.length>=GROUP_TRACK_PIECE_LIMIT && <p role='note'>已达到12个片段，请先移除一个再建立。</p>}{error && <p role='alert'>{error}</p>}</div>}
+ </section>;
+}

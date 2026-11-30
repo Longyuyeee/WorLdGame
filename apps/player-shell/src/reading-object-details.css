@@ -1,0 +1,38 @@
+.player-shell[data-player-skin] [data-reading-object="choicePrompt"][data-reading-object] {
+  --reading-base-background:var(--player-panel,#111425); --reading-base-border-color:var(--player-muted,#c1bed2);
+  --reading-base-font:var(--skin-font-ui); --reading-base-font-size:clamp(20px,3vw,32px); --reading-base-font-weight:750;
+  --reading-base-padding:12px; --reading-base-radius:12px; --reading-base-align:center;
+}
+.player-shell[data-player-skin] [data-reading-object="choiceNumber"][data-reading-object] {
+  --reading-base-background:rgba(34,211,238,.12); --reading-base-color:#a5f3fc; --reading-base-font:var(--skin-font-ui);
+  --reading-base-font-size:1em; --reading-base-font-weight:800; --reading-base-padding:0px; --reading-base-radius:11px; --reading-base-border-width:0px;
+  height:auto; box-sizing:border-box; line-height:1.2; overflow-wrap:anywhere;
+}
+.player-shell[data-player-skin][data-player-theme="paper"] [data-reading-object="choiceNumber"][data-reading-object] { --reading-base-background:#f3d8e4; --reading-base-color:#6b3659; }
+.player-shell[data-player-skin] [data-number-side="end"] > [data-choice-number] { order:1; }
+.player-shell[data-player-skin] [data-reading-object="indicator"][data-reading-object] {
+  --reading-base-background:transparent; --reading-base-color:#67e8f9; --reading-base-font:var(--skin-font-ui); --reading-base-font-size:12px;
+  --reading-base-padding:0px; --reading-base-radius:0px; --reading-base-border-width:0px; --reading-base-align:inherit;
+  line-height:1.5; max-width:100%; overflow-wrap:anywhere;
+}
+.player-shell[data-player-skin][data-player-theme="paper"] [data-reading-object="indicator"][data-reading-object] { --reading-base-color:#625965; }
+.player-shell [data-reading-object="indicator"][data-indicator-align="start"] { justify-self:start; }
+.player-shell [data-reading-object="indicator"][data-indicator-align="center"] { justify-self:center; }
+.player-shell [data-reading-object="indicator"][data-indicator-align="end"] { justify-self:end; }
+.player-reading-indicator-symbol { display:inline-block; margin-inline-end:.5em; }
+[data-indicator-motion="blink"] .player-reading-indicator-symbol { animation:reading-indicator-breathe var(--reading-indicator-period,1200ms) ease-in-out infinite; }
+[data-indicator-motion="bounce"] .player-reading-indicator-symbol { animation:reading-indicator-bounce var(--reading-indicator-period,1200ms) ease-in-out infinite; }
+@keyframes reading-indicator-breathe { 50% { opacity:.35; } }
+@keyframes reading-indicator-bounce { 50% { transform:translateY(-.2em); } }
+.player-shell[data-player-skin] :is([data-reading-object="choicePrompt"],[data-reading-object="choiceNumber"],[data-reading-object="indicator"]) { -webkit-text-stroke:var(--reading-stroke-width) var(--reading-stroke-color); paint-order:stroke fill; text-shadow:var(--reading-text-shadow); }
+.player-shell [data-reading-object][hidden] { display:none !important; }
+.player-shell[data-reading-picking="true"] :is([data-reading-object],[data-reading-object] *),
+.player-shell:is([data-effective-reduce-motion="true"],[data-settings-reduce-flashing="true"]) .player-reading-indicator-symbol { animation:none !important; transition:none !important; }
+.player-shell[data-reading-picking="true"] [data-reading-object] { opacity:1; }
+.player-shell:not([data-host-activity="active"]) .player-reading-indicator-symbol { animation-play-state:paused; }
+@media (prefers-reduced-motion:reduce) { .player-reading-indicator-symbol { animation:none !important; } }
+@media (max-width:600px) {
+  .player-shell[data-layout-reading="true"] .player-dialogue > i[data-reading-object="indicator"] { display:block; }
+  .player-shell .player-reading-caption[data-indicator-align="center"] { left:50%; translate:-50% 0; }
+  .player-shell .player-reading-caption[data-indicator-align="end"] { left:auto; right:14px; }
+}

@@ -15,7 +15,20 @@ it('imports actual files sequentially, keeps duplicate names distinct, leaves a 
   vi.stubGlobal('indexedDB', new IDBFactory()); vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:batch'); vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {}); render(<App autosaveDebounceMs={60000} />); await ready(); fireEvent.click(within(screen.getByRole('navigation', { name: '主要功能' })).getByRole('button', { name: '素材' })); fireEvent.click(screen.getByRole('button', { name: '批量导入素材' }));
   fireEvent.change(screen.getByLabelText('选择批量素材文件'), { target: { files: [png(), png(), new File(['bad'], 'Broken.png', { type: 'image/png' })] } }); fireEvent.change(screen.getByLabelText('批量图片用途'), { target: { value: 'background' } }); fireEvent.change(screen.getByLabelText('素材名称 1'), { target: { value: '候车室背景' } }); fireEvent.click(within(dialog()).getByRole('button', { name: '导入所选 3 项' }));
   await waitFor(() => expect(dialog().querySelectorAll('[data-batch-state="success"]')).toHaveLength(2)); await waitFor(() => expect(dialog().querySelectorAll('[data-batch-state="error"]')).toHaveLength(1)); expect(dialog()).toHaveTextContent('已导入 2 / 3 项'); expect(dialog().querySelector('[data-batch-asset-id="scene_2"]')).toHaveAttribute('data-batch-state', 'success');
-  const first = dialog().querySelector('[data-batch-asset-id="scene"]')!; fireEvent.click(within(first as HTMLElement).getByRole('button', { name: '查看素材' })); expect(screen.queryByRole('dialog', { name: '批量导入素材' })).toBeNull(); await screen.findByRole('heading', { name: '候车室背景' }); expect(screen.getByLabelText('资源类型')).toHaveValue('background');
+  fireEvent.change(screen.getByLabelText('素材名称 3'), { target: { value: '修复后的背景' } });
+  fireEvent.change(screen.getByLabelText('替换素材文件 3'), { target: { files: [png()] } });
+  expect(screen.getByLabelText('素材名称 3')).toHaveValue('修复后的背景');
+  fireEvent.click(within(dialog()).getByRole('button', { name: '导入所选 1 项' }));
+  await waitFor(() => expect(dialog().querySelectorAll('[data-batch-state="success"]')).toHaveLength(3));
+  expect(dialog()).toHaveTextContent('已导入 3 / 3 项');
+  expect(dialog().querySelector('[data-batch-asset-id="broken"]')).toHaveAttribute('data-batch-state', 'success');
+  const first = dialog().querySelector('[data-batch-asset-id="scene"]')!;
+  fireEvent.click(within(first as HTMLElement).getByRole('button', { name: '查看素材' }));
+  expect(screen.queryByRole('dialog', { name: '批量导入素材' })).toBeNull();
+  const asset = await screen.findByRole('dialog', { name: '素材详情' });
+  expect(within(asset).getByRole('heading', { name: '候车室背景' })).toBeVisible();
+  fireEvent.click(within(asset).getByRole('button', { name: '改名或替换文件' }));
+  expect(within(screen.getByRole('dialog', { name: '改名或替换文件' })).getByLabelText('资源类型')).toHaveValue('background');
 }, 15000);
 it('does not overwrite an existing asset when the same filename is selected in a later batch', async () => {
   vi.stubGlobal('indexedDB', new IDBFactory()); vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:batch'); vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {}); render(<App autosaveDebounceMs={60000} />); await ready(); fireEvent.click(within(screen.getByRole('navigation', { name: '主要功能' })).getByRole('button', { name: '素材' }));

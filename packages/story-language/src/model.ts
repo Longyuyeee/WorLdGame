@@ -68,6 +68,9 @@ export interface ChoiceOptionNode extends SyntaxNodeBase {
   readonly targetLabel: string;
   readonly id?: EntityId;
   readonly trailingMetadata: string;
+  readonly visibleWhen?: string;
+  readonly enabledWhen?: string;
+  readonly disabledReason?: string;
 }
 
 export interface LabelNode extends SyntaxNodeBase {

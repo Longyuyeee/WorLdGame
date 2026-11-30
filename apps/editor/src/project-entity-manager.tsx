@@ -1,11 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { analyzeProjectEntityReferences, createCharacterEntity, createProjectService, createVariableEntity, executeProjectBatch, markProjectDirty, redoProject, saveLifecycleProject, searchProjectEntities, undoProject, type ProjectCommand, type ProjectLifecycleSession, type ProjectServiceState, type ProjectWorkspace } from "@world-studio/project-domain";
 import { ENTITY_LABELS, ProjectEntityDialog, SCOPE_LABELS, TYPE_LABELS, type EntityKind, type EntitySection, type EntityTarget, type EntityValues } from "./project-entity-dialog";
 import { StudioIcon } from "./studio-icon";
+import { WorkspaceDialog } from "./WorkspaceDialog";
 
 interface PendingDelete { readonly kind: EntityKind; readonly id: string; readonly name: string; readonly references: ReturnType<typeof analyzeProjectEntityReferences>; }
+interface EntityActionTarget { readonly kind: EntityKind; readonly id: string; readonly name: string; }
+type StructureTool = "search" | "history" | EntityActionTarget;
 const defaultId = () => crypto.randomUUID().replaceAll("-", "").slice(0, 16);
 const entitySection = (kind: EntityKind): EntitySection => kind === "character" ? "characters" : kind === "variable" ? "variables" : "chapters";
+const sectionTabs = [
+  { id: "chapters", label: "章节与场景", color: "violet", icon: "story" },
+  { id: "characters", label: "角色", color: "coral", icon: "characters" },
+  { id: "variables", label: "变量", color: "teal", icon: "variables" },
+] as const;
 
 export function ProjectEntityManager({ session, workspace, onSession, onOpenEditor, initialSceneId, initialCreate, returnAfterCreate = false, returnLabel = "进入内容编辑器", idFactory = defaultId }: {
   readonly session: ProjectLifecycleSession; readonly workspace: ProjectWorkspace;
@@ -16,6 +24,7 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
 }) {
   const [service, setService] = useState(() => createProjectService(session.project!));
   const [section, setSection] = useState<EntitySection>(initialCreate ? entitySection(initialCreate) : "chapters");
+  const [tool, setTool] = useState<StructureTool | null>(null);
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("已同步");
   const [error, setError] = useState<string | null>(null);
@@ -26,13 +35,38 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
   const saveInFlight = useRef(false);
   const latestSession = useRef(session);
   const deleteDialog = useRef<HTMLDialogElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLButtonElement | null>(null);
   const [savedRevision, setSavedRevision] = useState(0);
   const project = service.project;
   const chapterSceneCount = pendingDelete?.kind === "chapter" ? project.chapters.find(chapter => chapter.id === pendingDelete.id)?.scenePaths.length ?? 0 : 0;
   const currentSceneId = project.scenes.some(scene => scene.id === initialSceneId) ? initialSceneId : project.manifest.entrySceneId;
-  const results = useMemo(() => searchProjectEntities(project, query), [project, query]);
+  const results = useMemo(() => tool === "search" && query.trim() ? searchProjectEntities(project, query) : [], [project, query, tool]);
+  const scenesByPath = useMemo(() => new Map(project.scenes.map(scene => [`scenes/${scene.id}.json`, scene])), [project.scenes]);
+  const chaptersByPath = useMemo(() => new Map(project.chapters.flatMap(chapter => chapter.scenePaths.map(path => [path, chapter] as const))), [project.chapters]);
+  const actionTarget = typeof tool === "object" ? tool : null;
+  const actionPath = `scenes/${actionTarget?.id}.json`;
+  const actionChapter = actionTarget?.kind === "scene" ? chaptersByPath.get(actionPath) : undefined;
+  const orderedEntities = actionTarget?.kind === "chapter" ? project.chapters
+    : actionTarget?.kind === "character" ? project.characters.characters
+    : actionTarget?.kind === "variable" ? project.variables.variables : [];
+  const actionIndex = actionTarget?.kind === "scene"
+    ? actionChapter?.scenePaths.indexOf(actionPath) ?? -1
+    : orderedEntities.findIndex(item => item.id === actionTarget?.id);
+  const actionCount = actionChapter?.scenePaths.length ?? orderedEntities.length;
+  const actionLabel = actionTarget && ENTITY_LABELS[actionTarget.kind];
   useEffect(() => { latestSession.current = session; }, [session]);
-  useEffect(() => { if (pendingDelete && !deleteDialog.current?.open) deleteDialog.current?.showModal(); }, [pendingDelete]);
+  useLayoutEffect(() => {
+    const panel = deleteDialog.current;
+    if (pendingDelete && panel && !panel.open) panel.showModal();
+    return () => { if (panel?.open) panel.close(); };
+  }, [pendingDelete]);
+  useLayoutEffect(() => {
+    if (tool || editing || pendingDelete || !returnFocus.current) return;
+    const button = returnFocus.current;
+    returnFocus.current = null;
+    (button.isConnected ? button : searchButton.current)?.focus({ preventScroll: true });
+  }, [tool, editing, pendingDelete]);
 
   const apply = (commands: readonly Record<string, unknown>[]): ProjectServiceState | null => {
     if (saveInFlight.current) return null;
@@ -42,7 +76,20 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
     return result.state;
   };
   const run = (command: Record<string, unknown>) => apply([command]);
-  const open = (target: EntityTarget) => { if (saving) return; setError(null); setEditing(target.kind === "scene" && !target.id && !target.chapterId ? { ...target, chapterId: project.chapters.find(chapter => chapter.scenePaths.includes(`scenes/${currentSceneId}.json`))!.id } : target); };
+  const open = (target: EntityTarget, trigger?: HTMLButtonElement) => {
+    if (saving) return;
+    if (trigger) returnFocus.current = trigger;
+    setError(null);
+    setTool(null);
+    const chapter = chaptersByPath.get(`scenes/${currentSceneId}.json`);
+    setEditing(target.kind === "scene" && !target.id && !target.chapterId && chapter ? { ...target, chapterId: chapter.id } : target);
+  };
+  const openTool = (next: StructureTool, trigger: HTMLButtonElement) => {
+    returnFocus.current = trigger;
+    setError(null);
+    if (next === "search") setQuery("");
+    setTool(next);
+  };
   const close = () => { setEditing(null); setError(null); if (returnAfterCreate) onOpenEditor(project, currentSceneId); };
   const submit = (values: EntityValues) => {
     if (!editing) return;
@@ -76,7 +123,13 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
       else setMessage(`${ENTITY_LABELS[kind]}已${id ? "更新" : "创建"}，请保存工程。`);
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
   };
-  const requestDelete = (kind: EntityKind, id: string, name: string) => { setError(null); setReplacement(""); setPendingDelete({ kind, id, name, references: analyzeProjectEntityReferences(project, id) }); };
+  const requestDelete = ({ kind, id, name }: EntityActionTarget) => {
+    setError(null);
+    setReplacement("");
+    setTool(null);
+    setPendingDelete({ kind, id, name, references: analyzeProjectEntityReferences(project, id) });
+  };
+  const cancelDelete = () => { setPendingDelete(null); setError(null); };
   const confirmDelete = () => {
     if (!pendingDelete) return;
     const replacementField = pendingDelete.kind === "scene" ? "replacementSceneId" : pendingDelete.kind === "character" ? "replacementCharacterId" : pendingDelete.kind === "variable" ? "replacementVariableId" : undefined;
@@ -93,34 +146,235 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); setMessage("保存未完成，修改仍保留，请重试。"); }
     finally { saveInFlight.current = false; setSaving(false); }
   };
-  const moveScene = (sceneId: string, chapterId: string, index: number) => run({ kind: "scene.move", sceneId, chapterId, index });
-  const matches = (id: string) => !query || results.some(item => item.id === id);
-  const chapterContainsMatch = (id: string, scenePaths: readonly string[]) => matches(id) || scenePaths.some(path => results.some(item => path === `scenes/${item.id}.json`));
-  const technical = (id: string) => <details className="entity-technical"><summary>技术信息</summary><code>{id}</code></details>;
-  const order = (kind: EntityKind, id: string, name: string, index: number, count: number, chapterId?: string) => <span className="entity-order-actions"><button type="button" aria-label={`${name}上移`} disabled={saving || index === 0} onClick={() => kind === "scene" ? moveScene(id, chapterId!, index - 1) : run({ kind: `${kind}.move`, [`${kind}Id`]: id, index: index - 1 })}>↑</button><button type="button" aria-label={`${name}下移`} disabled={saving || index === count - 1} onClick={() => kind === "scene" ? moveScene(id, chapterId!, index + 1) : run({ kind: `${kind}.move`, [`${kind}Id`]: id, index: index + 1 })}>↓</button></span>;
-  const remove = (kind: EntityKind, id: string, name: string) => <button className="entity-delete" type="button" disabled={saving} aria-label={`删除${ENTITY_LABELS[kind]}${name}`} onClick={() => requestDelete(kind, id, name)}>删除</button>;
-  return <main className="entity-manager entity-workspace" aria-label="项目结构管理">
-    <header className="entity-manager__header"><div><p className="eyebrow"><StudioIcon name="story" />作品内容</p><h1>{project.manifest.title}</h1><p>整理故事的章节、角色和变量，随时回到场景继续创作。</p></div><div className="project-home__actions"><button disabled={saving || !service.undoStack.length} onClick={() => { setService(undoProject(service)); setError(null); setMessage("已撤销，请保存工程。"); }}>撤销</button><button disabled={saving || !service.redoStack.length} onClick={() => { setService(redoProject(service)); setError(null); setMessage("已重做，请保存工程。"); }}>重做</button><button disabled={saving} onClick={() => void save()}>{saving ? "正在保存…" : "保存工程"}</button><button className="studio-primary" disabled={saving} onClick={() => onOpenEditor(project, currentSceneId)}><StudioIcon name="back" />{returnLabel}</button></div></header>
-    <p className={`entity-save-status${service.revision !== savedRevision ? " is-dirty" : ""}`} role="status">{message}</p>
-    {error && !editing && !pendingDelete && <p role="alert" className="entity-form-error">{error}</p>}
-    <div className="entity-workspace-toolbar"><nav className="workspace-section-tabs" aria-label="项目结构分区">{([['chapters', '章节与场景'], ['characters', '角色'], ['variables', '变量']] as const).map(([id, label]) => <button type="button" key={id} disabled={saving} aria-label={label} aria-pressed={section === id} data-color={id === "chapters" ? "violet" : id === "characters" ? "coral" : "teal"} onClick={() => setSection(id)}><StudioIcon name={id === "chapters" ? "story" : id === "characters" ? "characters" : "variables"} />{label}<span>{id === "chapters" ? project.scenes.length : id === "characters" ? project.characters.characters.length : project.variables.variables.length}</span></button>)}</nav><label className="entity-search"><StudioIcon name="search" /><input aria-label="搜索全部实体" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索名称或 ID…" /></label></div>
-    {query && <ul className="entity-search-results" aria-label="搜索结果">{results.map(item => <li key={`${item.kind}:${item.id}`}><button disabled={saving} onClick={() => { const kind = item.kind as EntityKind; setSection(entitySection(kind)); open({ kind, id: item.id }); }}>{item.label}<small>{item.detail}</small></button></li>)}</ul>}
-    <section hidden={section !== "chapters"} className="entity-content-section" aria-labelledby="chapters-heading">
-      <div className="entity-section-heading"><div><h2 id="chapters-heading">章节与场景</h2><p>章节组织故事，点击场景开始写作。</p></div><div><button disabled={saving} onClick={() => open({ kind: "chapter" })}><StudioIcon name="plus" />新增章节</button><button className="studio-primary" disabled={saving} onClick={() => open({ kind: "scene" })}><StudioIcon name="plus" />新增场景</button></div></div>
-      <ol className="entity-chapter-list">{project.chapters.filter(chapter => chapterContainsMatch(chapter.id, chapter.scenePaths)).map(chapter => {
-        const chapterIndex = project.chapters.findIndex(item => item.id === chapter.id);
-        return <li key={chapter.id} className="entity-chapter"><header><span className="entity-symbol"><StudioIcon name="story" /></span><div><h3>{chapter.title}</h3><small>{chapter.scenePaths.length} 个场景</small></div><div className="entity-row-actions"><button disabled={saving} aria-label={`编辑章节：${chapter.title}`} onClick={() => open({ kind: "chapter", id: chapter.id })}>编辑</button>{order("chapter", chapter.id, chapter.title, chapterIndex, project.chapters.length)}{remove("chapter", chapter.id, chapter.title)}</div></header><ol>{chapter.scenePaths.map((path, index) => { const scene = project.scenes.find(item => `scenes/${item.id}.json` === path); if (!scene || (query && !matches(chapter.id) && !matches(scene.id))) return null; return <li className="entity-scene" key={scene.id}><span className="entity-scene-number">{String(index + 1).padStart(2, "0")}</span><div className="entity-row-title"><strong>{scene.title}</strong><small>{project.scripts[scene.id]?.statements.length ?? 0} 个步骤{project.manifest.entrySceneId === scene.id ? " · 游戏开场" : ""}</small>{technical(scene.id)}</div><div className="entity-row-actions"><button disabled={saving} className="entity-write" aria-label={`编辑场景：${scene.title}`} onClick={() => onOpenEditor(project, scene.id)}><StudioIcon name="write" />写作</button><button disabled={saving} aria-label={`修改场景：${scene.title}`} onClick={() => open({ kind: "scene", id: scene.id })}>编辑</button>{project.manifest.entrySceneId !== scene.id && <button disabled={saving} onClick={() => run({ kind: "scene.set-entry", sceneId: scene.id })}>设为入口</button>}{order("scene", scene.id, scene.title, index, chapter.scenePaths.length, chapter.id)}{remove("scene", scene.id, scene.title)}</div></li>; })}</ol><button className="entity-chapter-add" disabled={saving} aria-label={`向${chapter.title}添加场景`} onClick={() => open({ kind: "scene", chapterId: chapter.id })}><StudioIcon name="plus" />添加场景</button></li>;
-      })}</ol>
-    </section>
-    <section hidden={section !== "characters"} className="entity-content-section" aria-labelledby="characters-heading"><div className="entity-section-heading"><div><h2 id="characters-heading">角色</h2><p>为对白选择说话的人。颜色帮助区分角色。</p></div><button className="studio-primary" disabled={saving} onClick={() => open({ kind: "character" })}><StudioIcon name="plus" />新增角色</button></div>
-      {!project.characters.characters.length && <div className="entity-empty"><StudioIcon name="characters" /><h3>故事里的第一位角色</h3><p>输入名字即可开始写对白，立绘可以稍后添加。</p></div>}
-      <ul className="entity-character-list">{project.characters.characters.filter(item => matches(String(item.id))).map(character => { const id = String(character.id), name = String(character.displayName), index = project.characters.characters.findIndex(item => item.id === id); return <li key={id} className="entity-character"><span className="entity-avatar" style={{ backgroundColor: String(character.color) }}>{name.slice(0, 1)}</span><div className="entity-row-title"><h3>{name}</h3><small>{Array.isArray(character.portraitSlots) ? character.portraitSlots.length : 1} 个立绘槽位</small>{technical(id)}</div><div className="entity-row-actions"><button disabled={saving} aria-label={`编辑角色：${name}`} onClick={() => open({ kind: "character", id })}>编辑</button>{order("character", id, name, index, project.characters.characters.length)}{remove("character", id, name)}</div></li>; })}</ul>
-    </section>
-    <section hidden={section !== "variables"} className="entity-content-section" aria-labelledby="variables-heading"><div className="entity-section-heading"><div><h2 id="variables-heading">变量</h2><p>记录好感度、已做出的选择和路线条件。</p></div><button className="studio-primary" disabled={saving} onClick={() => open({ kind: "variable" })}><StudioIcon name="plus" />新增变量</button></div>
-      {!project.variables.variables.length && <div className="entity-empty"><StudioIcon name="variables" /><h3>让选择影响故事</h3><p>例如用数值记录好感度，或用开关记录是否找到线索。</p></div>}
-      <ul className="entity-variable-list">{project.variables.variables.filter(item => matches(String(item.id))).map(variable => { const id = String(variable.id), name = String(variable.name), index = project.variables.variables.findIndex(item => item.id === id); return <li key={id} className="entity-variable"><span className="entity-symbol" data-kind="variable"><StudioIcon name="variables" /></span><div className="entity-row-title"><h3>{name}</h3><small>{TYPE_LABELS[variable.type as keyof typeof TYPE_LABELS]} · 初始值 {typeof variable.defaultValue === "boolean" ? variable.defaultValue ? "是" : "否" : String(variable.defaultValue)} · {SCOPE_LABELS[variable.scope as keyof typeof SCOPE_LABELS]}</small>{technical(id)}</div><div className="entity-row-actions"><button disabled={saving} aria-label={`编辑变量：${name}`} onClick={() => open({ kind: "variable", id })}>编辑</button>{order("variable", id, name, index, project.variables.variables.length)}{remove("variable", id, name)}</div></li>; })}</ul>
-    </section>
-    {editing && <ProjectEntityDialog key={`${editing.kind}:${editing.id ?? "new"}`} project={project} target={editing} returnAfterCreate={returnAfterCreate} error={error} onSubmit={submit} onClose={close} />}
-    {pendingDelete && <dialog ref={deleteDialog} className="entity-edit-dialog entity-delete-dialog" role="alertdialog" aria-label="删除前引用分析" onCancel={() => { setPendingDelete(null); setError(null); }}><h2>删除“{pendingDelete.name}”？</h2>{chapterSceneCount > 0 && <p>章节仍包含 {chapterSceneCount} 个场景，请先移动或删除这些场景。</p>}<p>{pendingDelete.references.length ? `这项内容有 ${pendingDelete.references.length} 处引用。请先决定如何处理。` : "删除后可以通过撤销恢复。"}</p>{pendingDelete.references.length > 0 && <><details><summary>查看使用位置</summary><ul>{pendingDelete.references.map(item => <li key={item.path}><code>{item.path}</code></li>)}</ul></details>{pendingDelete.kind === "chapter" ? <p>章节仍包含场景，请先移动或删除这些场景。</p> : <label>将引用改为<select aria-label="替代实体" value={replacement} onChange={event => setReplacement(event.target.value)}><option value="">请选择替代内容</option>{(pendingDelete.kind === "scene" ? project.scenes : pendingDelete.kind === "character" ? project.characters.characters : project.variables.variables).filter(item => item.id !== pendingDelete.id).map(item => <option key={String(item.id)} value={String(item.id)}>{String("title" in item ? item.title : "displayName" in item ? item.displayName : item.name)}</option>)}</select></label>}</>}{error && <p role="alert" className="entity-form-error">{error}</p>}<footer><button onClick={() => { setPendingDelete(null); setError(null); }}>取消</button><button className="entity-danger" disabled={chapterSceneCount > 0 || (pendingDelete.references.length > 0 && (pendingDelete.kind === "chapter" || !replacement))} onClick={confirmDelete}>{pendingDelete.references.length ? "迁移引用并删除" : "确认删除"}</button></footer></dialog>}
-  </main>;
+  const moveEntity = (index: number) => {
+    if (!actionTarget || index < 0 || index >= actionCount) return;
+    const { kind, id } = actionTarget;
+    if (kind === "scene") {
+      if (actionChapter) run({ kind: "scene.move", sceneId: id, chapterId: actionChapter.id, index });
+    } else run({ kind: `${kind}.move`, [`${kind}Id`]: id, index });
+  };
+  const more = (target: EntityActionTarget) => (
+    <button type="button" className="entity-icon-button" disabled={saving} aria-haspopup="dialog"
+      title={`更多${ENTITY_LABELS[target.kind]}操作`} aria-label={`${ENTITY_LABELS[target.kind]}操作：${target.name}`}
+      onClick={event => openTool(target, event.currentTarget)}>
+      <StudioIcon name="more" />
+    </button>
+  );
+  const edit = (target: EntityActionTarget) => (
+    <button type="button" disabled={saving} aria-haspopup="dialog" aria-label={`编辑${ENTITY_LABELS[target.kind]}：${target.name}`}
+      onClick={event => open(target, event.currentTarget)}>编辑</button>
+  );
+  const sectionCounts = {
+    chapters: project.scenes.length,
+    characters: project.characters.characters.length,
+    variables: project.variables.variables.length,
+  };
+
+  return (
+    <main className="entity-manager entity-workspace" aria-label="项目结构管理">
+      <header className="entity-topbar">
+        <div className="entity-topbar__identity">
+          <button type="button" className="entity-icon-button" aria-label={returnLabel} title={returnLabel} disabled={saving} onClick={() => onOpenEditor(project, currentSceneId)}>
+            <StudioIcon name="back" />
+          </button>
+          <div>
+            <h1>章节与角色</h1>
+            <p>{project.manifest.title}</p>
+          </div>
+        </div>
+        <div className="entity-topbar__actions">
+          <button ref={searchButton} type="button" className="entity-icon-button" aria-label="搜索作品内容" title="搜索作品内容" aria-haspopup="dialog" disabled={saving}
+            onClick={event => openTool("search", event.currentTarget)}><StudioIcon name="search" /></button>
+          <button type="button" className="entity-icon-button" aria-label="修改记录" title="修改记录" aria-haspopup="dialog" disabled={saving}
+            onClick={event => openTool("history", event.currentTarget)}><StudioIcon name="history" /></button>
+          <button type="button" className="studio-primary" disabled={saving} onClick={() => void save()}>{saving ? "正在保存…" : "保存工程"}</button>
+        </div>
+      </header>
+      <p className={`entity-save-status${service.revision !== savedRevision ? " is-dirty" : ""}`} role="status">{message}</p>
+      {error && !tool && !editing && !pendingDelete && <p role="alert" className="entity-form-error">{error}</p>}
+
+      <nav className="workspace-section-tabs entity-section-tabs" aria-label="项目结构分区">
+        {sectionTabs.map(({ id, label, color, icon }) => (
+          <button type="button" key={id} disabled={saving} aria-label={label} aria-pressed={section === id} data-color={color} onClick={() => setSection(id)}>
+            <StudioIcon name={icon} />{label}<span>{sectionCounts[id]}</span>
+          </button>
+        ))}
+      </nav>
+
+      <section hidden={section !== "chapters"} className="entity-content-section" aria-labelledby="chapters-heading">
+        <div className="entity-section-heading">
+          <div><h2 id="chapters-heading">章节与场景</h2><p>选择场景继续写作。</p></div>
+          <div className="entity-controls">
+            <button type="button" disabled={saving} aria-haspopup="dialog" onClick={event => open({ kind: "chapter" }, event.currentTarget)}><StudioIcon name="plus" />新增章节</button>
+            <button type="button" className="studio-primary" disabled={saving} aria-haspopup="dialog" onClick={event => open({ kind: "scene" }, event.currentTarget)}><StudioIcon name="plus" />新增场景</button>
+          </div>
+        </div>
+        <ol className="entity-chapter-list">
+          {project.chapters.map(chapter => (
+            <li key={chapter.id} className="entity-chapter">
+              <header>
+                <span className="entity-symbol"><StudioIcon name="story" /></span>
+                <div className="entity-row-title"><h3>{chapter.title}</h3><small>{chapter.scenePaths.length} 个场景</small></div>
+                {more({ kind: "chapter", id: chapter.id, name: chapter.title })}
+              </header>
+              <ol>
+                {chapter.scenePaths.map((path, index) => {
+                  const scene = scenesByPath.get(path);
+                  if (!scene) return null;
+                  const isEntry = project.manifest.entrySceneId === scene.id;
+                  return (
+                    <li className="entity-scene" key={scene.id}>
+                      <span className="entity-scene-number">{String(index + 1).padStart(2, "0")}</span>
+                      <div className="entity-row-title">
+                        <strong>{scene.title}</strong>
+                        <div className="entity-scene-meta"><small>{project.scripts[scene.id]?.statements.length ?? 0} 个步骤</small>{isEntry && <span>游戏开场</span>}</div>
+                      </div>
+                      <div className="entity-controls">
+                        <button type="button" className="entity-write" disabled={saving} aria-label={`编辑场景：${scene.title}`} onClick={() => onOpenEditor(project, scene.id)}><StudioIcon name="write" />写作</button>
+                        {more({ kind: "scene", id: scene.id, name: scene.title })}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              <button type="button" className="entity-chapter-add" disabled={saving} aria-haspopup="dialog" aria-label={`向${chapter.title}添加场景`}
+                onClick={event => open({ kind: "scene", chapterId: chapter.id }, event.currentTarget)}><StudioIcon name="plus" />添加场景</button>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section hidden={section !== "characters"} className="entity-content-section" aria-labelledby="characters-heading">
+        <div className="entity-section-heading">
+          <div><h2 id="characters-heading">角色</h2><p>编辑对白角色、颜色和立绘槽位。</p></div>
+          <button type="button" className="studio-primary" disabled={saving} aria-haspopup="dialog" onClick={event => open({ kind: "character" }, event.currentTarget)}><StudioIcon name="plus" />新增角色</button>
+        </div>
+        {!project.characters.characters.length && <div className="entity-empty"><StudioIcon name="characters" /><h3>故事里的第一位角色</h3><p>输入名字即可开始写对白，立绘可以稍后添加。</p></div>}
+        <ul className="entity-character-list">
+          {project.characters.characters.map(character => {
+            const name = String(character.displayName);
+            const target = { kind: "character", id: String(character.id), name } as const;
+            return (
+              <li key={target.id} className="entity-character">
+                <span className="entity-avatar" style={{ backgroundColor: String(character.color) }}>{name.slice(0, 1)}</span>
+                <div className="entity-row-title"><h3>{name}</h3><small>{Array.isArray(character.portraitSlots) ? character.portraitSlots.length : 1} 个立绘槽位</small></div>
+                <div className="entity-controls">{edit(target)}{more(target)}</div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section hidden={section !== "variables"} className="entity-content-section" aria-labelledby="variables-heading">
+        <div className="entity-section-heading">
+          <div><h2 id="variables-heading">变量</h2><p>记录好感度、已做出的选择和路线条件。</p></div>
+          <button type="button" className="studio-primary" disabled={saving} aria-haspopup="dialog" onClick={event => open({ kind: "variable" }, event.currentTarget)}><StudioIcon name="plus" />新增变量</button>
+        </div>
+        {!project.variables.variables.length && <div className="entity-empty"><StudioIcon name="variables" /><h3>让选择影响故事</h3><p>例如用数值记录好感度，或用开关记录是否找到线索。</p></div>}
+        <ul className="entity-variable-list">
+          {project.variables.variables.map(variable => {
+            const name = String(variable.name);
+            const target = { kind: "variable", id: String(variable.id), name } as const;
+            return (
+              <li key={target.id} className="entity-variable">
+                <span className="entity-symbol" data-kind="variable"><StudioIcon name="variables" /></span>
+                <div className="entity-row-title">
+                  <h3>{name}</h3>
+                  <small>{TYPE_LABELS[variable.type as keyof typeof TYPE_LABELS]} · 初始值 {typeof variable.defaultValue === "boolean" ? variable.defaultValue ? "是" : "否" : String(variable.defaultValue)} · {SCOPE_LABELS[variable.scope as keyof typeof SCOPE_LABELS]}</small>
+                </div>
+                <div className="entity-controls">{edit(target)}{more(target)}</div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {tool === "search" && (
+        <WorkspaceDialog title="搜索作品内容" className="entity-tool-dialog entity-search-dialog" initialFocusLabel="搜索全部实体" onClose={() => setTool(null)}>
+          <label className="entity-search"><StudioIcon name="search" /><input type="search" aria-label="搜索全部实体" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索名称或 ID…" /></label>
+          {!query.trim() ? <p className="entity-tool-hint">可查找章节、场景、角色和变量。</p> : results.length === 0 ? <p className="entity-tool-hint" role="status">找不到匹配的作品内容。</p> : (
+            <ul className="entity-search-results" aria-label="搜索结果">
+              {results.map(item => {
+                const chapter = item.kind === "scene" ? chaptersByPath.get(`scenes/${item.id}.json`) : undefined;
+                return (
+                  <li key={`${item.kind}:${item.id}`}>
+                    <button type="button" onClick={() => { setSection(entitySection(item.kind)); open({ kind: item.kind, id: item.id }); }}>
+                      <strong>{item.label}</strong><small>{chapter ? `${item.detail} · ${chapter.title}` : item.detail}</small>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </WorkspaceDialog>
+      )}
+
+      {tool === "history" && (
+        <WorkspaceDialog title="修改记录" className="entity-tool-dialog" onClose={() => setTool(null)}>
+          <div className="entity-tool-actions">
+            <button type="button" disabled={!service.undoStack.length} onClick={() => { setService(undoProject(service)); setMessage("已撤销，请保存工程。"); setTool(null); }}>撤销</button>
+            <button type="button" disabled={!service.redoStack.length} onClick={() => { setService(redoProject(service)); setMessage("已重做，请保存工程。"); setTool(null); }}>重做</button>
+          </div>
+          {!service.undoStack.length && !service.redoStack.length && <p className="entity-tool-hint">暂无可撤销或重做的修改。</p>}
+        </WorkspaceDialog>
+      )}
+
+      {actionTarget && (
+        <WorkspaceDialog title={`${actionLabel}操作`} location={actionTarget.name} className="entity-tool-dialog" onClose={() => { setTool(null); setError(null); }}>
+          <div className="entity-tool-actions">
+            <button type="button" aria-label={actionTarget.kind === "scene" ? `修改场景：${actionTarget.name}` : undefined} onClick={() => open(actionTarget)}>
+              <StudioIcon name="write" />{actionTarget.kind === "scene" ? "编辑名称与章节" : `编辑${actionLabel}`}
+            </button>
+            {actionTarget.kind === "scene" && project.manifest.entrySceneId !== actionTarget.id && (
+              <button type="button" onClick={() => {
+                if (run({ kind: "scene.set-entry", sceneId: actionTarget.id })) {
+                  setMessage(`已将“${actionTarget.name}”设为游戏开场，请保存工程。`);
+                  setTool(null);
+                }
+              }}><StudioIcon name="story" />设为游戏开场</button>
+            )}
+            <div className="entity-tool-order">
+              <button type="button" aria-label={`${actionTarget.name}上移`} disabled={actionIndex <= 0} onClick={() => moveEntity(actionIndex - 1)}><span aria-hidden="true">↑</span> 上移</button>
+              <button type="button" aria-label={`${actionTarget.name}下移`} disabled={actionIndex < 0 || actionIndex >= actionCount - 1} onClick={() => moveEntity(actionIndex + 1)}><span aria-hidden="true">↓</span> 下移</button>
+              <small role="status">第 {actionIndex + 1} 项，共 {actionCount} 项</small>
+            </div>
+            <div className="entity-tool-id"><small>{actionLabel} ID</small><code>{actionTarget.id}</code></div>
+            <button type="button" className="entity-danger-text" aria-label={`删除${actionLabel}${actionTarget.name}`} onClick={() => requestDelete(actionTarget)}><StudioIcon name="trash" />删除{actionLabel}</button>
+          </div>
+          {error && <p role="alert" className="entity-form-error">{error}</p>}
+        </WorkspaceDialog>
+      )}
+
+      {editing && <ProjectEntityDialog key={`${editing.kind}:${editing.id ?? "new"}`} project={project} target={editing} returnAfterCreate={returnAfterCreate} error={error} onSubmit={submit} onClose={close} />}
+      {pendingDelete && (
+        <dialog ref={deleteDialog} className="entity-edit-dialog entity-delete-dialog" role="alertdialog" aria-label="删除前引用分析" onCancel={event => { event.preventDefault(); cancelDelete(); }}>
+          <h2>删除“{pendingDelete.name}”？</h2>
+          {chapterSceneCount > 0 && <p>章节仍包含 {chapterSceneCount} 个场景，请先移动或删除这些场景。</p>}
+          <p>{pendingDelete.references.length ? `这项内容有 ${pendingDelete.references.length} 处引用。请先决定如何处理。` : "删除后可以通过撤销恢复。"}</p>
+          {pendingDelete.references.length > 0 && (
+            <>
+              <details><summary>查看使用位置</summary><ul>{pendingDelete.references.map(item => <li key={item.path}><code>{item.path}</code></li>)}</ul></details>
+              {pendingDelete.kind !== "chapter" && (
+                <label>将引用改为
+                  <select aria-label="替代实体" value={replacement} onChange={event => setReplacement(event.target.value)}>
+                    <option value="">请选择替代内容</option>
+                    {(pendingDelete.kind === "scene" ? project.scenes : pendingDelete.kind === "character" ? project.characters.characters : project.variables.variables)
+                      .filter(item => item.id !== pendingDelete.id)
+                      .map(item => <option key={String(item.id)} value={String(item.id)}>{String("title" in item ? item.title : "displayName" in item ? item.displayName : item.name)}</option>)}
+                  </select>
+                </label>
+              )}
+            </>
+          )}
+          {error && <p role="alert" className="entity-form-error">{error}</p>}
+          <footer>
+            <button type="button" autoFocus onClick={cancelDelete}>取消</button>
+            <button type="button" className="entity-danger" disabled={chapterSceneCount > 0 || (pendingDelete.references.length > 0 && (pendingDelete.kind === "chapter" || !replacement))} onClick={confirmDelete}>
+              {pendingDelete.references.length ? "迁移引用并删除" : "确认删除"}
+            </button>
+          </footer>
+        </dialog>
+      )}
+    </main>
+  );
 }

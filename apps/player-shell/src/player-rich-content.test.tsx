@@ -1,0 +1,10 @@
+import {fireEvent,render,screen} from '@testing-library/react';
+import {expect,it} from 'vitest';
+import {createCustomRichBlock,customRichRun,type CustomRichTextBlock,type CustomRichImageBlock} from '@world-studio/project-domain';
+import {PlayerRichContent} from './PlayerRichContent';
+const text=(kind:CustomRichTextBlock['kind'],id:string,value:string):CustomRichTextBlock=>({...createCustomRichBlock(id,kind),kind,runs:[{...customRichRun(value),bold:true,color:'#7855bc'}],align:'left',fontSize:18,lineHeight:1.8,gap:14});
+const picture:CustomRichImageBlock={id:'block_image',kind:'image',assetId:'pic',caption:'车票背面',alt:'站台车票',width:85,height:360,mobileHeight:160,fit:'contain',radius:12,gap:16};
+it('renders semantic rich text and multi-image content safely inside a focusable scrolling body with responsive image geometry',()=>{
+ const content={version:1 as const,blocks:[text('heading','block_heading','调查记录'),text('paragraph','block_body','<script>不会执行</script>'),text('quote','block_quote','等待最后一班车'),text('list','block_list','核对车票\n确认时刻'),picture,{...picture,id:'block_missing',assetId:'gone',alt:'遗失配图'}]},media=[{assetId:'pic',displayName:'现场图片',url:'data:image/png;base64,pic',mimeType:'image/png'}];const {container,rerender}=render(<PlayerRichContent content={content} media={media}/>);
+ expect(screen.getByRole('region',{name:'详情正文'})).toHaveAttribute('tabindex','0');expect(screen.getByRole('heading',{name:'调查记录'})).toBeInTheDocument();expect(screen.getAllByRole('listitem')).toHaveLength(2);expect(container.querySelector('script')).toBeNull();expect(screen.getByText('<script>不会执行</script>')).toHaveStyle({fontWeight:'bold',color:'#7855bc'});expect(screen.getByRole('img',{name:'站台车票'})).toHaveStyle({height:'360px',objectFit:'contain'});expect(screen.getByText(/配图暂不可用/)).toBeInTheDocument();rerender(<PlayerRichContent content={content} media={media} compact/>);expect(screen.getByRole('img',{name:'站台车票'})).toHaveStyle({height:'160px'});fireEvent.error(screen.getByRole('img',{name:'站台车票'}));expect(screen.getAllByText(/配图暂不可用/)).toHaveLength(2);
+});

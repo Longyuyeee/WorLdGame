@@ -18,7 +18,7 @@ export function inferAssetKind(mimeType: string): AssetKind {
   if (mimeType.startsWith("image/")) return "cg";
   if (mimeType.startsWith("audio/")) return "audio";
   if (mimeType.startsWith("video/")) return "video";
-  if (mimeType.startsWith("font/") || ["application/font-woff", "application/font-sfnt"].includes(mimeType)) return "font";
+  if (mimeType.startsWith("font/") || ["application/font-woff", "application/font-sfnt", "application/x-font-ttf", "application/x-font-opentype"].includes(mimeType)) return "font";
   return "other";
 }
 

@@ -1,5 +1,5 @@
 import type { EntityId } from "@world-studio/story-core";
-import { storyMotionError } from "@world-studio/story-core";
+import { storyMotionError, backgroundEffectError, stageEffectError } from "@world-studio/story-core";
 import {
   CAMERA_GEOMETRY_PARAMETERS,
   DIRECTIVE_PARAMETERS,
@@ -236,9 +236,11 @@ function validateDirectiveRequest(request: InsertDirectiveRequest): string | und
   }
   const action = resolveDirectiveAction(request.command, request.parameters.action);
   if (action === undefined) return `Invalid @${request.command} action`;
+  if(request.command==="camera"&&action==="effect"){const error=stageEffectError(request.parameters);if(error)return error;}
   const motionError = storyMotionError(request.command, action, request.parameters);
   if (motionError) return motionError;
-  if (request.parameters.transition !== undefined && !isStageTransition(request.parameters.transition)) {
+  if (request.command === "background") { const error = backgroundEffectError(request.parameters); if (error) return error; }
+  if (request.command !== "background" && request.parameters.transition !== undefined && !isStageTransition(request.parameters.transition)) {
     return "transition must be fade, dissolve, or slide";
   }
   const requiresAsset = directiveActionRequiresAsset(request.command, action);

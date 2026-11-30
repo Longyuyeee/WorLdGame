@@ -1,0 +1,12 @@
+import {render,screen,waitFor} from '@testing-library/react';
+import {expect,it,vi} from 'vitest';
+import {createBlobDigest} from '@world-studio/project-persistence';
+import {createProjectTemplate,createWebCustomPage,defaultWebPlayerSkin,defaultWebPlayerLayout,applyWebPlayerAppearance,DEFAULT_WEB_PLAYER_APPEARANCE} from '@world-studio/project-domain';
+import {PlayerSkinPreview} from './player-skin-preview';
+vi.mock('virtual:world-player-export',()=>({default:{javascript:'',css:''}}));
+const payload=()=>JSON.parse(new DOMParser().parseFromString(screen.getByTitle('游戏界面真实预览').getAttribute('srcdoc')!,'text/html').querySelector('#world-project')!.textContent!);
+it('loads image and font dependencies from the actual candidate instead of the still-unmodified author project',async()=>{
+ const base=createProjectTemplate('尚未采用','018f08d8-71a1-7bc2-a627-2f4a843ee773'),bytes=new Uint8Array([1,2,3]),digest=createBlobDigest(bytes),reader={read:vi.fn(async()=>bytes)},page=createWebCustomPage('page_1','带图候选','info'),layout=defaultWebPlayerLayout(),skin={...defaultWebPlayerSkin(),fonts:{...defaultWebPlayerSkin().fonts,body:'asset:candidate_font' as const},layout:{...layout,pages:[{...page,backgroundAssetId:'candidate_image'}]}},candidate=applyWebPlayerAppearance({...base,assets:{...base.assets,assets:[{assetId:'candidate_image',kind:'ui',displayName:'图片',source:{digest,mimeType:'image/png',byteLength:3},assetIndexMetadata:{inspection:{status:'pass',width:32,height:32}}},{assetId:'candidate_font',kind:'font',displayName:'字体',source:{digest,mimeType:'font/woff2',byteLength:3},assetIndexMetadata:{inspection:{status:'pass'}}}]}},{...DEFAULT_WEB_PLAYER_APPEARANCE,skin}),before=JSON.stringify(base);
+ const view=render(<PlayerSkinPreview project={base} storyPreview={candidate} reader={reader} surface='reading' setSurface={()=>{}} fixedSurface/>);await screen.findByTitle('游戏界面真实预览');expect(payload().mediaAssets.map((m:any)=>m.assetId).sort()).toEqual(['candidate_font','candidate_image']);expect(reader.read).toHaveBeenCalledWith(digest);expect(JSON.stringify(base)).toBe(before);
+ const withoutImage=applyWebPlayerAppearance(candidate,{...DEFAULT_WEB_PLAYER_APPEARANCE,skin:{...skin,layout:{...layout,pages:[]}}});view.rerender(<PlayerSkinPreview project={base} storyPreview={withoutImage} reader={reader} surface='reading' setSurface={()=>{}} fixedSurface/>);await waitFor(()=>expect(payload().mediaAssets.map((m:any)=>m.assetId)).toEqual(['candidate_font']));
+});

@@ -1,0 +1,15 @@
+import { expect, it } from "vitest";
+import { applyWebPlayerAppearance, createProjectTemplate, DEFAULT_WEB_PLAYER_APPEARANCE, defaultWebLayoutMotionCue, defaultWebPageLayout, defaultWebPlayerLayout, defaultWebPlayerSkin, isWebLayoutComponent, loadProject, readWebPlayerAppearance, saveProject, type WebLayoutComponent, type WebLayoutMotionCue } from "./index";
+const condition = { target: "selected" as const, mode: "each" as const, initial: false }, cue: WebLayoutMotionCue = { ...defaultWebLayoutMotionCue("emphasis", "glow"), trigger: "condition", condition, stopOn: "unmatch", retrigger: "ignore" };
+const row: WebLayoutComponent = { id: "layout_1", text: "线索入口", kind: "button", action: "preferences", assetId: "", fit: "contain", desktop: defaultWebPageLayout("title").desktop.primary, mobile: null, motion: { emphasis: cue } };
+it("validates typed condition policies on supported kinds and rejects contradictory or misplaced fields", () => {
+  for (const mode of ["once", "each", "while"] as const) { const { retrigger, ...base } = cue; expect(isWebLayoutComponent({ ...row, motion: { emphasis: { ...base, condition: { ...condition, mode } } } }, "title")).toBe(true); }
+  for (const kind of ["text", "image"] as const) { expect(isWebLayoutComponent({ ...row, kind, motion: { emphasis: { ...cue, condition: { ...condition, target: "visible" } } } }, "title")).toBe(true); expect(isWebLayoutComponent({ ...row, kind }, "title")).toBe(false); }
+  for (const bad of [{ ...cue, condition: undefined }, { ...cue, trigger: "appear" }, { ...cue, condition: { ...condition, extra: true } }, { ...cue, condition: { ...condition, initial: "yes" } }, { ...cue, condition: { ...condition, target: "unknown" } }, { ...cue, condition: { ...condition, mode: "forever" } }, { ...cue, stopOn: "leave" }, { ...cue, retrigger: "toggle" }, { ...cue, condition: { ...condition, mode: "while" }, stopOn: "none" }]) expect(isWebLayoutComponent({ ...row, motion: { emphasis: bad } }, "title")).toBe(false);
+  expect(isWebLayoutComponent({ ...row, motion: { entrance: { ...defaultWebLayoutMotionCue("entrance", "rise"), condition } } }, "title")).toBe(false);
+});
+it("round trips policies and rules through project and independent component templates", () => {
+  const component: WebLayoutComponent = { ...row, conditions: { selected: { match: "all", rules: [{ variableId: "score", operator: "gte", value: 50 }] } } }, base = createProjectTemplate("解锁演出", "condition-motion-domain");
+  const project = applyWebPlayerAppearance(base, { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin: { ...defaultWebPlayerSkin(), componentTemplates: [{ id: "component_1", name: "线索入口", surface: "title", component }], layout: { ...defaultWebPlayerLayout(), title: { ...defaultWebPageLayout("title"), enabled: true, components: [component] } } } });
+  const restored = loadProject(saveProject(project)), skin = readWebPlayerAppearance(restored)!.skin!; expect(skin.layout!.title.components[0]).toEqual(component); expect(skin.componentTemplates![0]!.component).toEqual(component); expect(restored.scripts).toEqual(base.scripts); expect(restored.variables).toEqual(base.variables);
+});

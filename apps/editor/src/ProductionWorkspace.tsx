@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { importLocalizationFile } from "./localization-file-client";
 import type { CanonicalProject } from "@world-studio/project-domain";
-import { updateAdditionalContentCatalogOverride, type AdditionalContentCatalogKind } from "@world-studio/project-compiler";
 import type {
   AssetIndex,
   AssetKind,
@@ -9,48 +9,46 @@ import type {
 } from "@world-studio/project-persistence";
 import {
   assetInspectionPassed,
-  createProductionWorkspaceModel
+  createProductionWorkspaceModel,
+  PHASE_STATE_LABEL,
+  type ProductionStorageStatus
 } from "./production-workspace";
 import {
   addLocalizationTarget,
   localizationSourceEntries,
-  localizationTranslations,
-  normalizeLocaleTag,
-  targetLocales,
-  updateLocalizationTranslation,
-  type LocalizationReviewStatus
+  targetLocales
 } from "./localization-production";
 import {
   applyLocalizationImport,
   encodeLocalizationCsv,
   localizationExchangeMatrix,
-  parseLocalizationCsv,
   previewLocalizationImport,
   type LocalizationImportPreview
 } from "./localization-exchange";
-import {
-  bindLocalizationVisualAsset,
-  bindLocalizationVoiceAsset,
-  createLocalizationMediaProductionModel,
-  type LocalizationMediaReviewStatus
-} from "./localization-media-production";
-import { createAdditionalContentAuthoringModel } from "./additional-content-authoring";
-import { AssetLibraryCard, type AssetLibraryReader } from "./asset-library-card";
-import { StudioIcon } from './studio-icon';
 
-type ProductionStorageStatus = "loading" | "unavailable" | "ready" | "importing" | "success" | "cancelled" | "error";
+import { AdditionalContentEditor } from "./AdditionalContentEditor";
+import { TranslationEntryEditor } from "./TranslationEntryEditor";
+import { MediaBindingEntryEditor } from "./MediaBindingEntryEditor";
+import { AssetLibraryCard, type AssetLibraryReader } from "./asset-library-card";
+import { AssetLibraryChecksDialog } from "./AssetLibraryChecksDialog";
+import { StudioIcon } from './studio-icon';
+import { productionLocationKey, type ProductionLocation } from './production-navigation';
+import { useProductionTaskView } from './production-view-state';
+import { LocalizationImportDialog, LocalizationLanguageDialog } from "./LocalizationDialogs";
 
 interface ProductionWorkspaceProps {
+  readonly onDraftChange?: ((dirty: boolean) => void) | undefined;
+  readonly location?: ProductionLocation | undefined;
   readonly onBatchImport?: () => void;
   readonly reader?: AssetLibraryReader | null;
-  readonly onOpenAsset?: (assetId: string) => void;
+  readonly onOpenAsset?: (assetId: string, trigger: HTMLButtonElement) => void;
   readonly section?: "all" | "assets" | "localization" | "collections";
   readonly project: CanonicalProject;
   readonly index: AssetIndex;
   readonly lifecycle: AssetLifecycleManifest;
   readonly dicingReport: LosslessDicingDiscoveryReport | null;
   readonly storageStatus: ProductionStorageStatus;
-  readonly onOpenPipeline: () => void;
+  readonly onOpenPipeline: (origin?: HTMLButtonElement) => void;
   readonly onProjectChange: (project: CanonicalProject) => void;
 }
 
@@ -65,6 +63,7 @@ const KIND_OPTIONS: readonly { readonly id: "all" | AssetKind; readonly label: s
   { id: "ui", label: "UI" },
   { id: "other", label: "其他" }
 ];
+const libraryPageSize = 24;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -81,25 +80,6 @@ function downloadLocalizationFile(data: BlobPart, type: string, fileName: string
   URL.revokeObjectURL(url);
 }
 
-function readLocalizationFile(file: File, mode: "text"): Promise<string>;
-function readLocalizationFile(file: File, mode: "arrayBuffer"): Promise<ArrayBuffer>;
-function readLocalizationFile(file: File, mode: "text" | "arrayBuffer"): Promise<string | ArrayBuffer> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error("文件读取失败"));
-    reader.onload = () => resolve(reader.result as string | ArrayBuffer);
-    if (mode === "text") reader.readAsText(file);
-    else reader.readAsArrayBuffer(file);
-  });
-}
-
-const PHASE_STATE_LABEL = {
-  blocked: "等待前置",
-  current: "当前任务",
-  ready: "等待审阅",
-  complete: "已验证"
-} as const;
-
 export function ProductionWorkspace({
   project,
   index,
@@ -111,30 +91,68 @@ export function ProductionWorkspace({
   section = "all",
   reader = null,
   onOpenAsset,
-  onBatchImport
+  onBatchImport,
+  location,
+  onDraftChange
 }: ProductionWorkspaceProps) {
+  const workspace = useRef<HTMLElement>(null);
+  const [locationMessage, setLocationMessage] = useState('');
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | AssetKind>("all");
   const [libraryPage, setLibraryPage] = useState(0);
-  useEffect(() => setLibraryPage(0), [query, kind, index.indexRevision]);
-  const [sourceLocale, setSourceLocale] = useState(project.manifest.defaultLocale === "und" ? "" : project.manifest.defaultLocale);
+  const [libraryView, setLibraryView] = useState<"cards" | "list">("cards");
+  const [libraryChecksOpen, setLibraryChecksOpen] = useState(false);
+  const libraryChecksEntry = useRef<HTMLButtonElement>(null);
+  const librarySearch = useRef<HTMLInputElement>(null);
+  const libraryResults = useRef<HTMLDivElement>(null);
   const locales = targetLocales(project);
-  const [newTargetLocale, setNewTargetLocale] = useState("");
-  const [selectedLocale, setSelectedLocale] = useState(locales[0] ?? "");
+  const sourceTexts = useMemo(() => new Map(
+    (section === "localization" || section === "all" ? localizationSourceEntries(project) : []).map(entry => [entry.key, entry.sourceText])
+  ), [project, section]);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const [taskView, setTaskView] = useProductionTaskView(project.manifest.projectId);
+  const selectedLocale = locales.includes(taskView.targetLocale) ? taskView.targetLocale : locales[0] ?? '';
+  const setSelectedLocale = (targetLocale: string) => setTaskView(previous => ({ ...previous, targetLocale }));
   const [localizationMessage, setLocalizationMessage] = useState("");
+  const [dismissedLocation, setDismissedLocation] = useState<ProductionLocation>();
   const [importPreview, setImportPreview] = useState<LocalizationImportPreview | null>(null);
+  const [importFileName, setImportFileName] = useState<string | null>(null);
+  const importField = useRef<HTMLInputElement>(null);
   const [exchangeBusy, setExchangeBusy] = useState(false);
+  const importOperation = useRef<AbortController | null>(null);
+  const exchangeTarget = useRef({ project, locale: selectedLocale, section });
+  exchangeTarget.current = { project, locale: selectedLocale, section };
+  const exchangeTargetCurrent = () => exchangeTarget.current.project === project && exchangeTarget.current.locale === selectedLocale && exchangeTarget.current.section === section;
+  useEffect(() => {
+    setImportPreview(null);
+    setImportFileName(null);
+    setExchangeBusy(false);
+    return () => { const operation = importOperation.current; importOperation.current = null; operation?.abort(); };
+  }, [project, selectedLocale, section]);
+  const closeImport = () => {
+    const operation = importOperation.current;
+    importOperation.current = null;
+    operation?.abort();
+    setExchangeBusy(false);
+    setImportPreview(null);
+    setImportFileName(null);
+    requestAnimationFrame(() => importField.current?.focus({ preventScroll: true }));
+  };
   const mediaLocales = [project.manifest.defaultLocale, ...locales].filter((locale, index, values) => locale !== "und" && values.indexOf(locale) === index);
-  const [mediaLocale, setMediaLocale] = useState(mediaLocales[0] ?? "");
+  const mediaLocale = mediaLocales.includes(taskView.mediaLocale) ? taskView.mediaLocale : mediaLocales[0] ?? '';
+  const setMediaLocale = (mediaLocale: string) => setTaskView(previous => ({ ...previous, mediaLocale }));
   const [voiceDrafts, setVoiceDrafts] = useState<Readonly<Record<string, string>>>({});
   const [visualDrafts, setVisualDrafts] = useState<Readonly<Record<string, string>>>({});
-  const [mediaMessage, setMediaMessage] = useState("");
-  useEffect(() => {
-    if (selectedLocale === "" && locales[0] !== undefined) setSelectedLocale(locales[0]);
-  }, [locales, selectedLocale]);
-  useEffect(() => {
-    if (!mediaLocales.includes(mediaLocale)) setMediaLocale(mediaLocales[0] ?? "");
-  }, [mediaLocale, mediaLocales]);
+  const [collectionDraftDirty, setCollectionDraftDirty] = useState(false);
+  const mediaDraftDirty = useMemo(() => {
+    const bindings = new Map<string, string>(project.assets.assets.flatMap(asset => typeof asset.locale !== 'string' ? [] : [
+      ...(typeof asset.voiceTextId === 'string' ? [[`${asset.locale}:voice:${asset.voiceTextId}`, String(asset.assetId ?? asset.id ?? '')] as const] : []),
+      ...(typeof asset.localeVariantOf === 'string' ? [[`${asset.locale}:visual:${asset.localeVariantOf}`, String(asset.assetId ?? asset.id ?? '')] as const] : [])
+    ]));
+    return [...Object.entries(voiceDrafts), ...Object.entries(visualDrafts)].some(([key, value]) => value !== (bindings.get(key) ?? ''));
+  }, [project.assets, voiceDrafts, visualDrafts]);
+  useEffect(() => { onDraftChange?.(mediaDraftDirty || collectionDraftDirty || importFileName !== null); }, [onDraftChange, mediaDraftDirty, collectionDraftDirty, importFileName]);
+  useEffect(() => () => onDraftChange?.(false), [onDraftChange]);
   const storageReady = storageStatus === "ready" || storageStatus === "success" || storageStatus === "cancelled";
   const model = useMemo(
     () => createProductionWorkspaceModel(index, lifecycle, dicingReport, storageReady),
@@ -145,31 +163,73 @@ export function ProductionWorkspace({
     (kind === "all" || entry.kind === kind) &&
     (normalizedQuery.length === 0 || `${entry.assetId}\n${entry.displayName}\n${entry.tags.join(" ")}`.toLocaleLowerCase().includes(normalizedQuery))
   );
-  const mediaModel = useMemo(
-    () => createLocalizationMediaProductionModel(project, index, mediaLocale),
-    [index, mediaLocale, project]
-  );
-  const additionalContentModel = useMemo(() => createAdditionalContentAuthoringModel(project), [project]);
-  const catalogLabels: Record<AdditionalContentCatalogKind, string> = { gallery: "CG 画廊", replay: "场景回想", music: "音乐室", ending: "结局" };
-  const coverCandidates = index.assets.filter((asset) => asset.source.mimeType.startsWith("image/"));
-  const reviewStatusLabel: Record<LocalizationMediaReviewStatus, string> = { missing: "缺失", draft: "草稿", reviewed: "已审阅", locked: "已锁定" };
+  const pageCount = Math.max(1, Math.ceil(visibleAssets.length / libraryPageSize));
+  const activeLibraryPage = Math.min(libraryPage, pageCount - 1);
+  const pageAssets = visibleAssets.slice(activeLibraryPage * libraryPageSize, (activeLibraryPage + 1) * libraryPageSize);
+  useEffect(() => { if (libraryPage !== activeLibraryPage) setLibraryPage(activeLibraryPage); }, [libraryPage, activeLibraryPage]);
+  const showLibraryPage = (next: number) => {
+    setLibraryPage(next);
+    if (libraryResults.current) libraryResults.current.scrollTop = 0;
+  };
+  const closeLibraryChecks = () => {
+    setLibraryChecksOpen(false);
+    requestAnimationFrame(() => libraryChecksEntry.current?.focus({ preventScroll: true }));
+  };
+  const openLibraryAsset = (assetId: string, trigger: HTMLButtonElement) => {
+    if (onOpenAsset) onOpenAsset(assetId, trigger);
+    else onOpenPipeline(trigger);
+  };
+  const localizationTask = taskView.task;
+  const setLocalizationTask = (task: typeof localizationTask) => setTaskView(previous => ({ ...previous, task }));
+  const taskBlocked = mediaDraftDirty || exchangeBusy || importFileName !== null;
+
+  const activeLocation = location === dismissedLocation ? undefined : location;
+  useEffect(() => {
+    if (activeLocation?.section === 'localization') { setLocalizationTask(activeLocation.binding); if (mediaLocales.includes(activeLocation.locale)) setMediaLocale(activeLocation.locale); }
+  }, [activeLocation]);
+  useEffect(() => {
+    if (!activeLocation || section !== activeLocation.section) return;
+    if (activeLocation.section === 'localization' && mediaLocales.includes(activeLocation.locale) && mediaLocale !== activeLocation.locale) return;
+    const frame = requestAnimationFrame(() => {
+      const field = [...(workspace.current?.querySelectorAll<HTMLElement>('[data-production-location]') ?? [])]
+        .find(element => element.dataset.productionLocation === productionLocationKey(activeLocation));
+      setLocationMessage(field ? '' : '该使用位置已不存在或当前无法显示。可以检查当前内容，或返回素材选择其他位置。');
+      const target = field ?? workspace.current?.querySelector<HTMLElement>('h2');
+      target?.scrollIntoView?.({ block: 'center', inline: 'nearest' }); target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeLocation, mediaLocale, section]);
 
   return (
-    <section className="production-workspace view-enter" aria-labelledby="production-workspace-title">
+    <section ref={workspace} data-production-section={section} className="production-workspace view-enter" aria-labelledby="production-workspace-title">
       <header className="production-workspace__hero">
-        <div>
-          <p className="eyebrow">{section === "localization" ? "LOCALIZATION" : section === "collections" ? "EXTRAS" : "ASSETS"}</p>
-          <h2 id="production-workspace-title">{section === "localization" ? "翻译与配音" : section === "collections" ? "附加内容" : "素材库"}</h2>
-          <p>{section === "localization" ? "管理故事翻译、语言媒体和角色配音。" : section === "collections" ? "设置玩家在画廊、音乐和结局回顾中看到的内容。" : "管理背景、角色、音乐及其他创作素材。"}</p>
+        <div className="production-workspace__heading">
+          <h2 id="production-workspace-title" tabIndex={-1}>{section === "localization" ? "翻译与配音" : section === "collections" ? "附加内容" : "素材库"}</h2>
+          {section === "assets" && <small className="asset-library-count" role="status">{visibleAssets.length === index.assets.length ? `${index.assets.length} 项素材` : `${visibleAssets.length}/${index.assets.length} 项素材`}</small>}
+          {(section === "localization" || section === "all") && <p>{section === "localization" ? `${sourceTexts.size} 项可翻译内容` : "管理背景、角色、音乐及其他创作素材。"}</p>}
         </div>
         <div className="production-workspace__actions">{onBatchImport && (section === 'all' || section === 'assets') && <button type="button" className="production-workspace__primary" disabled={storageStatus === 'loading' || storageStatus === 'unavailable' || storageStatus === 'importing' || storageStatus === 'error'} onClick={onBatchImport}><StudioIcon name="import" />批量导入素材</button>}
-        <button type="button" className="production-workspace__primary production-workspace__manage" onClick={onOpenPipeline}>
+        <button type="button" className="production-workspace__primary production-workspace__manage" aria-haspopup="dialog" onClick={event => onOpenPipeline(event.currentTarget)}>
           导入与管理素材
         </button>
         </div>
       </header>
+      {locationMessage && <p role="status" className="localization-production__message">{locationMessage}</p>}
 
-      <details hidden={section !== "all" && section !== "assets"} className="production-pipeline-details" open={section === "all"}><summary>素材处理进度与检查</summary>
+      {section === "assets" && libraryChecksOpen && <AssetLibraryChecksDialog
+        index={index} lifecycleRevision={lifecycle.lifecycleRevision} model={model} storageStatus={storageStatus}
+        onClose={closeLibraryChecks}
+        onManage={() => {
+          setLibraryChecksOpen(false);
+          onOpenPipeline(libraryChecksEntry.current ?? undefined);
+        }}
+        onInspect={assetId => {
+          setLibraryChecksOpen(false);
+          if (libraryChecksEntry.current) openLibraryAsset(assetId, libraryChecksEntry.current);
+        }}
+      />}
+
+      {section === "all" && <>
       <div className="production-workspace__metrics" aria-label="资源生产指标">
         <span><strong>{model.assetCount}</strong>资源<small>Index r{index.indexRevision}</small></span>
         <span><strong>{model.inspectedCount}/{model.assetCount}</strong>检查通过<small>真实签名与预算</small></span>
@@ -177,7 +237,7 @@ export function ProductionWorkspace({
         <span><strong>{model.dicingGroupCount}</strong>相似组<small>{formatBytes(model.projectedSavingsBytes)} 代理节省</small></span>
       </div>
 
-      <div hidden={section !== "all" && section !== "assets"} className="production-workspace__next" role="status">
+      <div className="production-workspace__next" role="status">
         <span aria-hidden="true">→</span>
         <div><small>建议下一步</small><strong>{model.nextAction}</strong></div>
       </div>
@@ -190,64 +250,45 @@ export function ProductionWorkspace({
             <span className="production-pipeline__state">{PHASE_STATE_LABEL[phase.state]}</span>
           </li>
         ))}
-      </ol></details>
+      </ol></>}
 
-      <section hidden={section !== "all" && section !== "collections"} className="additional-content-authoring" aria-labelledby="additional-content-authoring-title">
-        <div className="production-table__heading">
-          <div><p className="eyebrow">N62 · GENERATED CATALOG · SPARSE OVERRIDES</p><h3 id="additional-content-authoring-title">附加内容展示</h3></div>
-          <span>{additionalContentModel.rows.length} 项由剧情自动生成 · {additionalContentModel.missingCoverCount} 项缺少缩略图</span>
-        </div>
-        <p className="additional-content-authoring__intro">这里只调整玩家看到的名称、顺序、封面和剧透策略；条目仍由实际剧情与资源自动收录，避免维护第二份清单。</p>
-        {additionalContentModel.error !== null ? <p className="localization-production__message" role="status">{additionalContentModel.error}</p> : (
-          <div className="additional-content-authoring__scroll"><table aria-label="附加内容展示设置">
-            <thead><tr><th>分类 / 稳定 ID</th><th>玩家显示名称</th><th>排序</th><th>封面</th><th>解锁前标题</th></tr></thead>
-            <tbody>{additionalContentModel.rows.map((row) => <tr key={`${row.catalog}:${row.entryId}`}>
-              <td><strong>{catalogLabels[row.catalog]}</strong><code>{row.entryId}</code></td>
-              <td><input key={`${row.catalog}:${row.entryId}:${row.sourceTitle}`} aria-label={`${row.entryId} 的玩家显示名称`} defaultValue={row.sourceTitle} onBlur={(event) => onProjectChange(updateAdditionalContentCatalogOverride(project, row.catalog, row.entryId, { title: event.target.value.trim() === "" ? undefined : event.target.value.trim() }))} /></td>
-              <td><input key={`${row.catalog}:${row.entryId}:${row.override?.order ?? "auto"}`} aria-label={`${row.entryId} 的显示顺序`} type="number" min={-10000} max={10000} placeholder="自动" defaultValue={row.override?.order} onBlur={(event) => { const value = event.target.value.trim(); onProjectChange(updateAdditionalContentCatalogOverride(project, row.catalog, row.entryId, { order: value === "" ? undefined : Number(value) })); }} /></td>
-              <td><select aria-label={`${row.entryId} 的封面`} value={row.override?.coverAssetId ?? ""} onChange={(event) => onProjectChange(updateAdditionalContentCatalogOverride(project, row.catalog, row.entryId, { coverAssetId: event.target.value === "" ? undefined : event.target.value }))}>
-                <option value="">{row.catalog === "gallery" ? "自动使用原图" : "不设置封面"}</option>
-                {coverCandidates.map((asset) => <option key={asset.assetId} value={asset.assetId}>{asset.displayName} · {asset.assetId}</option>)}
-              </select></td>
-              <td><label className="additional-content-authoring__spoiler"><input aria-label={`${row.entryId} 解锁前显示标题`} type="checkbox" checked={row.override?.revealBeforeUnlock ?? false} onChange={(event) => onProjectChange(updateAdditionalContentCatalogOverride(project, row.catalog, row.entryId, { revealBeforeUnlock: event.target.checked }))} /><span>显示标题和封面</span></label></td>
-            </tr>)}</tbody>
-          </table></div>
-        )}
-      </section>
+      {(section === 'all' || section === 'collections') && <AdditionalContentEditor project={project} index={index} reader={reader} location={location}
+        onChange={onProjectChange} onDraftChange={setCollectionDraftDirty} />}
 
-      <section hidden={section !== "all" && section !== "localization"} className="localization-production" aria-labelledby="localization-production-title">
-        <div className="production-table__heading">
-          <div><p className="eyebrow">N61 · SOURCE · TARGET · REVIEW</p><h3 id="localization-production-title">本地化生产</h3></div>
-          <span>{localizationSourceEntries(project).length} 个稳定文本键</span>
+      {(section === 'all' || section === 'localization') && <section className="localization-production" data-task={localizationTask} aria-labelledby="localization-production-title">
+        <h3 id="localization-production-title" className="sr-only">本地化生产</h3>
+        <div className="localization-toolbar">
+          <nav className="production-task-tabs" aria-label="翻译与配音任务">{([['text', '文字翻译', 'write'], ['voice', '配音', 'audio'], ['visual', '语言画面', 'assets'], ['exchange', '文件交换', 'import']] as const).map(([task, label, icon]) => <button key={task} type="button" aria-pressed={localizationTask === task} disabled={taskBlocked} onClick={() => { setDismissedLocation(location); setLocationMessage(''); setLocalizationTask(task); }}><StudioIcon name={icon} />{label}</button>)}</nav>
+          <div className="production-language-bar">
+            <span className="production-language-bar__source">{project.manifest.defaultLocale === "und" ? "源语言未设置" : `源语言 · ${project.manifest.defaultLocale}`}</span>
+            {(localizationTask === 'text' || localizationTask === 'exchange') ? locales.length > 0 && <label>
+              <span>目标语言</span>
+              <select aria-label="当前目标语言" value={selectedLocale} disabled={taskBlocked} onChange={event => setSelectedLocale(event.target.value)}>
+                {locales.map(locale => <option key={locale} value={locale}>{locale}</option>)}
+              </select>
+            </label> : mediaLocales.length > 0 && <label>
+              <span>编辑语言</span>
+              <select aria-label="媒体与配音语言" value={mediaLocale} disabled={taskBlocked} onChange={event => { setDismissedLocation(location); setLocationMessage(''); setMediaLocale(event.target.value); }}>
+                {mediaLocales.map(locale => <option key={locale} value={locale}>{locale}</option>)}
+              </select>
+            </label>}
+            <button type="button" aria-label="管理源语言与目标语言" aria-haspopup="dialog" disabled={taskBlocked} onClick={() => setLanguageOpen(true)}>管理语言</button>
+          </div>
         </div>
-        <div className="localization-production__controls">
-          <label><span>源语言</span><input aria-label="源语言" value={sourceLocale} placeholder="例如 zh-Hans" onChange={(event) => setSourceLocale(event.target.value)} /></label>
-          <label><span>新目标语言</span><input aria-label="新目标语言" value={newTargetLocale} placeholder="例如 en" onChange={(event) => setNewTargetLocale(event.target.value)} /></label>
-          <button type="button" disabled={sourceLocale.trim() === "" || newTargetLocale.trim() === ""} onClick={() => {
-            const normalizedSource = normalizeLocaleTag(sourceLocale);
-            const locale = normalizeLocaleTag(newTargetLocale);
-            if (normalizedSource === null || locale === null) {
-              setLocalizationMessage("语言代码无效，请使用 zh-Hans、ja、en-US 这类 BCP 47 代码。");
-              return;
-            }
-            if (normalizedSource === locale) {
-              setLocalizationMessage("目标语言不能与源语言相同。");
-              return;
-            }
-            const existed = locales.includes(locale);
-            onProjectChange(addLocalizationTarget(project, normalizedSource, locale));
-            setSourceLocale(normalizedSource);
-            setSelectedLocale(locale);
-            setNewTargetLocale("");
-            setImportPreview(null);
-            setLocalizationMessage(existed ? `${locale} 已存在，已切换到该语言。` : `已添加 ${locale}，可开始翻译。`);
-          }}>添加目标语言</button>
-          {locales.length > 0 && <label><span>当前目标语言</span><select aria-label="当前目标语言" value={selectedLocale} onChange={(event) => { setSelectedLocale(event.target.value); setImportPreview(null); }}>{locales.map((locale) => <option key={locale} value={locale}>{locale}</option>)}</select></label>}
-        </div>
-        {localizationMessage !== "" && <p className="localization-production__message" role="status">{localizationMessage}</p>}
-        {selectedLocale === "" ? <p className="localization-production__empty">先设定源语言并添加一个目标语言，随后可直接翻译当前工程的稳定文本。</p> : (
+        {languageOpen && <LocalizationLanguageDialog source={project.manifest.defaultLocale} targets={locales} onClose={() => setLanguageOpen(false)} onAdd={(source, locale) => {
+          const existed = locales.includes(locale);
+          onProjectChange(addLocalizationTarget(project, source, locale));
+          setSelectedLocale(locale);
+          if (localizationTask === 'voice' || localizationTask === 'visual') setMediaLocale(locale);
+          setLanguageOpen(false);
+          setLocalizationMessage(existed ? `已切换到 ${locale}。` : `已添加并切换到 ${locale}。`);
+        }} />}
+        {selectedLocale === "" ? (localizationTask === 'text' || localizationTask === 'exchange') && <div className="localization-language-empty">
+          <p>添加目标语言后，即可编辑译文或交换翻译文件。</p>
+          <button type="button" className="studio-primary" aria-haspopup="dialog" onClick={() => setLanguageOpen(true)}>添加目标语言</button>
+        </div> : (
           <>
-            <div className="localization-exchange" aria-label="翻译文件交换">
+            {localizationTask === 'exchange' && <><div className="localization-exchange" aria-label="翻译文件交换">
               <button type="button" disabled={exchangeBusy} onClick={() => {
                 const csv = encodeLocalizationCsv(localizationExchangeMatrix(project, selectedLocale));
                 downloadLocalizationFile(csv, "text/csv;charset=utf-8", `localization-${selectedLocale}.csv`);
@@ -258,30 +299,32 @@ export function ProductionWorkspace({
                 try {
                   const { encodeLocalizationXlsx } = await import("./localization-xlsx");
                   const bytes = encodeLocalizationXlsx(localizationExchangeMatrix(project, selectedLocale));
+                  if (!exchangeTargetCurrent()) return;
                   downloadLocalizationFile(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", `localization-${selectedLocale}.xlsx`);
                   setLocalizationMessage(`已导出 ${selectedLocale} XLSX。`);
                 } catch (error) {
-                  setLocalizationMessage(`XLSX 导出失败：${error instanceof Error ? error.message : "未知错误"}`);
+                  if (exchangeTargetCurrent()) setLocalizationMessage(`XLSX 导出失败：${error instanceof Error ? error.message : "未知错误"}`);
                 } finally {
-                  setExchangeBusy(false);
+                  if (exchangeTargetCurrent() && importOperation.current === null) setExchangeBusy(false);
                 }
               }}>导出 XLSX</button>
               <label className="localization-exchange__import">
-                <span>{exchangeBusy ? "正在读取…" : "导入 CSV 或 XLSX"}</span>
-                <input aria-label="导入 CSV 或 XLSX" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={exchangeBusy} onChange={async (event) => {
+                <span>导入 CSV 或 XLSX</span>
+                <input ref={importField} aria-label="导入 CSV 或 XLSX" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={exchangeBusy || importFileName !== null} onChange={async (event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
-                  if (file === undefined) return;
+                  if (file === undefined || importOperation.current || importFileName !== null) return;
+                  const controller = new AbortController();
+                  importOperation.current = controller;
+                  setImportPreview(null);
+                  setImportFileName(file.name);
                   setExchangeBusy(true);
                   try {
-                    const lowerName = file.name.toLocaleLowerCase();
-                    const matrix = lowerName.endsWith(".csv")
-                      ? parseLocalizationCsv(await readLocalizationFile(file, "text"))
-                      : lowerName.endsWith(".xlsx")
-                        ? (await import("./localization-xlsx")).parseLocalizationXlsx(await readLocalizationFile(file, "arrayBuffer"))
-                        : (() => { throw new Error("仅支持 .csv 或 .xlsx 文件"); })();
+                    const matrix = await importLocalizationFile(file, { signal: controller.signal });
+                    if (controller.signal.aborted || !exchangeTargetCurrent()) return;
                     setImportPreview(previewLocalizationImport(project, selectedLocale, file.name, matrix));
                   } catch (error) {
+                    if (controller.signal.aborted || !exchangeTargetCurrent()) return;
                     setImportPreview({
                       fileName: file.name,
                       changes: [],
@@ -289,162 +332,86 @@ export function ProductionWorkspace({
                       errors: [error instanceof Error ? error.message : "文件读取失败"]
                     });
                   } finally {
-                    setExchangeBusy(false);
+                    if (importOperation.current === controller) { importOperation.current = null; setExchangeBusy(false); }
                   }
                 }} />
               </label>
             </div>
-            {importPreview !== null && <section className="localization-import-preview" aria-labelledby="localization-import-preview-title">
-              <div className="localization-import-preview__heading">
-                <div><h4 id="localization-import-preview-title">翻译导入预览</h4><small>{importPreview.fileName}</small></div>
-                <strong>{importPreview.changes.length} 项更新 · {importPreview.unchangedCount} 项不变 · {importPreview.errors.length} 项错误</strong>
-              </div>
-              {importPreview.errors.length > 0 && <ul className="localization-import-preview__errors">{importPreview.errors.map((error, index) => <li key={`${error}-${index}`}>{error}</li>)}</ul>}
-              {importPreview.changes.length > 0 && <ul className="localization-import-preview__changes">{importPreview.changes.map((change) => <li key={change.key}><code>{change.key}</code><span>{change.beforeTranslation || "（空）"} → {change.translation || "（空）"}</span><small>{change.beforeStatus} → {change.status}</small></li>)}</ul>}
-              <div className="localization-import-preview__actions">
-                <button type="button" disabled={importPreview.errors.length > 0 || importPreview.changes.length === 0} onClick={() => {
-                  onProjectChange(applyLocalizationImport(project, selectedLocale, importPreview));
-                  setLocalizationMessage(`已将 ${importPreview.changes.length} 项翻译写入 ${selectedLocale}。`);
-                  setImportPreview(null);
-                }}>确认写入 {importPreview.changes.length} 项</button>
-                <button type="button" onClick={() => setImportPreview(null)}>取消导入</button>
-              </div>
-            </section>}
-            <div className="localization-production__scroll">
-              <table>
-              <thead><tr><th>稳定文本键</th><th>源文</th><th>{selectedLocale} 翻译</th><th>状态</th></tr></thead>
-              <tbody>{localizationTranslations(project, selectedLocale).map((entry) => {
-                const statusLabel: Record<LocalizationReviewStatus, string> = { missing: "缺失", draft: "草稿", reviewed: "已审阅", outdated: "已过期", locked: "已锁定" };
-                return <tr key={entry.key}>
-                  <td><code>{entry.key}</code><small>{entry.kind} · {entry.sceneId}</small></td>
-                  <td>{entry.sourceText}</td>
-                  <td><textarea aria-label={`${entry.key} 的 ${selectedLocale} 翻译`} value={entry.translation} disabled={entry.status === "locked"} onChange={(event) => onProjectChange(updateLocalizationTranslation(project, selectedLocale, entry.key, event.target.value, "draft"))} /></td>
-                  <td><span className="localization-review-status" data-status={entry.status}>{statusLabel[entry.status]}</span><select aria-label={`${entry.key} 的状态`} value={entry.status === "missing" || entry.status === "outdated" ? "draft" : entry.status} disabled={entry.translation.trim() === ""} onChange={(event) => onProjectChange(updateLocalizationTranslation(project, selectedLocale, entry.key, entry.translation, event.target.value as "draft" | "reviewed" | "locked"))}><option value="draft">草稿</option><option value="reviewed">已审阅</option><option value="locked">已锁定</option></select></td>
-                </tr>;
-              })}</tbody>
-              </table>
-            </div>
+            {importFileName !== null && <LocalizationImportDialog fileName={importFileName} locale={selectedLocale} preview={importPreview} sourceTexts={sourceTexts}
+              onClose={closeImport} onApply={() => {
+                if (!importPreview || importPreview.errors.length || !importPreview.changes.length) return;
+                onProjectChange(applyLocalizationImport(project, selectedLocale, importPreview));
+                setLocalizationMessage(`已将 ${importPreview.changes.length} 项翻译写入 ${selectedLocale}。`);
+                closeImport();
+              }} />}
+            </>}
+            {localizationTask === 'text' && <TranslationEntryEditor key={selectedLocale} project={project} locale={selectedLocale} onChange={onProjectChange} />}
           </>
         )}
-      </section>
 
-      <section hidden={section !== "all" && section !== "localization"} className="localization-media-production" aria-labelledby="localization-media-production-title">
-        <div className="production-table__heading">
-          <div><p className="eyebrow">N61 · STABLE ID · LOCALE ASSET</p><h3 id="localization-media-production-title">语言媒体与配音</h3></div>
-          <span>配音 {mediaModel.boundVoiceCount}/{mediaModel.voiceRows.length} · 媒体 {mediaLocale === project.manifest.defaultLocale ? "源资源" : `${mediaModel.boundVisualCount}/${mediaModel.visualRows.length}`}</span>
-        </div>
-        <div className="localization-media-production__controls">
-          <label><span>媒体与配音语言</span><select aria-label="媒体与配音语言" value={mediaLocale} onChange={(event) => { setMediaLocale(event.target.value); setMediaMessage(""); }}>
-            {mediaLocales.map((locale) => <option key={locale} value={locale}>{locale}{locale === project.manifest.defaultLocale ? " · 源语言" : ""}</option>)}
-          </select></label>
-          <p>先在资源流水线导入通过检查的文件，再把配音绑定到稳定文本 ID、把语言图片或视频绑定到基础 Asset ID。</p>
-        </div>
-        {mediaMessage !== "" && <p className="localization-media-production__message" role="status">{mediaMessage}</p>}
-        {mediaLocales.length === 0 ? <p className="localization-production__empty">请先在上方设定工程源语言。</p> : <>
-          <div className="localization-media-production__group">
-            <h4>配音文件</h4>
-            {mediaModel.audioCandidates.length === 0 && <p className="localization-production__empty">Asset Index 中没有已通过检查的音频；请先打开资源生产流水线导入。</p>}
-            <div className="localization-media-production__scroll"><table>
-              <thead><tr><th>稳定文本 ID / 配音脚本</th><th>语言文本</th><th>文件</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>{mediaModel.voiceRows.map((row) => {
-                const draftKey = `${mediaLocale}:voice:${row.textId}`;
-                const selected = voiceDrafts[draftKey] ?? row.assetId ?? "";
-                return <tr key={row.textId}>
-                  <td data-label="稳定文本 ID / 配音脚本"><code>{row.textId}</code><small>{row.sourceText}</small></td>
-                  <td data-label="语言文本">{row.localizedText || "（译文尚未填写）"}</td>
-                  <td data-label="文件"><select aria-label={`${row.textId} 的 ${mediaLocale} 配音资源`} value={selected} onChange={(event) => setVoiceDrafts((current) => ({ ...current, [draftKey]: event.target.value }))}>
-                    <option value="">未绑定</option>
-                    {row.assetId !== null && !row.assetAvailable && <option value={row.assetId}>{row.assetId} · 不在 Asset Index</option>}
-                    {mediaModel.audioCandidates.map((asset) => <option key={asset.assetId} value={asset.assetId}>{asset.displayName} · {asset.assetId}</option>)}
-                  </select></td>
-                  <td data-label="状态"><span className="localization-review-status" data-status={row.status}>{reviewStatusLabel[row.status]}</span><select aria-label={`${row.textId} 的 ${mediaLocale} 配音状态`} value={row.status === "missing" ? "draft" : row.status} disabled={!row.assetAvailable} onChange={(event) => {
-                    onProjectChange(bindLocalizationVoiceAsset(project, row.textId, mediaLocale, row.assetId, event.target.value as "draft" | "reviewed" | "locked"));
-                    setMediaMessage(`${row.textId} 的 ${mediaLocale} 配音状态已更新。`);
-                  }}><option value="draft">草稿</option><option value="reviewed">已审阅</option><option value="locked">已锁定</option></select></td>
-                  <td data-label="操作"><button type="button" disabled={!storageReady || selected === "" || selected === row.assetId} aria-label={`绑定 ${row.textId} 的 ${mediaLocale} 配音`} onClick={() => {
-                    onProjectChange(bindLocalizationVoiceAsset(project, row.textId, mediaLocale, selected));
-                    setMediaMessage(`已绑定 ${selected} 到 ${row.textId} · ${mediaLocale}。`);
-                  }}>绑定/替换</button>{row.assetId !== null && <button type="button" onClick={() => {
-                    onProjectChange(bindLocalizationVoiceAsset(project, row.textId, mediaLocale, null));
-                    setVoiceDrafts((current) => ({ ...current, [draftKey]: "" }));
-                    setMediaMessage(`已解除 ${row.textId} 的 ${mediaLocale} 配音，可重新绑定。`);
-                  }}>解除</button>}</td>
-                </tr>;
-              })}</tbody>
-            </table></div>
-          </div>
-          <div className="localization-media-production__group">
-            <h4>图片与视频语言变体</h4>
-            {mediaLocale === project.manifest.defaultLocale ? <p className="localization-production__empty">源语言直接使用基础 Asset；切换到目标语言后可绑定同类型变体。</p> : (
-              <div className="localization-media-production__scroll"><table>
-                <thead><tr><th>基础 Asset ID</th><th>类型</th><th>语言文件</th><th>状态</th><th>操作</th></tr></thead>
-                <tbody>{mediaModel.visualRows.map((row) => {
-                  const draftKey = `${mediaLocale}:visual:${row.baseAssetId}`;
-                  const selected = visualDrafts[draftKey] ?? row.assetId ?? "";
-                  const candidates = (mediaModel.visualCandidates[row.kind] ?? []).filter((asset) => asset.assetId !== row.baseAssetId);
-                  return <tr key={row.baseAssetId}>
-                    <td data-label="基础 Asset ID"><code>{row.baseAssetId}</code><small>{row.displayName}</small></td>
-                    <td data-label="类型">{row.kind.toUpperCase()}</td>
-                    <td data-label="语言文件"><select aria-label={`${row.baseAssetId} 的 ${mediaLocale} 语言资源`} value={selected} onChange={(event) => setVisualDrafts((current) => ({ ...current, [draftKey]: event.target.value }))}>
-                      <option value="">未绑定</option>
-                      {row.assetId !== null && !row.assetAvailable && <option value={row.assetId}>{row.assetId} · 不在 Asset Index</option>}
-                      {candidates.map((asset) => <option key={asset.assetId} value={asset.assetId}>{asset.displayName} · {asset.assetId}</option>)}
-                    </select></td>
-                    <td data-label="状态"><span className="localization-review-status" data-status={row.status}>{reviewStatusLabel[row.status]}</span><select aria-label={`${row.baseAssetId} 的 ${mediaLocale} 语言资源状态`} value={row.status === "missing" ? "draft" : row.status} disabled={!row.assetAvailable} onChange={(event) => {
-                      onProjectChange(bindLocalizationVisualAsset(project, row.baseAssetId, mediaLocale, row.assetId, event.target.value as "draft" | "reviewed" | "locked"));
-                      setMediaMessage(`${row.baseAssetId} 的 ${mediaLocale} 语言资源状态已更新。`);
-                    }}><option value="draft">草稿</option><option value="reviewed">已审阅</option><option value="locked">已锁定</option></select></td>
-                    <td data-label="操作"><button type="button" disabled={!storageReady || selected === "" || selected === row.assetId} aria-label={`绑定 ${row.baseAssetId} 的 ${mediaLocale} 资源`} onClick={() => {
-                      onProjectChange(bindLocalizationVisualAsset(project, row.baseAssetId, mediaLocale, selected));
-                      setMediaMessage(`已绑定 ${selected} 到 ${row.baseAssetId} · ${mediaLocale}。`);
-                    }}>绑定/替换</button>{row.assetId !== null && <button type="button" onClick={() => {
-                      onProjectChange(bindLocalizationVisualAsset(project, row.baseAssetId, mediaLocale, null));
-                      setVisualDrafts((current) => ({ ...current, [draftKey]: "" }));
-                      setMediaMessage(`已解除 ${row.baseAssetId} 的 ${mediaLocale} 资源，可重新绑定。`);
-                    }}>解除</button>}</td>
-                  </tr>;
-                })}</tbody>
-              </table></div>
-            )}
-          </div>
-        </>}
-      </section>
+      {(localizationTask === 'voice' || localizationTask === 'visual') && <section className="localization-media-production" aria-labelledby="localization-media-production-title">
+        <h3 id="localization-media-production-title" className="sr-only">{localizationTask === 'voice' ? '配音文件' : '语言图片与视频'}</h3>
+        {!mediaLocales.length || (localizationTask === 'visual' && locales.length === 0) ? <div className="localization-language-empty">
+          <p>{localizationTask === 'voice' ? '设置源语言后，即可为台词绑定配音文件。' : '添加目标语言后，即可为该语言替换图片或视频。'}</p>
+          <button type="button" aria-haspopup="dialog" onClick={() => setLanguageOpen(true)}>管理语言</button>
+        </div> : <MediaBindingEntryEditor key={`${localizationTask}:${mediaLocale}`} project={project} index={index} locale={mediaLocale} kind={localizationTask} location={activeLocation} ready={storageReady} dirty={mediaDraftDirty} drafts={localizationTask === 'voice' ? voiceDrafts : visualDrafts} onDraft={(key, value) => {
+          const update = localizationTask === 'voice' ? setVoiceDrafts : setVisualDrafts;
+          update(current => { const next = { ...current }; if (value === null) delete next[key]; else next[key] = value; return next; });
+        }} onChange={onProjectChange} />}
+      </section>}
+        {localizationMessage !== "" && <p className="localization-production__message localization-task-message" role="status">{localizationMessage}</p>}
+      </section>}
 
       <section hidden={section !== "all" && section !== "assets"} className="production-table" aria-labelledby="production-table-title">
-        <div className="production-table__heading">
-          <div><p className="eyebrow">LIBRARY</p><h3 id="production-table-title">全部素材</h3></div>
+        {section === "assets" ? <h3 id="production-table-title" className="sr-only">全部素材</h3> : <div className="production-table__heading">
+          <div><h3 id="production-table-title">全部素材</h3></div>
           <span>{visibleAssets.length}/{index.assets.length} 项可见</span>
-        </div>
+        </div>}
         <div className="production-table__filters" role="search">
-          <label><span>搜索资源</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Asset ID、名称或标签" /></label>
-          <label><span>筛选资源类型</span><select value={kind} onChange={(event) => setKind(event.target.value as "all" | AssetKind)}>
+          <label className="asset-library-search"><span className="sr-only">搜索资源</span><StudioIcon name="search" />
+            <input ref={librarySearch} type="search" value={query} onChange={event => { setQuery(event.target.value); showLibraryPage(0); }} placeholder="搜索名称、ID 或标签" />
+          </label>
+          <label><span className="sr-only">筛选资源类型</span><select value={kind} onChange={event => { setKind(event.target.value as "all" | AssetKind); showLibraryPage(0); }}>
             {KIND_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
           </select></label>
+          <div className="production-table__utilities">
+            <nav className="asset-library-view" aria-label="素材视图">
+              <button type="button" aria-pressed={libraryView === "cards"} onClick={() => { setLibraryView("cards"); showLibraryPage(activeLibraryPage); }}>图卡</button>
+              <button type="button" aria-pressed={libraryView === "list"} onClick={() => { setLibraryView("list"); showLibraryPage(activeLibraryPage); }}>清单</button>
+            </nav>
+            {section === "assets" && <button ref={libraryChecksEntry} type="button" aria-label="素材处理进度与检查" aria-haspopup="dialog" onClick={() => setLibraryChecksOpen(true)}>
+              <StudioIcon name="checks" />检查进度
+            </button>}
+          </div>
         </div>
-        <div className="asset-library-grid">{visibleAssets.slice(libraryPage * 24, (libraryPage + 1) * 24).map(entry => <AssetLibraryCard key={entry.assetId} entry={entry} reader={reader} onOpen={() => onOpenAsset ? onOpenAsset(entry.assetId) : onOpenPipeline()} />)}</div>
-        {visibleAssets.length === 0 && <p className="asset-library-empty">{index.assets.length === 0 ? "还没有素材。导入背景、角色立绘或音乐，开始搭建你的故事。" : "没有匹配的素材，试试其他名称或类型。"}</p>}
-        {visibleAssets.length > 24 && <div className="asset-library-pages"><button type="button" disabled={libraryPage === 0} onClick={() => setLibraryPage(libraryPage - 1)}>上一页</button><span>{libraryPage + 1} / {Math.ceil(visibleAssets.length / 24)}</span><button type="button" disabled={(libraryPage + 1) * 24 >= visibleAssets.length} onClick={() => setLibraryPage(libraryPage + 1)}>下一页</button></div>}
-        <details className="asset-library-table"><summary>查看素材详细清单</summary><div className="production-table__scroll">
-          <table aria-label="资源映射批量表">
-            <thead><tr><th>Asset ID</th><th>名称</th><th>类型</th><th>媒体检查</th><th>源文件</th><th>审阅状态</th></tr></thead>
+        <div ref={libraryResults} className="asset-library-results" aria-label="素材浏览结果" role="region" tabIndex={0}>
+          {pageAssets.length === 0 ? <div className="asset-library-empty">
+            <p>{index.assets.length === 0 ? "还没有素材。" : "没有匹配的素材。"}</p>
+            {index.assets.length > 0 && <button type="button" onClick={() => {
+              setQuery(""); setKind("all"); showLibraryPage(0); librarySearch.current?.focus({ preventScroll: true });
+            }}>清除筛选</button>}
+          </div> : libraryView === "cards" ? <div className="asset-library-grid">{pageAssets.map(entry => <AssetLibraryCard key={entry.assetId} entry={entry} reader={reader} onOpen={trigger => openLibraryAsset(entry.assetId, trigger)} />)}</div>
+          : <table className="asset-library-list" aria-label="素材清单">
+            <thead><tr><th scope="col">素材</th><th scope="col">类型</th><th scope="col">检查</th><th scope="col" className="asset-library-list__file">源文件</th><th scope="col"><span className="sr-only">操作</span></th></tr></thead>
             <tbody>
-              {visibleAssets.map((entry) => {
-                const inspectionPassed = assetInspectionPassed(entry);
+              {pageAssets.map((entry) => {
+                const passed = assetInspectionPassed(entry);
                 return <tr key={entry.assetId}>
-                  <td data-label="Asset ID"><code>{entry.assetId}</code></td>
-                  <td data-label="名称">{entry.displayName}</td>
-                  <td data-label="类型">{entry.kind.toUpperCase()}</td>
-                  <td data-label="媒体检查"><span className="production-status" data-status={inspectionPassed ? "pass" : "attention"}>{inspectionPassed ? "✓ 已通过" : "! 待处理"}</span></td>
-                  <td data-label="源文件">{formatBytes(entry.source.byteLength)}<small>{entry.source.mimeType}</small></td>
-                  <td data-label="审阅状态"><span className="production-status" data-status="review">◇ 待交付审阅</span></td>
+                  <td><strong title={entry.displayName}>{entry.displayName}</strong><code title={entry.assetId}>{entry.assetId}</code></td>
+                  <td>{KIND_OPTIONS.find(option => option.id === entry.kind)?.label}</td>
+                  <td><span className="production-status" data-status={passed ? "pass" : "attention"}>{passed ? "已通过" : "待检查"}</span></td>
+                  <td className="asset-library-list__file">{formatBytes(entry.source.byteLength)}<small>{entry.source.mimeType}</small></td>
+                  <td><button type="button" aria-label={`管理素材：${entry.displayName}`} aria-haspopup="dialog" onClick={event => openLibraryAsset(entry.assetId, event.currentTarget)}>详情</button></td>
                 </tr>;
               })}
-              {visibleAssets.length === 0 && <tr><td colSpan={6} className="production-table__empty">
-                {index.assets.length === 0 ? "尚无生产资源；从上方流水线导入第一项真实文件。" : "没有符合当前过滤条件的资源。"}
-              </td></tr>}
             </tbody>
-          </table>
-        </div></details>
+          </table>}
+        </div>
+        {pageCount > 1 && <nav className="asset-library-pages" aria-label="素材分页">
+          <button type="button" disabled={activeLibraryPage === 0} onClick={() => showLibraryPage(activeLibraryPage - 1)}>上一页</button>
+          <span role="status">{activeLibraryPage + 1} / {pageCount}</span>
+          <button type="button" disabled={activeLibraryPage + 1 >= pageCount} onClick={() => showLibraryPage(activeLibraryPage + 1)}>下一页</button>
+        </nav>}
       </section>
     </section>
   );

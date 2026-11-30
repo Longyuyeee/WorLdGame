@@ -1,0 +1,3 @@
+import {defaultWebLayoutContainerSettings,type WebLayoutContainer} from '@world-studio/project-domain';
+import {arrangementFixture,arrangementAreas} from './layout-arrangement.fixture';
+export function containerFixture(){const f=arrangementFixture(),container:WebLayoutContainer={id:'container_1',name:'资料区块',enabled:true,members:f.ids.map((id,index)=>({id,width:null,height:[40,60,50][index]!,align:'inherit'})),desktop:{...defaultWebLayoutContainerSettings(),box:{anchor:'top-left',x:0,y:0,width:100,height:80},paddingTop:10,paddingRight:10,paddingBottom:10,paddingLeft:10,gap:8,rowGap:12,columns:3,minColumnWidth:200},mobile:null};return {...f,container,page:{...f.page,containers:[container]},areas:arrangementAreas};}

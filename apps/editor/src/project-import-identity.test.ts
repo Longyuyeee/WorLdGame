@@ -1,0 +1,43 @@
+import { IDBFactory } from 'fake-indexeddb';
+import { expect, it } from 'vitest';
+import { createAssetIndex } from '@world-studio/project-persistence';
+import { forkImportedProject, hasProjectImportState, importedCopyTitle, IMPORT_OWNER_PATH } from './project-import-identity';
+import { IndexedDbProjectFileStore, ASSET_INDEX_STORE_NAME, indexedDbTransactionDone, openWorldStudioDatabase } from './indexeddb-project-store';
+import { progressProject, endedTrace } from './playtest-progress-fixture';
+import { completionFromTrace, readPlaytestProgress, writePlaytestProgress } from './playtest-progress';
+import { noteReviewState, readPlaytestNotes, writePlaytestNotes } from './playtest-notes';
+import { routeReviewSourceHash } from './route-review';
+import type { ImportedStudioArchive } from './project-archive-import-protocol';
+
+it('forks only identity/name and compatible-save approval, preserving media, references and historical review evidence', () => {
+  const base = progressProject(), hash = routeReviewSourceHash(base);
+  const project = { ...base, manifest: { ...base.manifest, preservedFields: { ...base.manifest.preservedFields, webSaveCompatibility: { schemaVersion: 1 }, sourceEvidence: 'kept' } } };
+  const note = { id: 'one', sceneId: 'entry', statementId: 'intro', sceneTitle: '开场', excerpt: '雨停了。', sourceHash: hash, category: 'text' as const, status: 'verified' as const, text: '原工程的人工记录', createdAt: 1, updatedAt: 2, checkedSourceHash: hash };
+  const source: ImportedStudioArchive = { project, index: createAssetIndex(), blobs: new Map(), legacyTextOnly: false, reviewNotes: writePlaytestNotes(project.manifest.projectId, [note]), playtestProgress: writePlaytestProgress(project.manifest.projectId, [completionFromTrace(base, endedTrace(), 1)!]) };
+  const before = JSON.stringify(source.project), copy = forkImportedProject(source, 'project_copy_12345678', '独立副本');
+  expect(copy.project.manifest).toMatchObject({ projectId: 'project_copy_12345678', title: '独立副本', preservedFields: { sourceEvidence: 'kept' } });
+  expect(copy.project.manifest.preservedFields?.webSaveCompatibility).toBeUndefined();
+  expect(copy.project.scripts).toBe(project.scripts); expect(copy.project.assets).toBe(project.assets); expect(copy.project.ui).toBe(project.ui);
+  expect(copy.index).toBe(source.index); expect(copy.blobs).toBe(source.blobs);
+  expect(readPlaytestNotes(copy.reviewNotes!, copy.project.manifest.projectId)).toEqual([note]);
+  expect(noteReviewState(note, routeReviewSourceHash(copy.project))).toBe('recheck');
+  expect(readPlaytestProgress(copy.playtestProgress, copy.project.manifest.projectId)[0]?.sourceHash).toBe(hash);
+  expect(routeReviewSourceHash(copy.project)).not.toBe(hash); expect(JSON.stringify(source.project)).toBe(before);
+  expect(() => forkImportedProject(source, source.project.manifest.projectId, 'bad')).toThrow();
+  expect(importedCopyTitle('原作', ['原作（备份副本）'])).toBe('原作（备份副本 2）');
+});
+it('detects namespaces without recent cards, ignores only the acquired lease during the final check, and keeps prefixes separate', async () => {
+  const factory = new IDBFactory(), id = 'project_identity';
+  expect(await hasProjectImportState(factory, id)).toBe(false);
+  const files = new IndexedDbProjectFileStore(factory, id), acquisition = await files.acquire('owner', Date.now(), 30000);
+  if (acquisition.status !== 'acquired') throw Error('lease required');
+  expect(await hasProjectImportState(factory, id)).toBe(true);
+  expect(await hasProjectImportState(factory, id, true)).toBe(false);
+  files.activateWriterLease(acquisition.lease); await files.write(IMPORT_OWNER_PATH, 'reserved');
+  expect(await hasProjectImportState(factory, id, true)).toBe(true);
+  expect(await hasProjectImportState(factory, `${id}_other`)).toBe(false);
+  files.activateWriterLease(null); await files.release(acquisition.lease);
+  const db = await openWorldStudioDatabase(factory), tx = db.transaction(ASSET_INDEX_STORE_NAME, 'readwrite');
+  tx.objectStore(ASSET_INDEX_STORE_NAME).put(JSON.stringify(createAssetIndex()), 'asset_only'); await indexedDbTransactionDone(tx); db.close();
+  expect(await hasProjectImportState(factory, 'asset_only', true)).toBe(true);
+});

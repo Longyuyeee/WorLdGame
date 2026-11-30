@@ -1,0 +1,23 @@
+.native-selection-recipe-dialog{box-sizing:border-box;width:min(720px,95vw);max-height:94dvh;padding:0;border:1px solid var(--border,#ded6e8);border-radius:16px;background:var(--surface,#fff);color:var(--text,#342d44)}
+.native-selection-recipe-dialog[open]{display:flex;flex-direction:column}
+.native-selection-recipe-dialog::backdrop{background:#20172d7a}
+.native-selection-recipe-dialog>header,.native-selection-recipe-dialog>footer{padding:14px 18px;flex-shrink:0}
+.native-selection-recipe-dialog h3,.native-selection-recipe-dialog p{margin:0}
+.native-selection-recipe-dialog :is(p,small,label){font-size:12px;line-height:1.6}
+.native-selection-recipe-dialog header p{margin-top:4px}
+.native-selection-recipe-body{display:grid;gap:12px;overflow:auto;padding:0 18px 16px}
+.native-selection-recipe-dialog label{display:grid;gap:4px}
+.native-selection-recipe-dialog :is(input,button){box-sizing:border-box;min-height:36px;padding:7px 9px;border:1px solid var(--border,#ded6e8);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit;min-width:0}
+.native-selection-recipe-dialog input[type=checkbox]{width:16px;min-width:16px;height:16px;min-height:16px;flex:0 0 16px;padding:0}
+.native-selection-recipe-body>ul{list-style:none;display:grid;gap:8px;padding:0;margin:0}
+.native-selection-recipe-body li{padding:10px 12px;border:1px solid var(--border,#ded6e8);border-radius:10px}
+.native-selection-recipe-dialog .native-selection-recipe-object{display:flex;align-items:center;gap:7px}
+.native-selection-recipe-object small{margin-left:auto}
+.native-selection-recipe-dialog fieldset{border:0;padding:8px 0 0 23px;margin:0;min-width:0;display:grid;gap:8px}
+.native-selection-recipe-dialog summary{cursor:pointer;font-size:12px;padding-block:4px}
+.native-selection-recipe-dialog .native-selection-recipe-field{display:flex;align-items:flex-start;gap:7px;padding:6px 0}
+.native-selection-recipe-field span{overflow-wrap:anywhere}
+.native-selection-recipe-field small{display:block;opacity:.8}
+.native-selection-recipe-dialog>footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;border-top:1px solid var(--border,#ded6e8)}
+.native-selection-recipe-dialog button[data-primary]:not(:disabled){background:var(--accent,#68449c);color:#fff;border-color:var(--accent,#68449c)}
+@media(max-width:580px){.native-selection-recipe-dialog>footer{padding:10px}.native-selection-recipe-dialog>footer button{min-height:44px;font-size:12px}}

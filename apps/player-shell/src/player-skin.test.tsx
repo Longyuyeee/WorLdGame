@@ -37,3 +37,27 @@ it("renders authored reading geometry and honors the same high-contrast and redu
   expect(shell).toHaveAttribute("data-settings-high-contrast", "true");
   expect(shell).toHaveAttribute("data-settings-reduce-motion", "true");
 });
+
+it("reports a failed title font with a system body font and keeps the title usable", async () => {
+  const previous = Object.getOwnPropertyDescriptor(document, "fonts");
+  const fontSet = { add: vi.fn(), delete: vi.fn() };
+  Object.defineProperty(document, "fonts", { value: fontSet, configurable: true });
+  vi.stubGlobal("FontFace", class { load = () => Promise.reject(new Error("invalid font")); });
+  const base = fresh(), skin = webPlayerSkinPreset("letter");
+  const asset = { assetId: "title_font", kind: "font", displayName: "标题字体", source: { mimeType: "font/woff2", byteLength: 100 }, assetIndexMetadata: { inspection: { status: "pass" } } };
+  const project = applyWebPlayerAppearance({ ...base, assets: { ...base.assets, assets: [asset] } }, {
+    ...DEFAULT_WEB_PLAYER_APPEARANCE,
+    skin: { ...skin, fonts: { body: "sans", title: "asset:title_font", name: "inherit", ui: "sans" } }
+  });
+  const { container, unmount } = render(<PlayerShell project={project} mediaAssets={[{ assetId: asset.assetId, displayName: asset.displayName, mimeType: "font/woff2", url: "blob:invalid-font" }]} />);
+  try {
+    await waitFor(() => expect(screen.getByRole("status", { name: "字体状态" })).toHaveTextContent("标题字体加载失败，已使用系统字体。"));
+    expect(container.querySelector("main")?.style.getPropertyValue("--skin-font-title")).not.toContain("WorldProjectFont_title_font");
+    expect(screen.getByRole("button", { name: /开始故事/u })).toBeEnabled();
+    expect(fontSet.add).not.toHaveBeenCalled();
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+    if (previous) Object.defineProperty(document, "fonts", previous); else Reflect.deleteProperty(document, "fonts");
+  }
+});

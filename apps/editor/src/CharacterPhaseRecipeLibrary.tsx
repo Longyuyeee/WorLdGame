@@ -1,0 +1,39 @@
+import {useContext,useEffect,useRef,useState} from 'react';
+import type {StoryMotion} from '@world-studio/story-language';
+import {useMotionViewState} from './motion-editing-view';
+import {CharacterPhaseRecipeLibraryContext} from './CharacterPhaseRecipeLibraryContext';
+import {exportCharacterPhaseRecipe,importCharacterPhaseRecipe,PHASE_RECIPE_BYTES,type CharacterPhaseRecipe,type CharacterPhaseRecipeUse} from './character-phase-recipes';
+import type {EditableCharacterPhase} from './character-phase-starts';
+import {CHARACTER_PHASE_LABELS} from './character-motion-phases';
+
+export function PhaseRecipeUseEditor({phase,value,onChange}:{phase:EditableCharacterPhase;value:CharacterPhaseRecipeUse;onChange:(value:CharacterPhaseRecipeUse)=>void}){
+ const names=phase==='exit'?{kind:'退场类型',look:'方向、距离、缩放、路径与中心',rhythm:'时长与整体缓动'}:{kind:'效果类型',x:'横向位移',y:'纵向位移',rotation:'旋转角度',scale:'相对缩放',path:'曲线形状与段内节奏',pivot:'动作中心',rhythm:'时长、缓动与循环'};
+ return <fieldset className='phase-recipe-use'><legend>这次取用哪些内容</legend><label>取用方式<select aria-label='调配配方取用方式' value={value.mode} onChange={e=>onChange({...value,mode:e.target.value as CharacterPhaseRecipeUse['mode']})}><option value='all'>全部调配结果</option><option value='custom'>自选参数，保留未选内容</option><option value='rhythm'>仅播放节奏</option><option value='path-timing'>仅路径用时与段内缓动</option><option value='axis-timing'>仅分维独立时点</option><option value='axis-points'>仅分维变化点</option></select></label>
+ {value.mode==='custom'&&<div className='phase-start-checks'>{Object.entries(names).map(([id,label])=><label key={id}><input aria-label={`调配取用${label}`} type='checkbox' checked={value.parts[id as keyof typeof value.parts]} onChange={e=>{const parts={...value.parts,[id]:e.target.checked};if(id==='path'&&e.target.checked){parts.x=true;parts.y=true;}if((id==='x'||id==='y')&&!e.target.checked)parts.path=false;onChange({...value,parts});}}/>{label}</label>)}</div>}
+ {value.mode==='custom'&&phase!=='exit'&&<small>只借旋转或缩放可跨位移单位。曲线与横纵位移一同取用；只借位移时保留目标控制点。未选内容保持。</small>}
+ {value.mode==='custom'&&<small>选中播放节奏会同时取用独立时点；仅取外观或幅度会保留目标的独立时点。</small>}
+ {value.mode==='path-timing'&&<small>来源与目标都需启用路径，段数相同；只复制移动／停留份数和段内缓动，保留目标形状与阶段时长。</small>}
+ {value.mode==='axis-points'&&<small>只借旋转、缩放与淡变的内部变化点和各点后续缓动。目标开始／完成窗口、首段缓动、幅度、路径与时长保持；来源没有变化点时清除目标内部点。</small>}
+ {value.mode==='axis-timing'&&<small>只复制旋转、缩放与淡变的独立时点。目标路径、幅度、阶段时长和整体缓动保持；来源未自定的维度恢复跟随目标阶段。</small>}
+ {value.mode==='rhythm'&&<small>包含时长、整体缓动和独立时点；不改变幅度、路径与中心。</small>}
+ </fieldset>;
+}
+export function downloadPhaseRecipe(recipe:CharacterPhaseRecipe){const url=URL.createObjectURL(new Blob([exportCharacterPhaseRecipe(recipe)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='character-phase.worldphaserecipe.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),0);}
+export function CharacterPhaseRecipeLibrary({phase,candidate,capture,options,onOptions,onLoad,onPreview,onClear}:{phase:EditableCharacterPhase;candidate:StoryMotion;capture:(name:string)=>CharacterPhaseRecipe;options:CharacterPhaseRecipeUse;onOptions:(value:CharacterPhaseRecipeUse)=>void;onLoad:(recipe:CharacterPhaseRecipe)=>void;onPreview:(recipe:CharacterPhaseRecipe)=>void;onClear:()=>void}){
+ const library=useContext(CharacterPhaseRecipeLibraryContext),[name,setName]=useMotionViewState('phase-recipe/name',`${CHARACTER_PHASE_LABELS[phase]} · 我的调配`),[selected,setSelected]=useMotionViewState('phase-recipe/selected',''),[query,setQuery]=useMotionViewState('phase-recipe/query',''),[saveOpen,setSaveOpen]=useMotionViewState('phase-recipe/save-open',false),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[confirmDelete,setConfirmDelete]=useState(false),reading=useRef(0);
+ const items=library?.items.filter(r=>r.phase===phase)??[],item=items.find(r=>r.name===selected),filtered=items.filter(r=>`${r.name} ${r.sourceLabel}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+ const cancel=()=>{reading.current++;setBusy(false);};
+ useEffect(()=>()=>{reading.current++;},[]);
+ useEffect(()=>{cancel();},[JSON.stringify(candidate),phase]);
+ const act=(fn:()=>void,message='')=>{cancel();try{fn();setNotice(message);}catch(e){setNotice((e as Error).message);}};
+ let recipe:CharacterPhaseRecipe|undefined,error='';try{recipe=capture(name);}catch(e){error=(e as Error).message;}
+ return <section className='phase-recipe-library' aria-label='阶段调配配方库'>
+  <div className='phase-recipe-browse'><label>搜索配方<input aria-label='搜索调配配方' value={query} onChange={e=>{cancel();setQuery(e.target.value);setSelected('');setConfirmDelete(false);onClear();}}/></label><label>工程中的{CHARACTER_PHASE_LABELS[phase]}配方<select aria-label='工程阶段调配配方' value={selected} onChange={e=>{cancel();setSelected(e.target.value);setConfirmDelete(false);onClear();setNotice('');}}><option value=''>选择配方，只浏览不改动</option>{filtered.map(r=><option key={r.name}>{r.name}</option>)}</select></label></div>
+  {item&&<div className='phase-recipe-selected'><strong>{item.name}</strong><small>来源：{item.sourceLabel} · 载入后可继续修改起点与调配参数。</small><div className='action-studio-phase-adopt'><button type='button' onClick={()=>act(()=>{setName(item.name);onLoad(item);})}>载入配方继续调配</button><button type='button' onClick={()=>act(()=>onPreview(item))}>静音试看所选配方</button><button type='button' onClick={()=>act(()=>downloadPhaseRecipe(item),'已导出所选配方文件。')}>导出所选调配配方</button></div><details><summary>整理所选配方</summary>{!confirmDelete?<button type='button' onClick={()=>setConfirmDelete(true)}>删除所选调配配方</button>:<div><p>删除工程里的“{item.name}”；已应用的剧情和当前调配副本保留。</p><button type='button' onClick={()=>act(()=>{library!.remove(item.name);setSelected('');setConfirmDelete(false);},'配方已从工程库移除，当前剧情保持。')}>确认删除此配方</button><button type='button' onClick={()=>setConfirmDelete(false)}>保留这个配方</button></div>}</details></div>}
+  {!items.length&&<p>本阶段还没有配方。先保存当前调配，或导入一份配方继续编辑。</p>}
+  <PhaseRecipeUseEditor phase={phase} value={options} onChange={value=>{cancel();onOptions(value);setNotice('');}}/>
+  <details open={saveOpen||items.length===0} onToggle={e=>setSaveOpen(e.currentTarget.open)}><summary>保存当前来源和调配旋钮</summary><label>配方名称<input aria-label='阶段调配配方名称' maxLength={60} value={name} onChange={e=>{cancel();setName(e.target.value);}}/></label><div className='action-studio-phase-adopt'><button type='button' disabled={!recipe||!library||!!library.error} onClick={()=>act(()=>{library!.save(recipe!);setSelected(recipe!.name);setQuery('');},'已保存可续编配方；保存工程后可在其他人物和场景继续调配。')}>保存为新调配配方</button><button type='button' disabled={!recipe||!library||!!library.error||!library.items.some(r=>r.name===name)} onClick={()=>act(()=>{library!.save(recipe!,true);setSelected(recipe!.name);setQuery('');},'同名调配配方已更新；已应用的剧情保持。')}>更新同名调配配方</button><button type='button' disabled={!recipe} onClick={()=>act(()=>downloadPhaseRecipe(recipe!),'已导出当前来源和调配参数。')}>导出当前调配配方</button></div>{error&&<p role='note'>{error}</p>}<small>保存配方不会采用当前调配。源参数和旋钮分别保存，重开可继续编辑。每个目标自行选择取用内容；阶段等待由目标剧情决定。</small></details>
+  <label className='phase-recipe-import'>导入调配配方<input aria-label='导入阶段调配配方文件' type='file' accept='.json,.worldphaserecipe.json,application/json' onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;const token=++reading.current;setBusy(true);setNotice('');if(file.size>PHASE_RECIPE_BYTES){setBusy(false);setNotice('调配配方文件最大128KB。');return;}file.text().then(text=>{if(token!==reading.current)return;const value=importCharacterPhaseRecipe(text);if(value.phase!==phase)throw Error(`这是${CHARACTER_PHASE_LABELS[value.phase]}配方，请切换对应阶段后导入。`);setName(value.name);onLoad(value);}).catch(e=>{if(token===reading.current)setNotice((e as Error).message);}).finally(()=>{if(token===reading.current)setBusy(false);});}}/></label>{busy&&<button type='button' onClick={()=>{cancel();setNotice('已停止导入，当前调配保持。');}}>停止导入调配配方</button>}
+  {library?.error&&<p role='alert'>{library.error}</p>}{notice&&<p role='status'>{notice}</p>}
+ </section>;
+}

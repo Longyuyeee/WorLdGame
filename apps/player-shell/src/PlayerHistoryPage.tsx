@@ -1,3 +1,4 @@
+import {NativeContent} from './NativeObjectStructure';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 const PAGE_SIZE = 40;
@@ -34,6 +35,6 @@ export function PlayerHistoryPage<T extends { readonly entryId: string }>({ entr
         <button type="button" aria-label={`${label}：较后记录`} disabled={page === lastPage} onClick={() => moveTo(page + 1)}>较后 →</button>
       </div>
     </nav>}
-    <div ref={records} className="player-history-page-records">{children(entries.slice(start, start + PAGE_SIZE))}</div>
+    <div ref={records} className="player-history-page-records"><NativeContent surface='history'>{children(entries.slice(start, start + PAGE_SIZE))}</NativeContent></div>
   </>;
 }

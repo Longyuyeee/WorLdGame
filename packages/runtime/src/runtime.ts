@@ -1,4 +1,5 @@
 import type { RuntimeInstructionV1, RuntimeSceneV1 } from "@world-studio/project-compiler";
+import { backgroundEffectError, defaultDirectionPresentationChannel, readAudioClipRange, SCENE_CAMERA_MAX_TIME, stageEffectError, validAudioClipRange } from "@world-studio/project-compiler";
 import {
   DEFAULT_PRNG_SEED,
   DEFAULT_INSTRUCTION_BUDGET,
@@ -128,7 +129,7 @@ export function validateRuntimeStateStructureV1(program: RuntimeProgramV1, state
   if (!Number.isSafeInteger(state.nextEffectSequence) || state.nextEffectSequence < 0 || !Number.isSafeInteger(state.nextInputSequence) || state.nextInputSequence < 0 || state.inputReceipts.length > MAX_INPUT_RECEIPTS) {
     return [diagnostic("RUNTIME_INVALID_STATE", "Runtime Effect/Input counters or receipt ledger are invalid", state.cursor)];
   }
-  const pendingChoiceInvalid = state.pendingChoice !== null && (!canonicalId.test(state.pendingChoice.requestId) || state.pendingChoice.expectedStateRevision !== state.stateRevision || !Number.isSafeInteger(state.pendingChoice.logicalSequence) || state.pendingChoice.logicalSequence < 0 || !canonicalId.test(state.pendingChoice.instructionId) || state.pendingChoice.sceneId !== state.cursor.sceneId || state.pendingChoice.instructionIndex !== state.cursor.instructionIndex || state.pendingChoice.options.length === 0 || state.pendingChoice.options.some((option) => !canonicalId.test(option.optionId) || !canonicalId.test(option.targetSceneId)) || new Set(state.pendingChoice.options.map((option) => option.optionId)).size !== state.pendingChoice.options.length);
+  const pendingChoiceInvalid = state.pendingChoice !== null && (!canonicalId.test(state.pendingChoice.requestId) || state.pendingChoice.expectedStateRevision !== state.stateRevision || !Number.isSafeInteger(state.pendingChoice.logicalSequence) || state.pendingChoice.logicalSequence < 0 || !canonicalId.test(state.pendingChoice.instructionId) || state.pendingChoice.sceneId !== state.cursor.sceneId || state.pendingChoice.instructionIndex !== state.cursor.instructionIndex || state.pendingChoice.options.some((option) => !canonicalId.test(option.optionId) || !canonicalId.test(option.targetSceneId)) || new Set(state.pendingChoice.options.map((option) => option.optionId)).size !== state.pendingChoice.options.length);
   if (pendingChoiceInvalid || (state.pendingEffect !== null && (!validEffectState(state.pendingEffect) || state.pendingEffect.executionId !== state.executionId || state.pendingEffect.originatingRevision !== state.stateRevision || state.pendingEffect.awaitMode !== "awaited" || state.pendingEffect.policy === "barrier")) || (state.pendingBarrier !== null && (!canonicalId.test(state.pendingBarrier.requestId) || state.pendingBarrier.executionId !== state.executionId || state.pendingBarrier.expectedStateRevision !== state.stateRevision || !Number.isSafeInteger(state.pendingBarrier.logicalSequence) || state.pendingBarrier.logicalSequence < 0 || !canonicalId.test(state.pendingBarrier.instructionId) || !canonicalId.test(state.pendingBarrier.descriptorId) || state.pendingBarrier.reason.length === 0)) || [state.pendingChoice, state.pendingEffect, state.pendingBarrier].filter((item) => item !== null).length > 1 || (state.terminal.kind === "ended" && [state.pendingChoice, state.pendingEffect, state.pendingBarrier].some((item) => item !== null))) {
     return [diagnostic("RUNTIME_INVALID_STATE", "Runtime pending input or Effect State is invalid", state.cursor)];
   }
@@ -152,10 +153,16 @@ export function validateRuntimeStateStructureV1(program: RuntimeProgramV1, state
     return [diagnostic("RUNTIME_INVALID_STATE", "Runtime Scene State is invalid", state.cursor)];
   }
   if (state.sceneState.backgroundAssetId !== null && !canonicalId.test(state.sceneState.backgroundAssetId)) return [diagnostic("RUNTIME_INVALID_STATE", "Runtime background asset is invalid", state.cursor)];
-  if (!validRecord(state.audioState.tracks) || Object.entries(state.audioState.tracks).some(([bus, track]) => !canonicalId.test(bus) || !canonicalId.test(track.assetId) || !["playing", "paused"].includes(track.status) || typeof track.loop !== "boolean" || !Number.isSafeInteger(track.volumePermille) || track.volumePermille < 0 || track.volumePermille > 1000)) {
+  if (!validRecord(state.audioState.tracks) || Object.entries(state.audioState.tracks).some(([bus, track]) => !canonicalId.test(bus) || !canonicalId.test(track.assetId) || !["playing", "paused"].includes(track.status) || typeof track.loop !== "boolean" || !Number.isSafeInteger(track.volumePermille) || track.volumePermille < 0 || track.volumePermille > 1000
+    || (track.clip !== undefined && (!validRecord(track.clip) || !validAudioClipRange(track.clip.from, track.clip.to) || !Number.isSafeInteger(track.clip.owner) || track.clip.owner < 0)))) {
     return [diagnostic("RUNTIME_INVALID_STATE", "Runtime Audio State is invalid", state.cursor)];
   }
   const scenes = scenesById(program);
+  if (state.pendingChoice) {
+    const instruction = scenes.get(state.cursor.sceneId)?.instructions[state.cursor.instructionIndex];
+    const options = instruction?.opcode === "choice" ? choiceOptions(instruction,state.variables) : undefined;
+    if (options === undefined || canonicalRuntimeStringify(options) !== canonicalRuntimeStringify(state.pendingChoice.options)) return [diagnostic("RUNTIME_INVALID_STATE", "Runtime Choice State does not match its current conditions", state.cursor)];
+  }
   if (state.pendingChoice?.options.some((option) => !scenes.has(option.targetSceneId)) === true) return [diagnostic("RUNTIME_INVALID_STATE", "Runtime Choice State targets a missing scene", state.cursor)];
   const cursors = [state.cursor, ...state.callStack];
   if (cursors.some((cursor) => !scenes.has(cursor.sceneId) || !Number.isSafeInteger(cursor.instructionIndex) || cursor.instructionIndex < 0)) {
@@ -234,7 +241,7 @@ function addMonotonicId(values: readonly string[], id: string): readonly string[
 
 function directionState(state: RuntimeStateV1, command: string, parameters: Readonly<Record<string, unknown>>): Partial<RuntimeStateV1> | undefined {
   const action = typeof parameters.action === "string" ? parameters.action : command === "background" || command === "textbox" ? "set" : command === "show" ? "show" : command === "camera" ? "move" : "play";
-  if (parameters.transition !== undefined && (typeof parameters.transition !== "string" || !["fade", "dissolve", "slide"].includes(parameters.transition))) return undefined;
+  if (command === "background" ? backgroundEffectError(parameters) !== undefined : parameters.transition !== undefined && (typeof parameters.transition !== "string" || !["fade", "dissolve", "slide"].includes(parameters.transition))) return undefined;
   if (command === "background") {
     if (action === "clear") return { sceneState: { ...state.sceneState, backgroundAssetId: null } };
     if (action !== "set" || typeof parameters.asset !== "string" || !canonicalId.test(parameters.asset)) return undefined;
@@ -260,6 +267,7 @@ function directionState(state: RuntimeStateV1, command: string, parameters: Read
     return { sceneState: { ...state.sceneState, characters: { ...state.sceneState.characters, [slotValue]: { assetId: parameters.asset, expression: typeof parameters.expression === "string" ? parameters.expression : null } } }, metaProgress: { ...state.metaProgress, unlockedGalleryAssetIds: addMonotonicId(state.metaProgress.unlockedGalleryAssetIds, parameters.asset) } };
   }
   if (command === "camera") {
+    if(action==="effect")return stageEffectError(parameters)?undefined:{};
     if (action === "reset") return {};
     if (action !== "move") return undefined;
     const ranges: Readonly<Record<string, readonly [number, number]>> = {
@@ -287,23 +295,23 @@ function directionState(state: RuntimeStateV1, command: string, parameters: Read
     }
     const volume = parameters.volumePermille ?? 1000;
     if (action !== "play" || typeof parameters.asset !== "string" || !canonicalId.test(parameters.asset) || !Number.isSafeInteger(volume) || (volume as number) < 0 || (volume as number) > 1000 || (parameters.loop !== undefined && typeof parameters.loop !== "boolean")) return undefined;
-    tracks[bus] = { assetId: parameters.asset, status: "playing", loop: parameters.loop === true, volumePermille: volume as number };
+    const clip = readAudioClipRange(parameters);
+    if ((parameters.clipFrom !== undefined || parameters.clipTo !== undefined) && (!clip || parameters.voiceScene !== undefined || parameters.awaitMode === "awaited")) return undefined;
+    // A bounded recording is governed by the scoped presentation effect. Keep
+    // the ordinary voice bus available for unscoped script and localized voice.
+    if (bus === "voice" && typeof parameters.voiceScene === "string") return {};
+    tracks[bus] = { assetId: parameters.asset, status: "playing", loop: parameters.loop === true, volumePermille: volume as number,
+      ...(clip ? { clip: { ...clip, owner: state.nextEffectSequence } } : {}) };
     return { audioState: { tracks }, metaProgress: { ...state.metaProgress, unlockedGalleryAssetIds: addMonotonicId(state.metaProgress.unlockedGalleryAssetIds, parameters.asset) } };
   }
   return undefined;
 }
 
-function directionEffect(state: RuntimeStateV1, instruction: RuntimeInstructionV1, command: string, parameters: Readonly<Record<string, unknown>>, originatingRevision: number): RuntimeEffectIntentV1 | undefined {
+function directionEffect(state: RuntimeStateV1, instruction: Pick<RuntimeInstructionV1, 'instructionId'>, command: string, parameters: Readonly<Record<string, unknown>>, originatingRevision: number): RuntimeEffectIntentV1 | undefined {
   const policy = parameters.effectPolicy ?? "pure";
   const awaitMode = parameters.awaitMode ?? "detached";
   const descriptorId = parameters.descriptorId ?? instruction.instructionId;
-  const defaultChannel = command === "show"
-    ? `show.${String(parameters.slot ?? parameters.character ?? parameters.asset ?? "invalid")}`
-    : command === "textbox" && parameters.action === "motion" ? "textbox.motion"
-    : command === "audio"
-      ? `audio.${String(parameters.bus ?? "sfx")}`
-      : command;
-  const channel = parameters.channel ?? defaultChannel;
+  const channel = parameters.channel ?? defaultDirectionPresentationChannel(command, parameters);
   const action = typeof parameters.action === "string" ? parameters.action : command === "background" || command === "textbox" ? "set" : command === "show" ? "show" : command === "camera" ? "move" : "play";
   const cancellationScope = parameters.cancellationScope ?? `scope.${state.cursor.sceneId}`;
   const replayKey = parameters.replayKey ?? `replay.${instruction.instructionId}`;
@@ -335,8 +343,14 @@ function directionEffect(state: RuntimeStateV1, instruction: RuntimeInstructionV
       payload.asset = current.assetId;
       payload.loop = current.loop;
       payload.volumePermille = current.volumePermille;
+      if (current.clip) {
+        payload.clipFrom = `${current.clip.from}ms`;
+        payload.clipTo = `${current.clip.to}ms`;
+        payload.clipOwner = current.clip.owner;
+      }
     }
   }
+  if (command === "audio" && action === "play" && readAudioClipRange(parameters)) payload.clipOwner = state.nextEffectSequence;
   return {
     effectId: runtimeEffectIdV1(state.executionId, descriptorId, state.nextEffectSequence, originatingRevision),
     executionId: state.executionId,
@@ -352,6 +366,15 @@ function directionEffect(state: RuntimeStateV1, instruction: RuntimeInstructionV
     replayKey,
     compensation: policy === "reversible" ? { kind: compensationKind as string, payload: {} } : null
   };
+}
+
+/** Derive a reversible visual presentation without moving the story cursor,
+ * writing variables, or granting gallery/meta progress. The caller owns its life. */
+export function deriveRuntimeVisualDirectionV1(state:RuntimeStateV1,command:string,parameters:Readonly<Record<string,string>>,identity:string):{effect:RuntimeEffectIntentV1;state:RuntimeStateV1}|undefined{
+  if(!['background','show','camera','textbox'].includes(command)||!canonicalId.test(identity)||parameters.effectPolicy!==undefined&&parameters.effectPolicy!=='pure'||parameters.awaitMode!==undefined&&parameters.awaitMode!=='detached'||['channel','descriptorId','cancellationScope','replayKey','compensationKind','barrierReason'].some(k=>Object.hasOwn(parameters,k)))return undefined;
+  const patch=directionState(state,command,parameters),effect=directionEffect(state,{instructionId:identity},command,parameters,state.stateRevision);
+  if(!patch||!effect||effect.policy!=='pure'||effect.awaitMode!=='detached'||command==='show'&&String(parameters.action??'show')==='move'&&typeof effect.payload.asset!=='string')return undefined;
+  return {effect:{...effect,effectId:identity,descriptorId:identity,replayKey:identity},state:{...state,sceneState:patch.sceneState??state.sceneState,nextEffectSequence:state.nextEffectSequence+1}};
 }
 
 const stageNumberRanges: Readonly<Record<string, readonly [number, number]>> = {
@@ -495,17 +518,27 @@ function success(state: RuntimeStateV1, event: RuntimeEventV1 | null, executedIn
   return { state, event, executedInstructions, diagnostics: [], effects, barrierRequest };
 }
 
-function choiceOptions(instruction: RuntimeInstructionV1): readonly RuntimeChoiceOptionV1[] | undefined {
+function choiceOptions(instruction: RuntimeInstructionV1, variables: Readonly<Record<string, RuntimeScalar>>): readonly RuntimeChoiceOptionV1[] | undefined {
   const source = instruction.operands.options;
-  if (!Array.isArray(source)) return undefined;
+  if (!Array.isArray(source) || !source.length) return undefined;
   const options: RuntimeChoiceOptionV1[] = [];
-  for (const value of source) {
+  const conditional = source.some(value => value && typeof value === "object" && (Object.hasOwn(value,"visibleWhenAst") || Object.hasOwn(value,"enabledWhenAst")));
+  for (const [index,value] of source.entries()) {
     if (value === null || Array.isArray(value) || typeof value !== "object") return undefined;
     const item = value as Record<string, unknown>;
     if (typeof item.optionId !== "string" || typeof item.label !== "string" || typeof item.targetSceneId !== "string") return undefined;
-    options.push({ optionId: item.optionId, label: item.label, targetSceneId: item.targetSceneId });
+    const result: Record<string,boolean> = {};
+    for (const field of ["visibleWhenAst","enabledWhenAst"]) {
+      if (!Object.hasOwn(item,field)) { result[field] = true; continue; }
+      const evaluated = evaluateRuntimeExpressionV1(item[field],variables);
+      if (!evaluated.ok || typeof evaluated.value !== "boolean") return undefined;
+      result[field] = evaluated.value;
+    }
+    if (item.disabledReason !== undefined && (typeof item.disabledReason !== "string" || !item.disabledReason.trim() || item.disabledReason.length > 500)) return undefined;
+    if (!result.visibleWhenAst) continue;
+    options.push({ optionId: item.optionId, label: item.label, targetSceneId: item.targetSceneId, ...(conditional?{sourceIndex:index}:{}), ...(!result.enabledWhenAst?{disabled:true,...(typeof item.disabledReason === "string"?{disabledReason:item.disabledReason}:{})}:{}) });
   }
-  return options.length > 0 ? options : undefined;
+  return options;
 }
 
 function validInput(input: unknown): input is RuntimeInputV1 {
@@ -513,6 +546,7 @@ function validInput(input: unknown): input is RuntimeInputV1 {
   const candidate = input as unknown as RuntimeInputV1;
   const common = candidate.schemaVersion === 1 && typeof candidate.inputId === "string" && canonicalId.test(candidate.inputId) && typeof candidate.executionId === "string" && canonicalId.test(candidate.executionId) && Number.isSafeInteger(candidate.expectedStateRevision) && candidate.expectedStateRevision >= 0 && Number.isSafeInteger(candidate.logicalSequence) && candidate.logicalSequence >= 0;
   if (!common) return false;
+  if (candidate.kind === "variablesChanged") return exactRecordKeys(input, ["executionId", "expectedStateRevision", "inputId", "instructionId", "kind", "logicalSequence", "schemaVersion", "updates"]) && typeof candidate.instructionId === "string" && canonicalId.test(candidate.instructionId) && Array.isArray(candidate.updates) && candidate.updates.length >= 1 && candidate.updates.length <= 8 && new Set(candidate.updates.map(row => row?.variableId)).size === candidate.updates.length && candidate.updates.every(row => validRecord(row) && exactRecordKeys(row, ["value", "variableId"]) && typeof row.variableId === "string" && canonicalId.test(row.variableId) && row.value !== null && finiteScalar(row.value) && (typeof row.value !== "string" || row.value.length <= 200));
   if (candidate.kind === "choiceSelected") return typeof candidate.requestId === "string" && canonicalId.test(candidate.requestId) && typeof candidate.instructionId === "string" && canonicalId.test(candidate.instructionId) && typeof candidate.optionId === "string" && canonicalId.test(candidate.optionId);
   if (candidate.kind === "barrierApproved") return typeof candidate.requestId === "string" && canonicalId.test(candidate.requestId) && typeof candidate.descriptorId === "string" && canonicalId.test(candidate.descriptorId);
   if (candidate.kind === "effectCompleted") return typeof candidate.effectId === "string" && canonicalId.test(candidate.effectId) && typeof candidate.replayKey === "string" && canonicalId.test(candidate.replayKey);
@@ -523,7 +557,7 @@ export function validateRuntimeInputStructureV1(input: unknown): input is Runtim
   try {
     if (!validRecord(input) || !validInput(input)) return false;
     const common = ["executionId", "expectedStateRevision", "inputId", "kind", "logicalSequence", "schemaVersion"];
-    const variant = input.kind === "choiceSelected" ? ["instructionId", "optionId", "requestId"]
+    const variant = input.kind === "variablesChanged" ? ["instructionId", "updates"] : input.kind === "choiceSelected" ? ["instructionId", "optionId", "requestId"]
       : input.kind === "barrierApproved" ? ["descriptorId", "requestId"]
         : input.kind === "effectCompleted" ? ["effectId", "replayKey"]
           : ["cancellationScope", "effectId"];
@@ -551,13 +585,28 @@ function applyInput(program: RuntimeProgramV1, state: RuntimeStateV1, input: Run
   const acceptedAtRevision = state.stateRevision + 1;
   const inputReceipts = [...state.inputReceipts, { input, acceptedAtRevision }];
 
+  if (input.kind === "variablesChanged") {
+    const previous = scenesById(program).get(state.cursor.sceneId)?.instructions[state.cursor.instructionIndex - 1];
+    const boundaryId = state.pendingChoice?.instructionId ?? (previous && ["dialogue", "narration"].includes(previous.opcode) ? previous.instructionId : null);
+    if (state.terminal.kind !== "running" || state.pendingEffect || state.pendingBarrier || boundaryId !== input.instructionId) return { kind: "return", result: failure(state, "RUNTIME_INPUT_UNEXPECTED", "Variable interaction requires a current reading or choice boundary") };
+    if (input.logicalSequence !== state.nextInputSequence) return { kind: "return", result: failure(state, "RUNTIME_INPUT_OUT_OF_ORDER", "Variable interaction sequence does not match") };
+    for (const update of input.updates) {
+      const definition = program.variableLifecycle?.variables.find(row => row.id === update.variableId);
+      if (!definition || !Object.hasOwn(state.variables, update.variableId) || typeof state.variables[update.variableId] !== typeof update.value || typeof definition.defaultValue !== typeof update.value) return { kind: "return", result: failure(state, "RUNTIME_INPUT_MISMATCH", `Variable interaction type or definition mismatch: ${update.variableId}`) };
+    }
+    const variables = { ...state.variables, ...Object.fromEntries(input.updates.map(row => [row.variableId, row.value])) };
+    const options = state.pendingChoice ? choiceOptions(instructionAt(program,state)!,variables) : undefined;
+    if (state.pendingChoice && options === undefined) return { kind: "return", result: failure(state,"RUNTIME_EXPRESSION_INVALID","Choice conditions could not be evaluated") };
+    return { kind: "return", result: success({ ...state, variables, stateRevision: acceptedAtRevision, nextInputSequence: state.nextInputSequence + 1, inputReceipts, pendingChoice: state.pendingChoice ? { ...state.pendingChoice, options: options!, expectedStateRevision: acceptedAtRevision } : null }, null, 0) };
+  }
+
   if (input.kind === "choiceSelected") {
     const pending = state.pendingChoice;
     if (pending === null) return { kind: "return", result: failure(state, "RUNTIME_INPUT_UNEXPECTED", "No Choice request is pending") };
     if (input.logicalSequence !== pending.logicalSequence) return { kind: "return", result: failure(state, "RUNTIME_INPUT_OUT_OF_ORDER", "Choice sequence does not match") };
     if (input.requestId !== pending.requestId || input.instructionId !== pending.instructionId || input.expectedStateRevision !== pending.expectedStateRevision) return { kind: "return", result: failure(state, "RUNTIME_INPUT_MISMATCH", "Choice token does not match pending request") };
     const option = pending.options.find((item) => item.optionId === input.optionId);
-    if (option === undefined) return { kind: "return", result: failure(state, "RUNTIME_CHOICE_MISMATCH", `Unknown choice option: ${input.optionId}`) };
+    if (option === undefined || option.disabled) return { kind: "return", result: failure(state, "RUNTIME_CHOICE_MISMATCH", `Unknown choice option: ${input.optionId}`) };
     if (!scenesById(program).has(option.targetSceneId)) return { kind: "return", result: failure(state, "RUNTIME_MISSING_SCENE", `Choice target scene does not exist: ${option.targetSceneId}`) };
     return { kind: "continue", state: { ...state, stateRevision: acceptedAtRevision, variables: variablesOnTransfer(program, state, { sceneId: option.targetSceneId, instructionIndex: 0 }), cursor: { sceneId: option.targetSceneId, instructionIndex: 0 }, pendingChoice: null, inputReceipts } };
   }
@@ -647,6 +696,15 @@ function executeRuntime(program: RuntimeProgramV1, initialState: RuntimeStateV1,
       if (command === undefined || parameters === null || Array.isArray(parameters) || typeof parameters !== "object") return failure(state, "RUNTIME_INVALID_IR", "Direction operands are malformed", instruction, executed);
       const directionParameters = parameters as Readonly<Record<string, unknown>>;
       const extra = directionState(state, command, directionParameters);
+      if (operands.sceneAtMilliseconds !== undefined) {
+        const at = operands.sceneAtMilliseconds;
+        if (command !== "camera" || (directionParameters.action !== "move" && directionParameters.action !== "reset")
+          || typeof at !== "number" || !Number.isSafeInteger(at) || at < 0 || at > SCENE_CAMERA_MAX_TIME || extra === undefined) {
+          return failure(state, "RUNTIME_INVALID_IR", "Scene camera timing is malformed", instruction, executed);
+        }
+        advance();
+        continue;
+      }
       const effect = directionEffect(state, instruction, command, directionParameters, state.stateRevision + 1);
       if (extra === undefined || effect === undefined) return failure(state, "RUNTIME_INVALID_IR", "Direction command, action, Effect, or logical parameters are malformed", instruction, executed);
       if (state.nextEffectSequence === Number.MAX_SAFE_INTEGER) return failure(state, "RUNTIME_INVALID_STATE", "Effect logical sequence overflow", instruction, executed);
@@ -665,7 +723,7 @@ function executeRuntime(program: RuntimeProgramV1, initialState: RuntimeStateV1,
       return success(state, { kind: "direction", instructionId: instruction.instructionId, command, parameters: directionParameters }, executed + 1, [effect]);
     }
     if (instruction.opcode === "choice") {
-      const prompt = stringOperand(instruction, "prompt"), choices = choiceOptions(instruction);
+      const prompt = stringOperand(instruction, "prompt"), choices = choiceOptions(instruction,state.variables);
       if (prompt === undefined || choices === undefined) return failure(state, "RUNTIME_INVALID_IR", "Choice operands are malformed", instruction, executed);
       const expectedStateRevision = state.stateRevision + 1;
       const pendingChoice = { requestId: runtimeChoiceRequestIdV1(state.executionId, instruction.instructionId, state.nextInputSequence, expectedStateRevision), expectedStateRevision, logicalSequence: state.nextInputSequence, instructionId: instruction.instructionId, sceneId: state.cursor.sceneId, instructionIndex: state.cursor.instructionIndex, prompt, options: choices };

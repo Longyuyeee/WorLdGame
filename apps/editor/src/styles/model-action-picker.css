@@ -1,0 +1,53 @@
+.app-shell .model-action-picker[open] {
+  --model-base: var(--wg-color-bg-surface-1, #fff);
+  --model-muted: var(--wg-color-bg-surface-2, #f6f8fc);
+  --model-border: var(--wg-color-border-subtle, #dce4ef);
+  --model-accent: var(--studio-accent, #7656bd);
+  display: flex;
+  flex-direction: column;
+  width: min(1060px, calc(100vw - 24px));
+  height: min(650px, calc(100dvh - 24px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border-radius: 15px;
+  overflow: hidden;
+  background: var(--model-muted);
+}
+.app-shell .model-action-picker > header { min-height: 0; padding: 12px 15px; background: var(--model-base); border-block-end: 1px solid var(--model-border); }
+.model-action-picker > header > div { min-width: 0; overflow-wrap: anywhere; }
+.app-shell .model-action-picker > .writer-dialog-body { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+.model-action-picker-body { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); grid-template-rows: minmax(0,1fr); flex: 1; min-height: 0; gap: 11px; padding: 12px; }
+.model-action-picker-card { display: grid; min-width: 0; min-height: 0; gap: 8px; padding: 11px; border-radius: 10px; border: 1px solid var(--model-border); background: var(--model-base); }
+.model-action-picker-list { grid-template-rows: auto auto auto minmax(0, 1fr); }
+.model-action-picker-stage { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.model-action-picker-row, .model-action-picker-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.model-action-picker-row { justify-content: space-between; }
+.model-action-picker-row > label { display: flex; align-items: center; gap: 5px; margin: 0; }
+.model-action-picker-row > label span { flex: none; white-space: nowrap; }
+.app-shell .model-action-picker-row label select { width: auto; }
+.app-shell .model-action-picker :is(.model-action-picker-buttons, .model-action-picker-tabs) button { min-height: 34px; padding-inline: 9px; }
+.model-action-picker-search { display: grid; gap: 4px; margin: 0; }
+.model-action-picker-card :is(p,h3) { margin: 0; overflow-wrap: anywhere; }
+.model-action-picker-card h3 { font-size: 16px; }
+.model-action-picker-list ul { min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 2px; }
+.model-action-picker-list li + li { margin-block-start: 5px; }
+.model-action-picker-list li button { width: 100%; display: flex; justify-content: space-between; text-align: start; gap: 7px; min-height: 35px; }
+.model-action-picker-list li strong { overflow-wrap: anywhere; min-width: 0; }
+.model-action-picker-list li small { flex-shrink: 0; }
+.model-action-picker-picture { display: grid; place-items: center; min-height: 0; overflow: hidden; container-type: size; border-radius: 8px; background: radial-gradient(ellipse at 50% 70%, #4b627e, #263650 58%, #19253b); }
+.model-action-picker-picture :is(canvas,img) { max-height: 100cqh; max-width: 94cqw; width: auto; height: auto; object-fit: contain; }
+.model-action-picker-picture [hidden] { display: none; }
+.app-shell .model-action-picker button[aria-pressed="true"] { border-color: var(--model-accent); background: color-mix(in srgb, var(--model-accent) 11%, var(--model-base)); color: var(--wg-color-text-primary); }
+.model-action-picker-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex: 0 0 auto; padding: 10px 15px; border-block-start: 1px solid var(--model-border); background: var(--model-base); }
+.model-action-picker-footer > button { margin-inline-start: auto; flex: 0 0 auto; }
+.model-action-picker-tabs { display: none; }
+@media (max-width: 700px) {
+  .model-action-picker-tabs { display: flex; gap: 7px; padding: 7px 9px 0; }
+  .app-shell .model-action-picker :is(.model-action-picker-buttons, .model-action-picker-tabs) button { min-height: 38px; }
+  .model-action-picker-body { grid-template-columns: minmax(0, 1fr); padding: 9px; }
+  .model-action-picker-card { padding: 9px; }
+  .model-action-picker-body[data-pane="choose"] .model-action-picker-stage,
+  .model-action-picker-body[data-pane="stage"] .model-action-picker-list { display: none; }
+  .app-shell .model-action-picker > header, .model-action-picker-footer { padding: 9px 11px; }
+}

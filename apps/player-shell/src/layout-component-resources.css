@@ -1,0 +1,64 @@
+.player-shell[data-player-skin] .player-layout-component > button[data-layout-resources] {
+  --layout-resource-image: var(--layout-normal-image);
+  --layout-resource-image-size: var(--layout-normal-image-size);
+  --layout-resource-frame-source: var(--layout-normal-frame-source);
+  --layout-resource-frame-slice: var(--layout-normal-frame-slice);
+  --layout-resource-frame-width: var(--layout-normal-frame-width);
+  --layout-resource-image-radius: var(--layout-normal-image-radius);
+  --layout-resource-image-padding: var(--layout-normal-image-padding);
+  --layout-resource-image-border-width: var(--layout-normal-image-border-width);
+  background-image: var(--layout-resource-image) !important;
+  background-size: var(--layout-resource-image-size);
+  background-repeat: no-repeat;
+  background-position: center;
+  border-image-source: var(--layout-resource-frame-source) !important;
+  border-image-slice: var(--layout-resource-frame-slice);
+  border-image-width: var(--layout-resource-frame-width);
+  border-image-repeat: stretch;
+  border-radius: var(--layout-resource-image-radius);
+  padding: var(--layout-resource-image-padding);
+  border-width: var(--layout-resource-image-border-width);
+}
+.player-shell[data-player-skin] .player-layout-component > button[data-layout-resources]:is(:focus-visible:not(:disabled):not([data-layout-preview-state]),[data-layout-preview-state="hover"]) {
+  --layout-resource-image: var(--layout-hover-image);
+  --layout-resource-image-size: var(--layout-hover-image-size);
+  --layout-resource-frame-source: var(--layout-hover-frame-source);
+  --layout-resource-frame-slice: var(--layout-hover-frame-slice);
+  --layout-resource-frame-width: var(--layout-hover-frame-width);
+  --layout-resource-image-radius: var(--layout-hover-image-radius);
+  --layout-resource-image-padding: var(--layout-hover-image-padding);
+  --layout-resource-image-border-width: var(--layout-hover-image-border-width);
+}
+@media (hover: hover) and (pointer: fine) {
+.player-shell[data-player-skin] .player-layout-component > button[data-layout-resources]:hover:not(:disabled):not([data-layout-preview-state]) {
+  --layout-resource-image: var(--layout-hover-image);
+  --layout-resource-image-size: var(--layout-hover-image-size);
+  --layout-resource-frame-source: var(--layout-hover-frame-source);
+  --layout-resource-frame-slice: var(--layout-hover-frame-slice);
+  --layout-resource-frame-width: var(--layout-hover-frame-width);
+  --layout-resource-image-radius: var(--layout-hover-image-radius);
+  --layout-resource-image-padding: var(--layout-hover-image-padding);
+  --layout-resource-image-border-width: var(--layout-hover-image-border-width);
+}
+}
+.player-shell[data-player-skin] .player-layout-component > button[data-layout-resources]:is(:active:not(:disabled):not([data-layout-preview-state]),[data-layout-preview-state="pressed"]) {
+  --layout-resource-image: var(--layout-pressed-image);
+  --layout-resource-image-size: var(--layout-pressed-image-size);
+  --layout-resource-frame-source: var(--layout-pressed-frame-source);
+  --layout-resource-frame-slice: var(--layout-pressed-frame-slice);
+  --layout-resource-frame-width: var(--layout-pressed-frame-width);
+  --layout-resource-image-radius: var(--layout-pressed-image-radius);
+  --layout-resource-image-padding: var(--layout-pressed-image-padding);
+  --layout-resource-image-border-width: var(--layout-pressed-image-border-width);
+}
+.player-shell[data-player-skin] .player-layout-component > button[data-layout-resources]:is(:disabled:not([data-layout-preview-state]),[data-layout-preview-state="disabled"]) {
+  --layout-resource-image: var(--layout-disabled-image);
+  --layout-resource-image-size: var(--layout-disabled-image-size);
+  --layout-resource-frame-source: var(--layout-disabled-frame-source);
+  --layout-resource-frame-slice: var(--layout-disabled-frame-slice);
+  --layout-resource-frame-width: var(--layout-disabled-frame-width);
+  --layout-resource-image-radius: var(--layout-disabled-image-radius);
+  --layout-resource-image-padding: var(--layout-disabled-image-padding);
+  --layout-resource-image-border-width: var(--layout-disabled-image-border-width);
+}
+.player-shell[data-player-skin][data-settings-high-contrast="true"] .player-layout-component > button[data-layout-resources] { background-image: none !important; border-image-source: none !important; }

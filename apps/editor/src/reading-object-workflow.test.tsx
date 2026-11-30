@@ -1,0 +1,91 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { createProjectTemplate, loadProject, readWebPlayerAppearance, saveProject } from "@world-studio/project-domain";
+import { PlayerAppearanceSettings } from "./PlayerAppearanceSettings";
+vi.mock("./player-skin-preview", () => ({ PlayerSkinPreview: ({ readingObject, onTakeReadingPreset }: {
+  readingObject?: { target: string; state: string };
+  onTakeReadingPreset?: (target: "name", trigger: HTMLButtonElement) => void;
+}) => <aside aria-label="静音对象预览">{JSON.stringify(readingObject)}
+  <button type="button" onClick={event=>onTakeReadingPreset?.("name",event.currentTarget)}>测试舞台姓名框预设</button>
+</aside> }));
+const click = (name: string) => {
+  const label = screen.queryByLabelText(name), text = screen.queryAllByText(name, { selector: "button", exact: true });
+  const button = label ?? (text.length === 1 ? text[0]! : screen.getByRole("button", { name }));
+  expect(button.tagName).toBe("BUTTON"); expect(button).toBeVisible(); fireEvent.click(button);
+};
+const change = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+it("selects real reading objects, previews button states and saves independent reusable appearance and motion", () => {
+  const project = createProjectTemplate("阅读对象", "018f08d8-71a1-7bc2-a627-2f4a843ee458"), apply = vi.fn();
+  render(<PlayerAppearanceSettings project={project} onChange={apply} onDirtyChange={() => {}} />);
+  fireEvent.click(within(screen.getByRole("navigation", { name: "游戏界面分区" })).getByRole("button", { name: /阅读与选项/u }));
+  expect(screen.getByLabelText("对白框宽度")).toBeVisible(); expect(screen.queryByLabelText("姓名框样式")).toBeNull();
+  click("姓名框"); change("姓名框样式", "badge"); click("外观与状态"); click("纸笺批注"); change("对象字体", "serif");
+  click("阶段动效"); change("对象入场效果", "rise"); change("对象动效时长", "650"); change("浮现距离", "36");
+  click("保存与复用"); change("阅读样式名称", "来信姓名"); click("保存当前对象样式"); change("阅读样式名称", "另存的新名称"); click("更新阅读样式：来信姓名"); expect(screen.getByRole("button", { name: "使用阅读样式：来信姓名" })).toBeVisible(); click("恢复当前对象继承"); click("使用阅读样式：来信姓名");
+  click("外观与状态"); expect(screen.getByLabelText("对象字体")).toHaveValue("serif"); expect(screen.getByLabelText("对象背景颜色HEX")).toHaveValue("#fff3df");
+  click("选项按钮"); click("薄荷轻语"); click("悬停"); change("对象背景颜色HEX", "#327a6b"); expect(screen.getByLabelText("静音对象预览")).toHaveTextContent('"state":"hover"');
+  click("应用玩家外观"); const result = apply.mock.lastCall![0], value = readWebPlayerAppearance(result)!.skin!;
+  expect(value.readingObjects?.name).toMatchObject({ entrance: "rise", duration: 650, distance: 36, appearance: { normal: { font: "serif", background: "#fff3df" } } });
+  expect(value.readingObjects?.choice?.appearance?.hover?.background).toBe("#327a6b"); expect(value.readingObjectPresets?.[0]?.object).toEqual(value.readingObjects?.name);
+  expect(result.scripts).toEqual(project.scripts); expect(result.characters).toEqual(project.characters);
+  click("保存与复用"); click("恢复当前对象继承"); click("撤销外观调整"); click("外观与状态"); expect(screen.getByLabelText("对象背景颜色HEX")).toHaveValue("#327a6b");
+});
+it("blocks invalid motion values and keeps independent object changes undoable", () => {
+  const apply = vi.fn(); render(<PlayerAppearanceSettings project={createProjectTemplate("检查", "018f08d8-71a1-7bc2-a627-2f4a843ee459")} onChange={apply} onDirtyChange={() => {}} />);
+  fireEvent.click(within(screen.getByRole("navigation", { name: "游戏界面分区" })).getByRole("button", { name: /阅读与选项/u }));
+  click("阶段动效"); change("对象入场效果", "scale"); change("对象动效时长", "9999"); expect(screen.getByRole("button", { name: "应用玩家外观" })).toBeDisabled(); expect(screen.getByRole("alert")).toBeVisible();
+  change("对象动效时长", "400"); expect(screen.getByRole("button", { name: "应用玩家外观" })).toBeEnabled(); click("撤销外观调整"); expect(screen.getByRole("button", { name: "应用玩家外观" })).toBeDisabled(); expect(apply).not.toHaveBeenCalled();
+});
+it("opens the selected reading preset library and applies the quick-bar layout to its own region", () => {
+  const project=createProjectTemplate("快捷栏", "018f08d8-71a1-7bc2-a627-2f4a843ee45a"),apply=vi.fn();
+  render(<PlayerAppearanceSettings project={project} onChange={apply} onDirtyChange={()=>{}}/>);
+  fireEvent.click(within(screen.getByRole("navigation",{name:"游戏界面分区"})).getByRole("button",{name:/阅读与选项/u}));
+  click("姓名框");
+  click("图层取用阅读预设：姓名框");
+  expect(screen.getByRole("heading",{name:"姓名框 · 预设与复用"})).toBeVisible();
+  click("快捷栏布局预设");
+  const dialog=within(screen.getByRole("dialog",{name:"阅读按画幅覆盖"}));
+  fireEvent.click(dialog.getByRole("button",{name:"新建阅读画幅规则"}));
+  expect(dialog.getByLabelText("阅读画幅布局区域")).toHaveValue("secondary");
+  fireEvent.click(dialog.getByRole("button",{name:"填入快捷栏低高度布局"}));
+  fireEvent.click(dialog.getByRole("button",{name:"采用阅读画幅规则"}));
+  click("应用玩家外观");
+  const patch=readWebPlayerAppearance(apply.mock.lastCall![0])?.skin?.readingViewportRules?.[0]?.patch;
+  expect(patch).toMatchObject({"layout.secondary.anchor":"top-right","layout.secondary.width":72});
+  expect(Object.keys(patch??{}).every(key=>key.startsWith("layout.secondary."))).toBe(true);
+});
+it("previews built-in looks from the stage and applies from the layer without replacing existing settings", async () => {
+  const project=createProjectTemplate("阅读预设", "018f08d8-71a1-7bc2-a627-2f4a843ee45b"),apply=vi.fn();
+  render(<PlayerAppearanceSettings project={project} onChange={apply} onDirtyChange={()=>{}}/>);
+  fireEvent.click(within(screen.getByRole("navigation",{name:"游戏界面分区"})).getByRole("button",{name:/阅读与选项/u}));
+  click("姓名框");
+  click("外观与状态");
+  change("对象字体","serif");
+  const stage=screen.getByRole("button",{name:"测试舞台姓名框预设"});
+  fireEvent.click(stage);
+  click("预览阅读配色：纸笺批注");
+  click("静音试看取用结果");
+  click("返回所选对象");
+  await waitFor(()=>expect(stage).toHaveFocus());
+  expect(screen.getByLabelText("对象背景颜色HEX")).not.toHaveValue("#fff3df");
+  const layer=screen.getByRole("button",{name:"图层取用阅读预设：姓名框"});
+  fireEvent.click(layer);
+  click("预览阅读配色：纸笺批注");
+  click("按所选参数套入外观草稿");
+  await waitFor(()=>expect(layer).toHaveFocus());
+  expect(screen.getByLabelText("对象背景颜色HEX")).toHaveValue("#fff3df");
+  expect(screen.getByLabelText("对象字体")).toHaveValue("serif");
+  expect(screen.getByText(/已采用「阅读与选项 · 姓名框」/)).toBeInTheDocument();
+  click("撤销外观调整");
+  expect(screen.getByLabelText("对象背景颜色HEX")).not.toHaveValue("#fff3df");
+  const feedback=within(screen.getByLabelText("对象外观反馈"));
+  expect(feedback.getByRole("status")).toHaveTextContent("已撤销「阅读与选项 · 姓名框」");
+  click("选项按钮");
+  fireEvent.click(feedback.getByRole("button",{name:"定位对象"}));
+  await waitFor(()=>expect(layer).toHaveFocus());
+  click("重做外观调整");
+  expect(feedback.getByRole("status")).toHaveTextContent("已重做「阅读与选项 · 姓名框」");
+  click("应用玩家外观");
+  const reopened=loadProject(saveProject(apply.mock.lastCall![0]));
+  expect(readWebPlayerAppearance(reopened)?.skin?.readingObjects?.name?.appearance?.normal).toMatchObject({background:"#fff3df",font:"serif"});
+});

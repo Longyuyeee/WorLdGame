@@ -1,0 +1,16 @@
+import {STAGE_PARTICLE_LIFE_FIELDS,stageParticleBurstLifeGroup,stageParticleBurstSway,type StageParticleBurst,type StageParticleBurstLife,type StageParticleBurstLifeGroup,type StageParticleLifePart,type StageParticleBurstSway} from '@world-studio/story-core';
+import {STAGE_EFFECT_NUMERIC_FIELDS,type StageEffectForm} from './stage-effect-form';
+export type BurstLifeGroupForm=Omit<StageParticleBurstLifeGroup,'start'|'mid'|'end'|'at'>&{start:string;mid:string;end:string;at:string};
+export type BurstLifeDraft=Partial<Record<StageParticleLifePart,BurstLifeGroupForm>>;
+export interface BurstLifeGesture {readonly life:BurstLifeDraft;readonly invalid:boolean}
+const numeric=(s:string)=>s.trim()?Number(s):NaN;
+export function burstLifeGroupForm(g:StageParticleBurstLifeGroup):BurstLifeGroupForm{return {...g,start:String(g.start),mid:String(g.mid),end:String(g.end),at:String(g.at)};}
+export const burstLifeDraft=(life?:StageParticleBurstLife):BurstLifeDraft=>Object.fromEntries(Object.entries(life??{}).map(([part,g])=>[part,burstLifeGroupForm(g)]));
+export const parseBurstLife=(life:BurstLifeDraft):StageParticleBurstLife=>Object.fromEntries(Object.entries(life).map(([part,g])=>[part,{...g,start:part==='color'?g.start:numeric(g.start),mid:part==='color'?g.mid:numeric(g.mid),end:part==='color'?g.end:numeric(g.end),at:numeric(g.at)}]));
+export function inheritedBurstLife(form:StageEffectForm,part:StageParticleLifePart){const base={...form,...Object.fromEntries(STAGE_EFFECT_NUMERIC_FIELDS.map(k=>[k,numeric(form[k])]))};return burstLifeGroupForm(stageParticleBurstLifeGroup({},base as unknown as Parameters<typeof stageParticleBurstLifeGroup>[1],part));}
+export function burstLifeGroupToForm(form:StageEffectForm,g:BurstLifeGroupForm,part:StageParticleLifePart):StageEffectForm{const f=STAGE_PARTICLE_LIFE_FIELDS[part];return {...form,[f.enabled]:g.enabled,[f.mode]:g.mode,[f.start]:g.start,[f.mid]:g.mid,[f.end]:g.end,[f.at]:g.at,[f.easing]:g.easing,[f.curve]:g.curve,...(part==='color'?{particleColorMode:g.colorMode}:{})};}
+export function burstLifeGroupFromForm(form:StageEffectForm,part:StageParticleLifePart):BurstLifeGroupForm{const f=STAGE_PARTICLE_LIFE_FIELDS[part];return {override:true,enabled:form[f.enabled]??false,mode:form[f.mode]??'three',start:form[f.start]??'',mid:form[f.mid]??'',end:form[f.end]??'',at:form[f.at],easing:form[f.easing]??'linear',curve:form[f.curve]??'',colorMode:form.particleColorMode??'tint'};}
+export const burstLifePatchForm=(form:StageEffectForm,patch:Record<string,unknown>)=>({...form,...Object.fromEntries(Object.entries(patch).map(([k,v])=>[k,(STAGE_EFFECT_NUMERIC_FIELDS as readonly string[]).includes(k)?String(v):v]))}) as StageEffectForm;
+export type BurstSwayForm=Omit<StageParticleBurstSway,'amplitude'|'period'>&{amplitude:string;period:string};
+export function burstSwayForm(row:StageParticleBurst,form:StageEffectForm):BurstSwayForm{const p=stageParticleBurstSway(row,{particleSwayEnabled:form.particleSwayEnabled??false,particleSwayAmplitude:numeric(form.particleSwayAmplitude),particleSwayPeriod:numeric(form.particleSwayPeriod)});return {...p,amplitude:String(p.amplitude),period:String(p.period)};}
+export const parseBurstSway=(p:BurstSwayForm):StageParticleBurstSway=>({...p,amplitude:numeric(p.amplitude),period:numeric(p.period)});

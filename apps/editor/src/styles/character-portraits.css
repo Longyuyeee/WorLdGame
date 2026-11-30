@@ -1,0 +1,24 @@
+.character-portrait-picker, .portrait-group-management > div, .portrait-group-editor { display:grid; gap:12px; min-width:0; }
+.portrait-filter-bar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.portrait-name-picker summary { cursor:pointer; min-height:44px; display:list-item; align-content:center; }
+.portrait-card-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.motion-workspace .portrait-card-grid button { min-width:0; height:auto; padding:7px; white-space:normal; text-align:left; }
+.portrait-card-grid .asset-library-card__preview { height:88px; background:linear-gradient(135deg,#d7d2ed44,#b8e4df33); }
+.portrait-card-grid .asset-library-card__preview img { width:100%; height:100%; object-fit:contain; }
+.portrait-card-grid .asset-library-card__caption { padding:5px 0 0; gap:4px; }
+.portrait-card-grid .asset-library-card__caption strong { font-size:12px; overflow-wrap:anywhere; }
+.portrait-card-grid .asset-library-card__caption > span, .portrait-card-grid .asset-library-card__caption > small, .portrait-card-grid .asset-kind-badge { display:none; }
+.portrait-text-card { display:grid; gap:6px; justify-items:center; align-content:center; min-height:132px; }
+.portrait-text-card .studio-icon { width:26px; height:26px; color:var(--wg-color-accent,#9974d8); }
+.portrait-text-card strong { font-size:12px; overflow-wrap:anywhere; }
+.portrait-text-card small { font-size:10px; }
+.portrait-browse-actions { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.portrait-browse-actions button { min-height:44px; padding-inline:8px; }
+.portrait-browse-actions span { font-size:12px; }
+.portrait-group-management { padding-top:8px; border-top:1px solid var(--wg-color-border-default,#9988bb40); }
+.portrait-group-management summary { cursor:pointer; padding-block:12px; }
+.portrait-group-editor { padding-top:12px; border-top:1px solid var(--wg-color-border-default,#9988bb40); }
+.portrait-member { display:grid; gap:8px; padding:10px; border-radius:10px; background:#9074d812; min-width:0; }
+.portrait-member > div { display:flex; flex-wrap:wrap; gap:6px; }
+.portrait-member button, .portrait-group-management button { min-height:44px; }
+@media(max-width:760px) { .portrait-card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }

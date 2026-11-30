@@ -1,0 +1,5 @@
+export interface CustomDetailMetrics {readonly pageId:string;readonly componentId:string;readonly device:'desktop'|'mobile';readonly visible:boolean;readonly width:number;readonly height:number;readonly contentWidth:number;readonly contentHeight:number;readonly lineHeight:number;readonly overlapIds:readonly string[];}
+export function isCustomDetailMetrics(value:unknown):value is CustomDetailMetrics {
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;const v=value as Record<string,unknown>;
+ return Object.keys(v).sort().join(',')==='componentId,contentHeight,contentWidth,device,height,lineHeight,overlapIds,pageId,visible,width'&&typeof v.pageId==='string'&&v.pageId.length<=60&&typeof v.componentId==='string'&&v.componentId.length<=80&&['desktop','mobile'].includes(String(v.device))&&typeof v.visible==='boolean'&&['width','height','contentWidth','contentHeight','lineHeight'].every(k=>typeof v[k]==='number'&&Number.isFinite(v[k])&&v[k]>=0&&v[k]<=10000000)&&Array.isArray(v.overlapIds)&&v.overlapIds.length<=24&&v.overlapIds.every(id=>typeof id==='string'&&id.length<=80)&&new Set(v.overlapIds).size===v.overlapIds.length;
+}

@@ -1,5 +1,6 @@
-import type { StoryStatement } from "@world-studio/story-core";
+import { BACKGROUND_MOTION_PARAMETERS, BACKGROUND_APPEARANCE_PARAMETERS, backgroundEffectError, readBackgroundEffect, type BackgroundEffect, type StoryStatement } from "@world-studio/story-core";
 import type { NativeAtlasSource } from "@world-studio/player-shell/native-atlas";
+import {readStageEffect,stageEffectError,stageEffectRenderedTextureIds,type StageEffectCue} from "@world-studio/story-core";
 import type { AssetIndex, AssetIndexEntry, BlobDigest } from "@world-studio/project-persistence";
 import {
   CAMERA_GEOMETRY_PARAMETERS,
@@ -38,6 +39,7 @@ import {
 } from "@world-studio/story-language";
 
 export interface PreviewVisualLayerPlan {
+  readonly backgroundEffect?: BackgroundEffect;
   readonly atlas?: NativeAtlasSource | undefined;
   readonly statementId: string;
   readonly assetId: string;
@@ -75,6 +77,7 @@ export interface PreviewAudioLayerPlan {
 }
 
 export interface PreviewStagePlan {
+  readonly stageEffects?:readonly StageEffectCue[];
   readonly key: string;
   readonly resourceKey: string;
   readonly background?: PreviewVisualLayerPlan;
@@ -110,9 +113,11 @@ export interface PreviewCameraPlan extends PreviewCameraGeometry {
 }
 
 export interface LoadedPreviewMedia {
+  readonly stageEffects?:readonly StageEffectCue[];
   readonly planKey: string;
   readonly background?: PreviewVisualLayerPlan & { readonly url: string };
   readonly previousBackground?: PreviewVisualLayerPlan & { readonly url: string };
+  readonly backgroundMask?: { readonly assetId: string; readonly url: string };
   readonly characters: readonly (PreviewVisualLayerPlan & { readonly url: string })[];
   readonly camera?: PreviewCameraPlan;
   readonly audio: readonly (PreviewAudioLayerPlan & { readonly url: string })[];
@@ -137,6 +142,7 @@ function optional(parameters: Readonly<Record<string, string>>, key: string): st
 }
 
 interface MutableStageState {
+  stageEffects?:Map<number,StageEffectCue>;
   background?: PreviewVisualLayerPlan;
   previousBackground?: PreviewVisualLayerPlan;
   readonly characters: Map<string, PreviewVisualLayerPlan>;
@@ -169,6 +175,7 @@ function optionalBoundedNumber(
 function applyDirection(statement: StoryStatement, state: MutableStageState): boolean {
     if (statement.kind !== "direction") return false;
     const inspected = inspectDirectiveArguments(statement.summary);
+    if (statement.command === "camera" && inspected.parameters.sceneAt !== undefined) return false;
     if (inspected.positional.length > 0) {
       addDiagnostic(state, `${statement.id}: legacy positional direction is not executed`);
       return true;
@@ -191,7 +198,8 @@ function applyDirection(statement: StoryStatement, state: MutableStageState): bo
       return true;
     }
     const transition = optional(inspected.parameters, "transition");
-    if (transition !== undefined && !isStageTransition(transition)) {
+    if (statement.command === "background" && backgroundEffectError(inspected.parameters)) { addDiagnostic(state, `${statement.id}: ${backgroundEffectError(inspected.parameters)}`); return true; }
+    if (statement.command !== "background" && transition !== undefined && !isStageTransition(transition)) {
       addDiagnostic(state, `${statement.id}: transition must be fade, dissolve, or slide`);
       return true;
     }
@@ -201,12 +209,15 @@ function applyDirection(statement: StoryStatement, state: MutableStageState): bo
       return true;
     }
     if (statement.command === "background") {
+      const backgroundEffect = ["easing", "transitionDirection", "transitionColor", "transitionDistance", "transitionAsset", "transitionMaskSoftness", "transitionMaskInvert", ...Object.values(BACKGROUND_APPEARANCE_PARAMETERS), ...BACKGROUND_MOTION_PARAMETERS].some(key => inspected.parameters[key] !== undefined) || transition === "wipe" || transition === "iris" || transition === "mask" ? readBackgroundEffect(inspected.parameters, { duration: 360, easing: "linear" }) : undefined;
       if (action === "clear") {
         if (transition !== undefined && state.background !== undefined) {
+          const { backgroundEffect: _oldEffect, transition: _oldTransition, duration: _oldDuration, easing: _oldEasing, ...prior } = state.background;
           state.previousBackground = {
-            ...state.background,
+            ...prior,
             statementId: statement.id,
-            transition,
+            ...(isStageTransition(transition) ? { transition } : {}),
+            ...(backgroundEffect ? { backgroundEffect } : {}),
             ...(optional(inspected.parameters, "duration") === undefined ? {} : { duration: inspected.parameters.duration })
           };
         } else delete state.previousBackground;
@@ -218,10 +229,12 @@ function applyDirection(statement: StoryStatement, state: MutableStageState): bo
       state.background = {
         statementId: statement.id,
         assetId: assetId!,
-        ...(transition === undefined ? {} : { transition }),
+        ...(transition !== undefined && isStageTransition(transition) ? { transition } : {}),
+        ...(backgroundEffect ? { backgroundEffect } : {}),
         ...(optional(inspected.parameters, "duration") === undefined ? {} : { duration: inspected.parameters.duration })
       };
     } else if (statement.command === "show") {
+      const transition = isStageTransition(inspected.parameters.transition ?? "") ? inspected.parameters.transition as StageTransition : undefined;
       const slot = inspected.parameters.slot ?? "primary";
       if (!SAFE_STAGE_SLOT.test(slot)) {
         addDiagnostic(state, `${statement.id}: slot must be a stable identifier`);
@@ -341,6 +354,7 @@ function applyDirection(statement: StoryStatement, state: MutableStageState): bo
         ...(optional(inspected.parameters, "position") === undefined ? {} : { position: inspected.parameters.position })
       });
     } else if (statement.command === "camera") {
+      if(action==="effect"){const error=stageEffectError(inspected.parameters);if(error){addDiagnostic(state,`${statement.id}: ${error}`);return true;}const settings=readStageEffect(inspected.parameters);state.stageEffects??=new Map();state.stageEffects.set(settings.layer,{key:statement.id,settings});return true;}
       const easing = optional(inspected.parameters, "easing");
       if (easing !== undefined && !isStageEasing(easing)) {
         addDiagnostic(state, `${statement.id}: camera easing is invalid`);
@@ -384,6 +398,9 @@ function applyDirection(statement: StoryStatement, state: MutableStageState): bo
       }
       state.dialogueTemplate = template;
     } else {
+      // Scoped recordings belong to the formal player's script cursor. A
+      // static stage snapshot must not replace or carry its ordinary voice.
+      if (inspected.parameters.voiceFrom !== undefined) return false;
       const bus = inspected.parameters.bus;
       if (bus === undefined || !AUDIO_BUSES.has(bus)) {
         addDiagnostic(state, `${statement.id}: a valid audio bus is required`);
@@ -458,6 +475,7 @@ function snapshotStageState(state: MutableStageState): PreviewStagePlan {
   );
   const audioLayers = [...state.audio.values()].sort((left, right) => left.bus.localeCompare(right.bus));
   const identity = {
+    stageEffects:[...(state.stageEffects?.values()??[])],
     background: state.background ?? null,
     previousBackground: state.previousBackground ?? null,
     characters,
@@ -467,6 +485,7 @@ function snapshotStageState(state: MutableStageState): PreviewStagePlan {
     diagnostics: state.diagnostics
   };
   const resourceIdentity = {
+    stageEffects:[...(state.stageEffects?.values()??[])],
     background: state.background ?? null,
     previousBackground: state.previousBackground ?? null,
     characters,
@@ -476,6 +495,7 @@ function snapshotStageState(state: MutableStageState): PreviewStagePlan {
   };
   return {
     key: JSON.stringify(identity),
+    ...(state.stageEffects?{stageEffects:[...state.stageEffects.values()]}:{}),
     resourceKey: JSON.stringify(resourceIdentity),
     ...(state.background === undefined ? {} : { background: state.background }),
     ...(state.previousBackground === undefined ? {} : { previousBackground: state.previousBackground }),
@@ -559,8 +579,8 @@ export async function loadPreviewMedia(
   const loadedUrls = new Map<string, string>();
   const errors = [...plan.diagnostics];
   const load = async (
-    layer: PreviewVisualLayerPlan | PreviewAudioLayerPlan,
-    role: "background" | "character" | "audio"
+    layer: { readonly assetId: string; readonly statementId: string },
+    role: "background" | "character" | "audio" | "mask" | "texture"
   ): Promise<string | undefined> => {
     if (signal.aborted) throw abortError();
     const entry = index.assets.find((candidate) => candidate.assetId === layer.assetId);
@@ -568,7 +588,7 @@ export async function loadPreviewMedia(
       errors.push(`${layer.statementId}: Asset Index is missing ${layer.assetId}`);
       return undefined;
     }
-    if (!compatible(entry, role)) {
+    if (role === "mask" || role === "texture" ? !entry.source.mimeType.startsWith("image/") : !compatible(entry, role)) {
       errors.push(`${layer.statementId}: ${entry.kind} is incompatible with ${role}`);
       return undefined;
     }
@@ -589,6 +609,9 @@ export async function loadPreviewMedia(
   try {
     const backgroundUrl = plan.background === undefined ? undefined : await load(plan.background, "background");
     const previousBackgroundUrl = plan.previousBackground === undefined ? undefined : await load(plan.previousBackground, "background");
+    const maskLayer = plan.background?.backgroundEffect?.kind === "mask" ? plan.background : !plan.background && plan.previousBackground?.backgroundEffect?.kind === "mask" ? plan.previousBackground : undefined;
+    const maskAssetId = maskLayer?.backgroundEffect?.maskAssetId;
+    const maskUrl = maskAssetId && maskLayer ? await load({ assetId: maskAssetId, statementId: maskLayer.statementId }, "mask") : undefined;
     const characters: Array<PreviewVisualLayerPlan & { readonly url: string }> = [];
     for (const layer of plan.characters) {
       const url = await load(layer, "character");
@@ -599,11 +622,18 @@ export async function loadPreviewMedia(
       const url = await load(layer, "audio");
       if (url !== undefined) audio.push({ ...layer, url });
     }
+    const stageEffects: StageEffectCue[] = [];
+    for (const cue of plan.stageEffects ?? []) {
+      const textures=[];if(cue.settings.enabled)for(const assetId of stageEffectRenderedTextureIds(cue.settings)){const url=await load({assetId,statementId:cue.key},"texture");if(url)textures.push({assetId,url});}const texture=textures.find(t=>t.assetId===cue.settings.textureAssetId);
+      stageEffects.push({...cue,...(textures.length?{textures}:{}),...(texture?{texture}:{})});
+    }
     if (signal.aborted) throw abortError();
     return {
       planKey: plan.resourceKey,
+      ...(plan.stageEffects?{stageEffects}:{}),
       ...(plan.background === undefined || backgroundUrl === undefined ? {} : { background: { ...plan.background, url: backgroundUrl } }),
       ...(plan.previousBackground === undefined || previousBackgroundUrl === undefined ? {} : { previousBackground: { ...plan.previousBackground, url: previousBackgroundUrl } }),
+      ...(maskAssetId && maskUrl ? { backgroundMask: { assetId: maskAssetId, url: maskUrl } } : {}),
       characters,
       ...(plan.camera === undefined ? {} : { camera: plan.camera }),
       audio,

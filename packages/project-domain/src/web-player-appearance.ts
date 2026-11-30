@@ -1,6 +1,13 @@
+import {webScreenImageFrames} from './web-player-screens';
+import {readingEventStageReferences} from './web-reading-event-stage';
 import type { CanonicalProject, JsonObject } from "./types";
-import { isWebPlayerSkin, webPlayerFontAssets, webPlayerSkinFontAssetId, webPlayerSkinImageReferences, type WebPlayerSkin } from "./web-player-skin";
-import { isWebPlayerLayout } from "./web-player-layout";
+import { isWebPlayerSkin, webPlayerFontAssets, webPlayerSkinFontAssetId, webPlayerSkinImageReferences, webPlayerSkinLocalFontReferences, type WebPlayerSkin } from "./web-player-skin";
+import { isWebPlayerLayout, WEB_LAYOUT_COMPONENT_LIMIT } from "./web-player-layout";
+import { webPlayerSkinComponents } from "./web-player-skin";
+import { effectiveWebLayoutComponentImage, webLayoutComponentFontReferences, webLayoutComponentImageReferences, WEB_LAYOUT_VISUAL_STATES } from "./web-layout-component-resources";
+import { mergeWebLayoutAppearanceState } from "./web-layout-appearance-states";
+import { resolveWebSaveButtonLook, webSavedButtonLookLayers, WEB_SAVE_BUTTON_SAMPLES } from "./web-button-looks";
+import { resolveWebReadingToolbarButton, WEB_READING_TOOLBAR_STATES, WEB_READING_TOOLBAR_TARGETS } from "./web-reading-toolbar";
 
 export interface WebPlayerAppearance {
   readonly schemaVersion: 1;
@@ -13,18 +20,18 @@ export interface WebPlayerAppearance {
 export const DEFAULT_WEB_PLAYER_APPEARANCE: WebPlayerAppearance = {
   schemaVersion: 1, theme: "midnight", accent: "violet", titleTagline: "", coverAssetId: ""
 };
-function valid(value: unknown): value is WebPlayerAppearance {
+export function isWebPlayerAppearance(value: unknown): value is WebPlayerAppearance {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const item = value as Record<string, unknown>;
-  return item.schemaVersion === 1 && ["midnight", "paper"].includes(String(item.theme)) &&
-    ["violet", "teal", "rose"].includes(String(item.accent)) &&
+  return item.schemaVersion === 1 && typeof item.theme === "string" && ["midnight", "paper"].includes(item.theme) &&
+    typeof item.accent === "string" && ["violet", "teal", "rose"].includes(item.accent) &&
     typeof item.titleTagline === "string" && item.titleTagline.length <= 200 &&
     typeof item.coverAssetId === "string" && (item.coverAssetId === "" || /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(item.coverAssetId)) &&
     (item.skin === undefined || isWebPlayerSkin(item.skin));
 }
 export function readWebPlayerAppearance(project: CanonicalProject): WebPlayerAppearance | null {
   const value = project.ui.preservedFields?.webPlayerAppearance;
-  return valid(value) ? { schemaVersion: 1, theme: value.theme, accent: value.accent, titleTagline: value.titleTagline, coverAssetId: value.coverAssetId, ...(value.skin ? { skin: JSON.parse(JSON.stringify(value.skin)) as WebPlayerSkin } : {}) } : null;
+  return isWebPlayerAppearance(value) ? { schemaVersion: 1, theme: value.theme, accent: value.accent, titleTagline: value.titleTagline, coverAssetId: value.coverAssetId, ...(value.skin ? { skin: JSON.parse(JSON.stringify(value.skin)) as WebPlayerSkin } : {}) } : null;
 }
 export function webPlayerCoverAssets(project: CanonicalProject): readonly JsonObject[] {
   return project.assets.assets.filter(asset => {
@@ -38,17 +45,52 @@ export function webPlayerCoverAssets(project: CanonicalProject): readonly JsonOb
   });
 }
 export function applyWebPlayerAppearance(project: CanonicalProject, value: WebPlayerAppearance): CanonicalProject {
-  if (value?.skin?.layout !== undefined && !isWebPlayerLayout(value.skin.layout)) throw new Error("请检查自由布局：偏移 -50～50、宽度 12～100、高度 8～90、安全间距 12～40，均为整数；每页最多六个组件，按钮文字最多 48 字，其他文字最多 200 字。动作需使用本页支持的功能。");
-  if (!valid(value)) throw new Error("请检查玩家主题、配色、外观参数和标题简介（最多 200 字）。");
+  if (value?.skin?.layout !== undefined && !isWebPlayerLayout(value.skin.layout)) throw new Error(`请检查自由布局：偏移 -50～50、宽度 12～100、高度 8～90、安全间距 12～40，均为整数；每页最多${WEB_LAYOUT_COMPONENT_LIMIT}个组件，按钮文字最多 48 字，其他文字最多 200 字。动作需使用本页支持的功能。`);
+  if (!isWebPlayerAppearance(value)) throw new Error("请检查玩家主题、配色、外观参数和标题简介（最多 200 字）。");
   if (value.coverAssetId && !webPlayerCoverAssets(project).some(asset => String(asset.assetId ?? asset.id) === value.coverAssetId)) {
     throw new Error("封面素材缺失或不受支持，请重新选择。支持已检查、不超过 8 MB / 400 万像素的 PNG/JPEG/WebP。");
   }
   if (value.skin) {
+    for(const id of (value.skin.readingEvents??[]).flatMap(r=>readingEventStageReferences(r.stage))){const asset=project.assets.assets.find(a=>(a.assetId??a.id)===id),mime=(asset?.source as JsonObject|undefined)?.mimeType;if(!asset||typeof mime==='string'&&!mime.startsWith('image/'))throw Error(`条件舞台图片“${id}”缺失或类型不符，请重新对应。`);}
     const fonts = new Set(webPlayerFontAssets(project).map(asset => String(asset.assetId ?? asset.id)));
     if (Object.values(value.skin.fonts).some(selection => webPlayerSkinFontAssetId(selection) && !fonts.has(webPlayerSkinFontAssetId(selection)))) throw new Error("所选字体缺失或未通过检查，请先导入字体或改用系统字体。");
+    if (webPlayerSkinLocalFontReferences(value.skin).some(id => !fonts.has(id))) throw new Error("文字组或效果片段使用的字体缺失或未通过检查，请重新对应工程字体或改用系统字体。");
     if (value.skin.reading.windowAssetId && !webPlayerCoverAssets(project).some(asset => String(asset.assetId ?? asset.id) === value.skin!.reading.windowAssetId)) throw new Error("对话框图片缺失或不受支持，请重新选择。");
     const images = new Set(webPlayerCoverAssets(project).map(asset => String(asset.assetId ?? asset.id)));
+    const components = webPlayerSkinComponents(value.skin);
+    const missingFont = components.find(row => webLayoutComponentFontReferences(row).some(id => !fonts.has(id)));
+    if (missingFont) throw new Error(`组件或模板“${missingFont.name ?? missingFont.text}”的字体缺失或未通过检查，请重新选择组件字体。`);
+    const missingTemplate = value.skin.componentTemplates?.find(row => webLayoutComponentImageReferences(row.component).some(id => !images.has(id)));
+    if (missingTemplate) throw new Error(`组件模板“${missingTemplate.name}”的图片缺失或不受支持，请在组件库重新选择图片或不使用图片。`);
+    const buttonVariants = components.filter(row => row.kind === "button").flatMap(row => [row, ...(row.appearanceStates?.rules.map(state => mergeWebLayoutAppearanceState(row, state)) ?? [])]);
+    const checkFrame = ({assetId,frame}: ReturnType<typeof effectiveWebLayoutComponentImage>, label: string) => {
+      if (!assetId || !frame.enabled) return;
+      const asset = project.assets.assets.find(row => (row.assetId ?? row.id) === assetId), inspection = (asset?.assetIndexMetadata as JsonObject | undefined)?.inspection as JsonObject | undefined;
+      if (images.has(assetId) && (frame.left + frame.right >= Number(inspection?.width) || frame.top + frame.bottom >= Number(inspection?.height))) throw new Error(`${label}九宫格切边超出图片尺寸，请减小切边或更换图片。`);
+    };
+    const stateLabels = { normal: "普通", selected: "选中", hover: "悬停", pressed: "按下", disabled: "禁用" } as const;
+    for (const component of buttonVariants) for (const state of WEB_LAYOUT_VISUAL_STATES) {
+      checkFrame(effectiveWebLayoutComponentImage(component, state, value.skin.images?.buttons, value.skin.template?.frames.buttons),
+        `组件“${component.name ?? component.text}”的${stateLabels[state]}状态`);
+    }
+    const toolbar=value.skin.readingToolbar;
+    for (const buttons of [toolbar?.buttons,...(toolbar?.presets?.map(preset=>preset.buttons)??[])]) {
+      if (!buttons) continue;
+      for (const target of ["shared","menu","artwork"] as const) {
+        const button=resolveWebReadingToolbarButton(buttons,target);
+        for (const state of WEB_READING_TOOLBAR_STATES) checkFrame(effectiveWebLayoutComponentImage(button,state),
+          `快捷栏“${WEB_READING_TOOLBAR_TARGETS[target]}”的${stateLabels[state]}状态`);
+      }
+    }
+    const looks=value.skin.buttonLooks;
+    const effectiveSaveLooks=looks?.saveScopes?WEB_SAVE_BUTTON_SAMPLES.map(scope=>resolveWebSaveButtonLook(looks,scope)):[];
+    for(const look of [...webSavedButtonLookLayers(looks),...effectiveSaveLooks]) {
+      if(!look)continue;
+      for(const state of WEB_LAYOUT_VISUAL_STATES) checkFrame(effectiveWebLayoutComponentImage(look,state),
+        `按钮样式的${stateLabels[state]}状态`);
+    }
     if (webPlayerSkinImageReferences(value.skin).some(id => !images.has(id))) throw new Error("页面背景或按钮图片缺失或未通过检查，请重新选择图片或不使用图片。");
+    for(const row of webScreenImageFrames(value.skin.screens)){const asset=project.assets.assets.find(a=>(a.assetId??a.id)===row.assetId),inspection=(asset?.assetIndexMetadata as JsonObject|undefined)?.inspection as JsonObject|undefined;if(row.frame.left+row.frame.right>=Number(inspection?.width)||row.frame.top+row.frame.bottom>=Number(inspection?.height))throw Error(`原生部件“${row.label}”的九宫格切边超出图片尺寸。`);}
     const template = value.skin.template;
     if (template) {
       if (template.portrait.bindings.some(row => !project.characters.characters.some(character => character.id === row.characterId))) throw new Error("头像对应的角色已不存在，请在阅读页重新对应或移除该头像。");

@@ -1,0 +1,27 @@
+import {useState} from "react";
+import {fireEvent,render,screen} from "@testing-library/react";
+import {afterEach,beforeEach,expect,it,vi} from "vitest";
+import {readStoryMotion,type StoryMotion} from "@world-studio/story-language";
+import {CharacterReactionSequence} from "./CharacterReactionSequence";
+const original=readStoryMotion("show","show",{motion:"breathe",motionDuration:"2400ms",motionLoop:"true",motionReaction:"nod",motionReactionDuration:"400ms",motionReactionRepeat:"2",motionReactionDelay:"150ms",motionReaction2:"pulse",motionReaction2Duration:"600ms",motionReaction2Delay:"300ms",motionReaction3:"shake",motionReaction3Duration:"300ms",motionReaction3Delay:"200ms"})!;
+beforeEach(()=>vi.stubGlobal("PointerEvent",class extends MouseEvent {pointerId:number;constructor(type:string,init:PointerEventInit={}){super(type,init);this.pointerId=init.pointerId ?? 1;}}));afterEach(()=>vi.unstubAllGlobals());
+function host(){const changed=vi.fn();function Host(){const [motion,setMotion]=useState<StoryMotion>(original);return <><CharacterReactionSequence motion={motion} keepOne onChange={m=>{changed(m);setMotion(m);}}/><button onClick={()=>setMotion({...original,composition:{...original.composition!,reactionDelay:300}})}>外部改变来源</button></>;}render(<Host/>);return changed;}
+const slider=(name:string)=>screen.getByRole("slider",{name});
+function begin(element:HTMLElement){vi.spyOn(element.closest(".reaction-timeline-rail")!,"getBoundingClientRect").mockReturnValue({width:3000} as DOMRect);Object.defineProperty(element,"setPointerCapture",{configurable:true,value:vi.fn()});fireEvent.pointerDown(element,{button:0,pointerId:1,clientX:100});}
+it("previews a gesture locally, commits once on release and undoes/redoes the complete gesture",()=>{
+ const changes=host(),bar=slider("移动第2段反应起点");begin(bar);fireEvent.pointerMove(bar,{pointerId:1,clientX:300});expect(changes).not.toHaveBeenCalled();expect(bar).toHaveAttribute("aria-valuenow","1450");fireEvent.pointerUp(bar,{pointerId:1,clientX:300});expect(changes).toHaveBeenCalledOnce();fireEvent.click(screen.getByRole("button",{name:"撤销反应编辑"}));expect(bar).toHaveAttribute("aria-valuenow","1250");fireEvent.click(screen.getByRole("button",{name:"重做反应编辑"}));expect(bar).toHaveAttribute("aria-valuenow","1450");
+});
+it("cancels on Escape, pointer cancellation, external source change and an invalid release without committing previews",()=>{
+ const changes=host(),bar=slider("移动第2段反应起点");begin(bar);fireEvent.pointerMove(bar,{pointerId:1,clientX:300});fireEvent.keyDown(bar,{key:"Escape"});expect(bar).toHaveAttribute("aria-valuenow","1250");
+ begin(bar);fireEvent.pointerMove(bar,{pointerId:1,clientX:300});fireEvent.pointerCancel(bar);expect(changes).not.toHaveBeenCalled();begin(bar);fireEvent.pointerMove(bar,{pointerId:1,clientX:300});fireEvent.pointerUp(bar,{pointerId:1,clientX:-3000});expect(changes).not.toHaveBeenCalled();expect(screen.getByRole("alert")).toBeInTheDocument();
+ begin(bar);fireEvent.pointerMove(bar,{pointerId:1,clientX:300});fireEvent.click(screen.getByRole("button",{name:"外部改变来源"}));expect(changes).not.toHaveBeenCalled();expect(bar).toHaveAttribute("aria-valuenow","1400");
+});
+it("resizes repeated segments using total duration and supports keyboard precision plus pinned later starts",()=>{
+ const changes=host(),edge=slider("调整第1段反应总时长");fireEvent.click(screen.getByLabelText("调整时让后续反应段一起跟随"));fireEvent.keyDown(edge,{key:"ArrowRight",shiftKey:true});expect(edge).toHaveAttribute("aria-valuenow","900");expect(slider("移动第2段反应起点")).toHaveAttribute("aria-valuenow","1250");expect(changes.mock.lastCall![0].composition.reaction.duration).toBe(450);fireEvent.keyDown(edge,{key:"ArrowLeft",altKey:true});expect(edge).toHaveAttribute("aria-valuenow","898");expect(changes.mock.lastCall![0].composition.reaction.duration).toBe(449);
+ const bar=slider("移动第2段反应起点");fireEvent.keyDown(bar,{key:"ArrowRight",altKey:true});expect(bar).toHaveAttribute("aria-valuenow","1251");expect(slider("移动第3段反应起点")).toHaveAttribute("aria-valuenow","2050");
+});
+it("unifies structural, numeric and partial reuse history, preserves gaps and keeps the last remaining segment editable",()=>{
+ const changes=host();fireEvent.click(screen.getByRole("button",{name:"编辑第2段反应：强调"}));fireEvent.click(screen.getByRole("button",{name:"段间取用"}));fireEvent.change(screen.getByLabelText("反应段取用来源"),{target:{value:"0"}});fireEvent.click(screen.getByLabelText("反应段取用目标：第2段"));fireEvent.change(screen.getByLabelText("反应段取用内容"),{target:{value:"rhythm"}});fireEvent.click(screen.getByRole("button",{name:"采用段落参数并试看"}));expect(changes.mock.lastCall![0].composition.reactionTail[0]).toMatchObject({clip:{kind:"pulse",duration:400,repeat:2},delay:300});fireEvent.click(screen.getByRole("button",{name:"撤销反应编辑"}));expect(changes.mock.lastCall![0]).toEqual(original);
+ fireEvent.click(screen.getByRole("button",{name:"编辑第2段反应：强调"}));fireEvent.change(screen.getByLabelText("第2段反应间隔"),{target:{value:""}});expect(screen.getByLabelText("第2段反应间隔")).toHaveValue(null);fireEvent.click(screen.getByRole("button",{name:"撤销反应编辑"}));fireEvent.click(screen.getByRole("button",{name:"复制这一段"}));fireEvent.click(screen.getByRole("button",{name:"撤销反应编辑"}));expect(changes.mock.lastCall![0]).toEqual(original);
+ fireEvent.click(screen.getByRole("button",{name:"删除这一段"}));fireEvent.click(screen.getByRole("button",{name:"删除这一段"}));expect(screen.getByRole("button",{name:"删除这一段"})).toBeDisabled();expect(screen.getByRole("button",{name:"段落参数"})).toBeEnabled();
+});

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配音词标记 · 界面设计</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px 'Microsoft YaHei',sans-serif;color:#1e293b;background:#e8edf5}body{display:grid;place-items:center;padding:12px}button,input,select{font:inherit;color:inherit}button,select,input{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px}button.primary{background:#1b5e99;border-color:#1b5e99;color:white}small{color:#475569}h1,h2,p,label{margin:0}h1{font-size:19px}h2{font-size:15px}.modal{width:min(990px,100%);max-height:calc(100dvh - 24px);background:#f8fafc;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 28px 90px #1e293b33;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}.head,.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 19px;background:white}.head{border-bottom:1px solid #e2e8f0}.foot{border-top:1px solid #e2e8f0}.head small{display:block;margin-top:4px}.main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;overflow:auto;padding:16px}.card{display:grid;align-content:start;gap:12px;padding:14px;background:white;border:1px solid #dce4ee;border-radius:12px;min-width:0}.top,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.wave{position:relative;background:#eaf3fa;height:116px;border-radius:8px;overflow:hidden}.bars{height:100%;display:flex;align-items:center;justify-content:space-around;padding:4px 8px}.bars i{width:3px;border-radius:3px;background:#5f8bb2}.pin{position:absolute;top:0;bottom:0;left:22.7%;width:2px;background:#12518a}.pin:after{content:'1';background:#12518a;color:white;padding:4px 7px;border-radius:6px;position:absolute;top:0;left:0}.play{position:absolute;top:0;bottom:0;left:22.7%;width:2px;background:#d8811d}.time{display:grid;grid-template-columns:1fr 1fr 1fr;color:#475569;font-variant-numeric:tabular-nums}.time :nth-child(2){text-align:center}.time :last-child{text-align:right}.entry{display:grid;gap:4px}.marker{border-color:#4083be;background:#eaf3fa;text-align:left}.line{color:#475569;padding:8px 10px;border-left:3px solid #93b6d4;background:#f1f5f9;line-height:1.6}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.inputs input,select{min-width:0;width:100%}.foot small{flex:1}.hint{line-height:1.6}@media(max-width:690px){.main{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.card{padding:11px;gap:9px}.wave{height:94px}.head,.foot{padding:10px 12px}.foot small{font-size:11px}}
+</style>
+<section class="modal">
+  <header class="head"><div><h1>配音词标记</h1><small>返航旁白 · 第 1–2 句</small></div><button>取消</button></header>
+  <main class="main">
+    <section class="card">
+      <div class="top"><h2>录音波形</h2><small>总长 11.90 秒</small></div>
+      <div class="wave"><div class="bars"></div><span class="play"></span><span class="pin"></span></div>
+      <div class="time"><small>0.00 秒</small><small>播放头 2.70 秒</small><small>11.90 秒</small></div>
+      <div class="row"><button>从播放头静音试看</button><button>标记放在播放头</button></div>
+      <small class="hint">播放头跟随所选标记。点击波形或用方向键可独立定位。</small>
+    </section>
+    <section class="card">
+      <div class="top"><h2>词标记</h2><button>＋ 添加标记</button></div>
+      <button class="marker">1 · 最后一封信 <small>2.70 秒</small></button>
+      <label class="entry">所在台词<select><option>第 2 句 · 小夏把最后一封信塞进衣袋，抬头看向灯塔。</option></select></label>
+      <p class="line">小夏把最后一封信塞进衣袋，抬头看向灯塔。</p>
+      <div class="inputs"><label class="entry">词句<input value="最后一封信"></label><label class="entry">时间（毫秒）<input value="2700"></label></div>
+      <label class="entry">同时播放音效<select><option>港口钟声</option></select></label>
+      <div class="row"><button>移除标记</button></div>
+    </section>
+  </main>
+  <footer class="foot"><small>词标记保存到时间轴草稿，可一起撤销。</small><button class="primary">采用词标记</button></footer>
+</section>
+<script>
+for(let index=0;index<86;index++){const bar=document.createElement('i');bar.style.height=String(8+73*Math.abs(Math.sin(index*1.45))*Math.abs(Math.sin(index*.18)))+'%';document.querySelector('.bars').append(bar)}
+</script>
+</html>

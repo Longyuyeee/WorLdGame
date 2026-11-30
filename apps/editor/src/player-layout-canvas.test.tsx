@@ -37,3 +37,21 @@ it("never replays an old locate-focus request after choosing another inspector c
   fireEvent.change(screen.getByLabelText("预览布局组件"), { target: { value: "secondary" } });
   expect(screen.getByLabelText("预览布局组件")).toHaveValue("secondary"); expect(screen.getByRole("button", { name: "移动布局组件：开始与作品操作" })).toHaveAttribute("aria-pressed", "true"); cleanup();
 });
+
+it("selects a locked named component while pointer and keyboard gestures leave its geometry untouched", () => {
+  vi.stubGlobal("PointerEvent", MouseEvent);
+  const host = document.createElement("div"); document.body.append(host);
+  const change = vi.fn(), select = vi.fn(), base = defaultWebPlayerLayout().title;
+  const component = { id: "layout_1", kind: "text" as const, text: "给玩家的便签", name: "页脚便签", assetId: "", action: "preferences" as const, fit: "contain" as const, locked: true, desktop: base.desktop.primary, mobile: null };
+  const view = render(<LayoutCanvasEditor host={host} scale={1} geometry={{ left: 0, top: 0, area: { left: 0, top: 0, width: 1000, height: 600 } }} binding={{ surface: "title", device: "desktop", page: { ...base, enabled: true, components: [component] }, selection: component.id, onSelect: select, onDevice: vi.fn(), onChange: change }} />);
+  const handle = screen.getByRole("button", { name: "移动布局组件：页脚便签" });
+  fireEvent.pointerDown(handle, { button: 0, clientX: 100, clientY: 100 }); fireEvent.pointerUp(handle, { clientX: 150, clientY: 150 });
+  fireEvent.keyDown(handle, { key: "ArrowDown" });
+  expect(select).toHaveBeenCalledWith(component.id); expect(change).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "调整布局尺寸：页脚便签" })).toBeNull();
+  expect(screen.getByText("所选组件位置已锁定，请先在图层中解锁。")).toBeVisible();
+  view.rerender(<LayoutCanvasEditor host={host} scale={1} geometry={{ left: 0, top: 0, area: { left: 0, top: 0, width: 1000, height: 600 } }} binding={{ surface: "title", device: "desktop", page: { ...base, enabled: true, components: [{ ...component, locked: false }] }, selection: component.id, onSelect: select, onDevice: vi.fn(), onChange: change }} />);
+  expect(screen.queryByText("所选组件位置已锁定，请先在图层中解锁。")).toBeNull();
+  expect(screen.getByRole("button", { name: "调整布局尺寸：页脚便签" })).toBeVisible();
+  view.unmount(); host.remove();
+});

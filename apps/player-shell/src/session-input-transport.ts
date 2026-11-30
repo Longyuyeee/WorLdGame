@@ -40,16 +40,17 @@ export function decodeSessionInput<T extends RecoverySessionSource>(input: Sessi
     ...(Object.hasOwn(source, 'schedulerSession') ? { schedulerSession: codec.unpackScheduler(source.schedulerSession, historySession) } : {}) } as unknown as T;
 }
 
-export type ForegroundSessionWireTask = Exclude<ForegroundSessionWorkerTask, { kind: 'advance' | 'save' | 'playback' }> |
+export type ForegroundSessionWireTask = Exclude<ForegroundSessionWorkerTask, { kind: 'advance' | 'save' | 'playback' | 'layout-variables' }> |
   { readonly kind: 'advance'; readonly state: SessionInputWire<PlayerCoreState> } | { readonly kind: 'save'; readonly source: SessionInputWire<RecoverySessionSource> } |
-  (Omit<Extract<ForegroundSessionWorkerTask, { kind: 'playback' }>, 'state'> & { readonly state: SessionInputWire<PlayerCoreState> });
+  (Omit<Extract<ForegroundSessionWorkerTask, { kind: 'playback' }>, 'state'> & { readonly state: SessionInputWire<PlayerCoreState> }) |
+  (Omit<Extract<ForegroundSessionWorkerTask, { kind: 'layout-variables' }>, 'state'> & { readonly state: SessionInputWire<PlayerCoreState> });
 export function encodeForegroundSessionInput(task: ForegroundSessionWorkerTask): ForegroundSessionWireTask {
-  if (task.kind === 'advance' || task.kind === 'playback') return { ...task, state: encodeSessionInput(task.state) };
+  if (task.kind === 'advance' || task.kind === 'playback' || task.kind === 'layout-variables') return { ...task, state: encodeSessionInput(task.state) };
   if (task.kind === 'save') return { ...task, source: encodeSessionInput(task.source) };
   return task;
 }
 export function decodeForegroundSessionInput(task: ForegroundSessionWireTask): ForegroundSessionWorkerTask {
-  if (task.kind === 'advance' || task.kind === 'playback') return { ...task, state: decodeSessionInput(task.state) };
+  if (task.kind === 'advance' || task.kind === 'playback' || task.kind === 'layout-variables') return { ...task, state: decodeSessionInput(task.state) };
   if (task.kind === 'save') return { ...task, source: decodeSessionInput(task.source) };
   return task;
 }

@@ -1,19 +1,29 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
-import { createProjectTemplate, WEB_PLAYER_SCREEN_LABELS } from "@world-studio/project-domain";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { applyWebPlayerAppearance, createProjectTemplate, DEFAULT_WEB_PLAYER_APPEARANCE, defaultWebPlayerLayout, defaultWebPlayerScreens, defaultWebPlayerSkinImages, defaultWebPlayerSkinTemplate, webPlayerSkinPreset, WEB_PLAYER_SCREEN_LABELS } from "@world-studio/project-domain";
 import { SettingsWorkspace } from "./SettingsWorkspace";
+import * as assetFiles from './asset-file-import';
 vi.mock("./player-skin-preview", () => ({ PlayerSkinPreview: () => <aside>静音预览</aside> }));
+afterEach(() => vi.restoreAllMocks());
 const fresh = () => createProjectTemplate("Appearance", "018f08d8-71a1-7bc2-a627-2f4a843ee156");
+const task = (name: string) => fireEvent.click(within(screen.getByRole('navigation', { name: '皮肤编辑任务' })).getByRole('button', { name }));
+function setPageBackground(value: string) {
+  fireEvent.click(screen.getByRole('button', { name: '编辑页面背景' }));
+  const dialog = within(screen.getByRole('dialog', { name: '编辑页面背景' }));
+  fireEvent.change(dialog.getByLabelText('本页背景图片'), { target: { value } });
+  fireEvent.click(dialog.getByRole('button', { name: '应用到外观草稿' }));
+}
 it("edits every page image plus four button states with undo and preserves independent selections", async () => {
   const base = fresh(), change = vi.fn(), assets = ["one", "two"].map(assetId => ({ assetId, kind: "cg", displayName: assetId, source: { mimeType: "image/png", byteLength: 10 }, assetIndexMetadata: { inspection: { status: "pass", width: 10, height: 10 } } }));
   render(<SettingsWorkspace project={{ ...base, assets: { ...base.assets, assets } }} saveStatus="saved" onProjectChange={change} onSave={() => {}} onClose={() => {}} />);
   const nav = screen.getByRole("navigation", { name: "游戏界面分区" });
-  fireEvent.change(screen.getByLabelText("本页背景图片"), { target: { value: "one" } });
+  setPageBackground("one");
   fireEvent.click(within(nav).getByRole("button", { name: /阅读与选项/u }));
-  fireEvent.change(screen.getByLabelText("本页背景图片"), { target: { value: "two" } });
+  setPageBackground("two");
   fireEvent.click(within(nav).getByRole("button", { name: /其他页面/u }));
-  for (const page of Object.keys(WEB_PLAYER_SCREEN_LABELS)) { fireEvent.change(screen.getByLabelText("正在编辑的界面"), { target: { value: page } }); fireEvent.change(screen.getByLabelText("本页背景图片"), { target: { value: "one" } }); }
+  for (const page of Object.keys(WEB_PLAYER_SCREEN_LABELS)) { fireEvent.change(screen.getByLabelText("正在编辑的界面"), { target: { value: page } }); setPageBackground("one"); }
   fireEvent.click(within(nav).getByRole("button", { name: /皮肤与动效/u }));
+  task('按钮');
   for (const label of ["普通按钮图片", "悬停与焦点图片", "按下按钮图片", "禁用按钮图片"]) fireEvent.change(screen.getByLabelText(label), { target: { value: "two" } });
   fireEvent.click(screen.getByRole("button", { name: "撤销外观调整" })); expect(screen.getByLabelText("禁用按钮图片")).toHaveValue("");
   fireEvent.click(screen.getByRole("button", { name: "重做外观调整" }));
@@ -31,8 +41,21 @@ it("edits another page, copies shared window style, undoes it and applies ending
   fireEvent.click(screen.getByRole("button", { name: "宽阔面板" }));
   fireEvent.change(screen.getByLabelText("本页圆角"), { target: { value: "9" } });
   fireEvent.change(screen.getByLabelText("宽屏存档列数"), { target: { value: "3" } });
-  fireEvent.click(screen.getByRole("button", { name: "统一窗体风格" }));
+  const copyTrigger = screen.getByRole("button", { name: "统一窗体风格" });
+  const copyDialog = () => within(screen.getByRole("dialog", { name: "统一窗体风格" }));
+  fireEvent.click(copyTrigger);
+  fireEvent.click(copyDialog().getByRole("checkbox", { name: "阅读菜单" }));
+  fireEvent.click(copyDialog().getByRole("button", { name: "取消" }));
+  fireEvent.click(copyTrigger);
+  expect(copyDialog().getByRole("checkbox", { name: "阅读菜单" })).toBeChecked();
+  for (const field of copyDialog().getAllByRole("checkbox")) {
+    if ((field as HTMLInputElement).labels?.[0]?.textContent !== "阅读菜单") fireEvent.click(field);
+  }
+  fireEvent.click(copyDialog().getByRole("button", { name: "应用到 1 页" }));
+  fireEvent.change(screen.getByLabelText("正在编辑的界面"), { target: { value: "menu" } });
+  expect(screen.getByLabelText("本页圆角")).toHaveValue("9");
   fireEvent.click(screen.getByRole("button", { name: "撤销外观调整" }));
+  expect(screen.getByLabelText("本页圆角")).not.toHaveValue("9");
   fireEvent.change(screen.getByLabelText("正在编辑的界面"), { target: { value: "ending" } });
   expect(screen.getByLabelText("本页宽度")).toHaveValue("600");
   expect(screen.getByLabelText("本页圆角")).toHaveValue("20");
@@ -49,6 +72,7 @@ it("previews drafts, undoes a preset and applies title plus reading styles toget
   fireEvent.click(within(nav).getByRole("button", { name: /皮肤与动效/u }));
   fireEvent.click(screen.getByRole("button", { name: "海风书签" }));
   fireEvent.click(screen.getByRole("button", { name: "撤销外观调整" }));
+  task('配色');
   fireEvent.change(screen.getByLabelText("窗体颜色值"), { target: { value: "#182f36" } });
   fireEvent.click(within(nav).getByRole("button", { name: /阅读与选项/u }));
   fireEvent.change(screen.getByLabelText("对白框圆角"), { target: { value: "7" } });
@@ -56,6 +80,63 @@ it("previews drafts, undoes a preset and applies title plus reading styles toget
   fireEvent.click(screen.getByRole("button", { name: "应用玩家外观" }));
   await waitFor(() => expect(change).toHaveBeenCalledOnce());
   expect(change.mock.lastCall?.[0].ui.preservedFields.webPlayerAppearance.skin).toMatchObject({ title: { startLabel: "打开回信" }, reading: { radius: 7 }, colors: { panel: "#182f36" } });
+});
+it('keeps image, font, layout and copy customization when changing a style preset, with undo support', async () => {
+  const base = fresh(), change = vi.fn();
+  const image = { assetId: 'picture', kind: 'cg', displayName: '自己的封面', source: { mimeType: 'image/png', byteLength: 100 }, assetIndexMetadata: { inspection: { status: 'pass', width: 100, height: 100 } } };
+  const font = { assetId: 'font', kind: 'font', displayName: '自己的字体', source: { mimeType: 'font/woff2', byteLength: 100 }, assetIndexMetadata: { inspection: { status: 'pass' } } };
+  const skin = webPlayerSkinPreset('letter'), images = defaultWebPlayerSkinImages(), layout = defaultWebPlayerLayout();
+  const custom = { ...skin, title: { ...skin.title, startLabel: '翻开我的故事' }, reading: { ...skin.reading, windowAssetId: 'picture' }, fonts: { ...skin.fonts, body: 'asset:font' as const }, images: { ...images, buttons: { ...images.buttons, normal: 'picture' } }, layout, screens: defaultWebPlayerScreens(), template: defaultWebPlayerSkinTemplate() };
+  const project = applyWebPlayerAppearance({ ...base, assets: { ...base.assets, assets: [image, font] } }, { ...DEFAULT_WEB_PLAYER_APPEARANCE, coverAssetId: 'picture', skin: custom });
+  render(<SettingsWorkspace project={project} saveStatus="saved" onProjectChange={change} onSave={() => {}} onClose={() => {}} />);
+  fireEvent.click(within(screen.getByRole('navigation', { name: '游戏界面分区' })).getByRole('button', { name: /皮肤与动效/u }));
+  expect(screen.queryByLabelText('窗体颜色值')).toBeNull(); expect(screen.queryByLabelText('普通按钮图片')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '海风书签' }));
+  expect(screen.getByRole('button', { name: '海风书签' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: '撤销外观调整' }));
+  expect(screen.getByRole('button', { name: '纸上来信' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: '重做外观调整' }));
+  fireEvent.click(screen.getByRole('button', { name: '应用玩家外观' }));
+  await waitFor(() => expect(change).toHaveBeenCalledOnce());
+  const next = change.mock.lastCall![0].ui.preservedFields.webPlayerAppearance;
+  expect(next.coverAssetId).toBe('picture');
+  expect(next.skin).toEqual({ ...custom, colors: webPlayerSkinPreset('ocean').colors, motion: webPlayerSkinPreset('ocean').motion });
+  expect(change.mock.lastCall![0].scripts).toEqual(project.scripts);
+});
+it('keeps edits and the reuse name across tasks and pages before applying them together', async () => {
+  const change = vi.fn(); render(<SettingsWorkspace project={fresh()} saveStatus="saved" onProjectChange={change} onSave={() => {}} onClose={() => {}} />);
+  const nav = screen.getByRole('navigation', { name: '游戏界面分区' });
+  fireEvent.click(within(nav).getByRole('button', { name: /皮肤与动效/u })); task('配色');
+  fireEvent.change(screen.getByLabelText('窗体颜色值'), { target: { value: '#123456' } });
+  task('动效'); expect(screen.queryByLabelText('窗体颜色值')).toBeNull();
+  fireEvent.change(screen.getByLabelText('对白框入场'), { target: { value: 'rise' } });
+  task('复用'); fireEvent.change(screen.getByLabelText('皮肤名称'), { target: { value: '我的复用皮肤' } });
+  expect(screen.getByLabelText('导入皮肤与素材')).toBeDisabled();
+  expect(screen.queryByRole('dialog', { name: '交换皮肤配置文件' })).not.toBeInTheDocument();
+  fireEvent.click(within(nav).getByRole('button', { name: /标题画面/u }));
+  fireEvent.click(within(nav).getByRole('button', { name: /皮肤与动效/u }));
+  expect(screen.getByLabelText('皮肤名称')).toHaveValue('我的复用皮肤');
+  task('配色'); expect(screen.getByLabelText('窗体颜色值')).toHaveValue('#123456');
+  fireEvent.click(screen.getByRole('button', { name: '应用玩家外观' }));
+  await waitFor(() => expect(change).toHaveBeenCalledOnce());
+  expect(change.mock.lastCall![0].ui.preservedFields.webPlayerAppearance.skin).toMatchObject({ colors: { panel: '#123456' }, motion: { dialogue: 'rise' } });
+});
+it('keeps configuration cancellation available while locking task and page switches during a read', async () => {
+  let finish: (bytes: Uint8Array) => void = () => {};
+  const read = vi.spyOn(assetFiles, 'readAssetFile').mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  render(<SettingsWorkspace project={fresh()} saveStatus="saved" onProjectChange={vi.fn()} onSave={() => {}} onClose={() => {}} />);
+  fireEvent.click(within(screen.getByRole('navigation', { name: '游戏界面分区' })).getByRole('button', { name: /皮肤与动效/u }));
+  task('复用'); fireEvent.click(screen.getByText('仅交换配置文件'));
+  fireEvent.change(screen.getByLabelText('导入皮肤配置'), { target: { files: [new File(['{}'], 'style.json')] } });
+  await waitFor(() => expect(screen.getByRole('button', { name: '保存工程' })).toBeDisabled());
+  for (const nav of ['游戏界面分区', '皮肤编辑任务']) for (const button of within(screen.getByRole('navigation', { name: nav })).getAllByRole('button')) expect(button).toBeDisabled();
+  expect(screen.getByRole('button', { name: '导出皮肤与素材' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '停止读取皮肤配置' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: '停止读取皮肤配置' }));
+  expect(read.mock.calls[0]![1].signal!.aborted).toBe(true);
+  await act(async () => finish(new TextEncoder().encode('{}')));
+  await waitFor(() => expect(screen.getByRole('button', { name: '保存工程' })).toBeEnabled());
+  expect(within(screen.getByRole('navigation', { name: '皮肤编辑任务' })).getByRole('button', { name: '风格' })).toBeEnabled();
 });
 it("keeps a title draft while newly imported fonts become selectable", async () => {
   const project = fresh(), change = vi.fn(), props = { saveStatus: "saved" as const, onProjectChange: change, onSave: () => {}, onClose: () => {} };

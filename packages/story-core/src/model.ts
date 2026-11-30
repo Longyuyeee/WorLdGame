@@ -34,6 +34,9 @@ export interface ChoiceOption {
   readonly id: EntityId;
   readonly label: string;
   readonly targetSceneId: EntityId;
+  readonly visibleWhen?: string;
+  readonly enabledWhen?: string;
+  readonly disabledReason?: string;
 }
 
 export interface ChoiceStatement extends StatementBase {

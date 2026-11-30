@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { matchingWebLayoutViewportRule, type WebLayoutViewportRule } from '@world-studio/project-domain';
 import { hasUnreadBelow } from './player-reading';
 import { ReadingPosition, type ReadingAnchor } from './reading-position';
 export function useCompactReadingLayout() {
@@ -13,6 +14,15 @@ export function useReadingMediaQuery(query: string) {
     return () => media.removeEventListener?.('change', changed);
   }, [query]);
   return compact;
+}
+function subscribeViewportResize(listener: () => void) {
+  window.addEventListener('resize', listener);
+  return () => window.removeEventListener('resize', listener);
+}
+const noViewportSubscription = () => () => {};
+export function useReadingViewportRule(rules: readonly WebLayoutViewportRule[] | undefined) {
+  return useSyncExternalStore(rules ? subscribeViewportResize : noViewportSubscription, () =>
+    matchingWebLayoutViewportRule(rules, { width: window.innerWidth, height: window.innerHeight }), () => undefined);
 }
 export function useReadingSurface(identity: string, layoutRevision: unknown, inputEnabled = true) {
   const element = useRef<HTMLButtonElement | null>(null), previous = useRef('');

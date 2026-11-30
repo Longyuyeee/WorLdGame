@@ -1,0 +1,15 @@
+import {selectListTask} from './custom-page-test-controls';
+import {useState} from 'react';
+import {fireEvent,render,screen,within} from '@testing-library/react';
+import {expect,it,vi} from 'vitest';
+import {loadProject,saveProject,readWebPlayerAppearance} from '@world-studio/project-domain';
+import {PlayerAppearanceSettings} from './PlayerAppearanceSettings';
+import {contactIdentityFixture} from './contact-identity.fixture';
+vi.mock('./player-skin-preview',()=>({PlayerSkinPreview:()=> <aside>静音候选播放器</aside>}));
+const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name})),change=(name:string,value:string)=>fireEvent.change(screen.getByLabelText(name,{exact:true}),{target:{value}});
+it('cancels cleanly, keeps per-person exceptions and hidden selections, saves presets and stages in local history, applies once and reopens',()=>{
+ const f=contactIdentityFixture();let project=f.project;function Host(){const[p,setP]=useState(f.project);project=p;return <PlayerAppearanceSettings project={p} onChange={setP} onDirtyChange={vi.fn()}/>;}render(<Host/>);click('自定义页面');click('列表与数据 · 1');selectListTask('联系人与关系');click('打开联系人批量工作台');change('批量姓名策略','custom');change('批量姓名模板','不要保存');click('取消本批联系人编辑');expect(screen.getByRole('button',{name:'应用玩家外观'})).toBeDisabled();
+ click('打开联系人批量工作台');click('全选当前联系人');change('查找批量联系人','向导');expect(screen.getByText(/已选2人／32/)).toBeInTheDocument();change('查找批量联系人','');click('🖼 双端头像');change('基础手机头像处理','replace');change('基础手机头像缩放','210');change('基础手机头像聊天大小','38');change('联系人配置范围','person');change('基础手机头像缩放','230');click('查看联系人：☕ 咖啡店主');expect(screen.getByLabelText('基础手机头像缩放')).toHaveValue(210);change('联系人配置范围','common');click('更新静音候选预览');expect(within(screen.getByRole('dialog',{name:'联系人批量工作台'})).getByText('静音候选播放器')).toBeInTheDocument();click('采用当前设置，继续编辑本批');click('撤销本批采用');expect(screen.getByLabelText('基础手机头像处理')).toHaveValue('replace');click('重做本批采用');
+ fireEvent.click(screen.getByText(/取景与关系预设 · 0\/24/));change('联系人新预设名称','旅伴手机取景');click('保存当前候选为预设');expect(screen.getByRole('option',{name:'旅伴手机取景'})).toBeInTheDocument();click('👤 角色资料');change('批量简介策略','replace');change('批量简介模板','{name}的旅行手记');click('应用本批联系人编辑');click('撤销外观调整');expect(screen.getByRole('button',{name:'应用玩家外观'})).toBeDisabled();click('重做外观调整');click('应用玩家外观');
+ const reopened=loadProject(saveProject(project)),skin=readWebPlayerAppearance(reopened)!.skin!,[a,b]=skin.layout!.pages![0]!.lists![0]!.items;expect(a!.avatarFrameMobile).toMatchObject({zoom:230,chatSize:38});expect(b!.avatarFrameMobile).toMatchObject({zoom:210,chatSize:38});expect(a!.description).toBe('🌿 林间向导的旅行手记');expect(b!.description).toBe('☕ 咖啡店主的旅行手记');expect(skin.contactPresets![0]!.name).toBe('旅伴手机取景');expect(a!.contact).toEqual(f.firstItem.contact&&f.appearance.skin.layout!.pages![0]!.lists![0]!.items[0]!.contact);expect(a!.conversation).toEqual(f.appearance.skin.layout!.pages![0]!.lists![0]!.items[0]!.conversation);expect(reopened.variables).toEqual(f.project.variables);
+},20000);

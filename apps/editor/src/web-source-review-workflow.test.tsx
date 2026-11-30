@@ -16,38 +16,50 @@ function fixture() {
     { ...record('stale'), digest: `sha256:${'b'.repeat(64)}` }, { ...record('pending'), permission: 'pending' }, { ...record('replace'), permission: 'replace' }, { ...record('credit-missing'), credit: '测试公开署名' }, record('documented'),
   ] });
 }
-const choose = (id: string) => fireEvent.click(within(screen.getByRole('group', { name: '选择来源素材' })).getByRole('button', { name: new RegExp(`素材 ${id}(?:未|待|需|公|已|文)`) }));
+const openChooser = () => {
+  if (!screen.queryByRole('dialog', { name: '选择来源素材' })) fireEvent.click(screen.getByRole('button', { name: /选择其他素材/ }));
+  return screen.getByRole('dialog', { name: '选择来源素材' });
+};
+const closeChooser = () => fireEvent.click(within(screen.getByRole('dialog', { name: '选择来源素材' })).getByRole('button', { name: '关闭' }));
+const choose = (id: string) => fireEvent.click(within(openChooser()).getByRole('button', { name: new RegExp(`素材 ${id}(?:未|待|需|公|已|文)`) }));
+const openQueue = () => fireEvent.click(screen.getByRole('button', { name: /按问题处理素材（/ }));
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const applyButton = () => screen.getByRole('button', { name: '应用来源台账' });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); localStorage.clear(); });
 
 it('groups all six current-file statuses and opens the precise first asset and category, never an approval', () => {
   const open = vi.fn(); render(<WebReleasePreparation project={fixture()} disabled={false} onOpen={open} />);
-  const queue = within(screen.getByRole('list', { name: '素材准备事项', hidden: true }));
   for (const [status, label] of [['missing', '未填写来源'], ['stale', '文件已更换，需重核'], ['pending', '待确认发行条件'], ['replace', '需要替换素材'], ['credit-missing', '公开署名未补齐'], ['documented', '已记录确认依据']]) {
-    fireEvent.click(queue.getByRole('button', { name: `${label} · 1 项`, hidden: true })); expect(open).toHaveBeenLastCalledWith({ status, assetId: status });
+    openQueue();
+    const queue = within(screen.getByRole('list', { name: '素材准备事项' }));
+    expect(queue.getByText(/不是自动授权结论/)).toBeVisible();
+    fireEvent.click(queue.getByRole('button', { name: `${label} · 1 项` })); expect(open).toHaveBeenLastCalledWith({ status, assetId: status });
   }
   expect(screen.getByText(/6 项素材 · 1 项已记录依据并匹配署名 · 5 项仍待处理/)).toBeInTheDocument();
-  expect(screen.getByText(/不是自动授权结论/)).toBeInTheDocument();
 });
 it('locks grouped navigation for surrounding drafts and disables empty statuses without blocking local validation exports', () => {
   const { rerender } = render(<WebReleasePreparation project={fixture()} disabled={true} onOpen={vi.fn()} />);
-  expect(screen.getAllByRole('button', { hidden: true }).every(button => button.hasAttribute('disabled'))).toBe(true);
+  expect(screen.getByRole('button', { name: '核对素材来源' })).toBeDisabled();
+  openQueue();
+  expect(within(screen.getByRole('list', { name: '素材准备事项' })).getAllByRole('button').every(button => button.hasAttribute('disabled'))).toBe(true);
   const p = branchAuthoringFixture(); rerender(<WebReleasePreparation project={p} disabled={false} onOpen={vi.fn()} />);
-  expect(screen.getByRole('button', { name: '核对素材来源' })).toBeEnabled(); expect(screen.getByRole('button', { name: '未填写来源 · 0 项', hidden: true })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '核对素材来源' })).toBeEnabled(); expect(screen.getByRole('button', { name: '未填写来源 · 0 项' })).toBeDisabled();
 });
 it('opens filtered context, explains hidden selection and retains drafts through search and next-pending navigation', () => {
   render(<WebAssetSourcesDialog project={fixture()} initialStatus="replace" onApply={vi.fn()} onClose={vi.fn()} onReplace={vi.fn()} />);
-  expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('素材 replace'); expect(screen.getByLabelText('筛选处理事项')).toHaveValue('replace');
-  change('来源事实', '未应用替换原因'); change('搜索素材', 'nothing'); expect(screen.getByText('没有匹配的素材。')).toBeInTheDocument(); expect(screen.getByRole('status')).toHaveTextContent('当前详情不在');
-  fireEvent.click(screen.getByRole('button', { name: '下一项待处理（全部素材）' })); expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('credit-missing'); expect(screen.getByLabelText('搜索素材')).toHaveValue('');
+  expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('素材 replace');
+  change('来源事实', '未应用替换原因'); const chooser = within(openChooser()); expect(chooser.getByLabelText('筛选处理事项')).toHaveValue('replace');
+  change('搜索素材', 'nothing'); expect(chooser.getByText('没有匹配的素材。')).toBeInTheDocument(); expect(chooser.getByRole('status')).toHaveTextContent('当前详情不在'); closeChooser();
+  fireEvent.click(screen.getByRole('button', { name: '下一项待处理（全部素材）' })); expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('credit-missing');
+  expect(within(openChooser()).getByLabelText('搜索素材')).toHaveValue('');
   choose('replace'); expect(screen.getByLabelText('来源事实')).toHaveValue('未应用替换原因'); expect(screen.getByRole('button', { name: '前往替换此素材' })).toBeDisabled();
 });
 it('locates a hidden invalid draft, focuses the missing field and preserves all other drafts atomically', () => {
   const apply = vi.fn(); render(<WebAssetSourcesDialog project={fixture()} onApply={apply} onClose={vi.fn()} onReplace={vi.fn()} />);
-  change('来源事实', '第一项保留'); change('发行条件状态', 'documented'); choose('pending'); change('来源事实', '另一项保留'); change('搜索素材', 'pending');
+  change('来源事实', '第一项保留'); change('发行条件状态', 'documented'); choose('pending'); change('来源事实', '另一项保留'); openChooser(); change('搜索素材', 'pending'); closeChooser();
   fireEvent.click(applyButton()); expect(apply).not.toHaveBeenCalled(); expect(screen.getByRole('alert')).toHaveTextContent('素材 missing：请补齐来源类型、确认依据、确认人、确认日期');
-  expect(screen.getByLabelText('来源类型')).toHaveFocus(); expect(screen.getByLabelText('搜索素材')).toHaveValue(''); expect(screen.getByLabelText('来源事实')).toHaveValue('第一项保留');
+  expect(screen.getByLabelText('来源类型')).toHaveFocus(); expect(screen.getByLabelText('来源事实')).toHaveValue('第一项保留');
+  expect(within(openChooser()).getByLabelText('搜索素材')).toHaveValue(''); closeChooser();
   fireEvent.click(screen.getByRole('button', { name: '保留填写，改为待确认' })); fireEvent.click(applyButton());
   const saved = readWebAssetSources(apply.mock.calls[0]![0]); expect(saved.records.find(row => row.assetId === 'missing')).toMatchObject({ source: '第一项保留', permission: 'pending' }); expect(saved.records.find(row => row.assetId === 'pending')!.source).toBe('另一项保留');
 });
@@ -62,16 +74,17 @@ it('applies and continues without closing or falsely completing pending items, t
 });
 it('does not combine the documented category with the contradictory pending-only filter', () => {
   render(<WebAssetSourcesDialog project={fixture()} onApply={vi.fn()} onClose={vi.fn()} onReplace={vi.fn()} />);
+  openChooser();
   fireEvent.click(screen.getByLabelText('只看待处理')); change('筛选处理事项', 'documented'); expect(screen.getByLabelText('只看待处理')).not.toBeChecked();
   expect(within(screen.getByRole('group', { name: '选择来源素材' })).getAllByRole('button')).toHaveLength(1);
   fireEvent.click(screen.getByLabelText('只看待处理')); expect(screen.getByLabelText('筛选处理事项')).toHaveValue('all'); expect(within(screen.getByRole('group', { name: '选择来源素材' })).getAllByRole('button')).toHaveLength(5);
 });
-it('switches mobile selection and detail without losing a draft and returns errors to detail', () => {
+it('keeps a draft in the source dialog while choosing a different asset', () => {
   render(<WebAssetSourcesDialog project={fixture()} onApply={vi.fn()} onClose={vi.fn()} onReplace={vi.fn()} />);
   change('来源事实', '切换保留'); change('发行条件状态', 'documented');
-  fireEvent.click(screen.getByRole('button', { name: '选择其他素材（6）', hidden: true })); expect(document.querySelector('.web-sources-layout')).toHaveAttribute('data-selecting', 'true');
-  choose('pending'); expect(document.querySelector('.web-sources-layout')).toHaveAttribute('data-selecting', 'false'); choose('missing'); expect(screen.getByLabelText('来源事实')).toHaveValue('切换保留');
-  fireEvent.click(screen.getByRole('button', { name: '选择其他素材（6）', hidden: true })); fireEvent.click(applyButton()); expect(document.querySelector('.web-sources-layout')).toHaveAttribute('data-selecting', 'false'); expect(screen.getByLabelText('来源类型')).toHaveFocus();
+  expect(openChooser()).toBeVisible(); closeChooser();
+  choose('pending'); expect(screen.queryByRole('dialog', { name: '选择来源素材' })).toBeNull(); choose('missing'); expect(screen.getByLabelText('来源事实')).toHaveValue('切换保留');
+  fireEvent.click(applyButton()); expect(screen.getByLabelText('来源类型')).toHaveFocus();
 });
 it('reports all invalid drafts and applies none until each is repaired without losing another item', () => {
   const apply = vi.fn(); render(<WebAssetSourcesDialog project={fixture()} onApply={apply} onClose={vi.fn()} onReplace={vi.fn()} />);
@@ -93,7 +106,8 @@ it('preserves dirty drafts and replacement lock if the owner cannot apply the pr
 });
 it('credits only the explicitly selected item before the next queue item and never auto-confirms other assets', () => {
   const apply = vi.fn(); render(<WebAssetSourcesDialog project={fixture()} initialStatus="credit-missing" onApply={apply} onClose={vi.fn()} onReplace={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: '加入玩家致谢（仅此条）' })); expect(screen.getByRole('status')).toHaveTextContent('当前详情不在');
+  fireEvent.click(screen.getByRole('button', { name: '加入玩家致谢（仅此条）' }));
+  expect(within(openChooser()).getByRole('status')).toHaveTextContent('当前详情不在'); closeChooser();
   fireEvent.click(screen.getByRole('button', { name: '应用并核对下一项' })); const saved = apply.mock.calls[0]![0] as CanonicalProject;
   expect(inspectWebAssetSources(saved).filter(row => row.status === 'documented')).toHaveLength(2); expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('missing');
   expect(inspectWebAssetSources(applyWebCredits(saved, { ...DEFAULT_WEB_CREDITS, acknowledgements: '' })).find(row => row.assetId === 'credit-missing')!.status).toBe('credit-missing');
@@ -101,9 +115,12 @@ it('credits only the explicitly selected item before the next queue item and nev
 it('keeps real App navigation locked through apply-and-continue and saves the applied metadata after closing', async () => {
   vi.stubGlobal('indexedDB', new IDBFactory()); const save = vi.fn().mockResolvedValue(undefined); render(<App initialProject={fixture()} onCanonicalProjectSave={save} autosaveDebounceMs={60000} />);
   await waitFor(() => expect(screen.getByRole('button', { name: '保存到本机' })).toBeEnabled()); const nav = within(screen.getByRole('navigation', { name: '主要功能' })); fireEvent.click(nav.getByRole('button', { name: '发布' }));
-  fireEvent.click(within(screen.getByRole('region', { name: '作品发布信息' })).getByText(/按问题处理素材/)); fireEvent.click(screen.getByRole('button', { name: '需要替换素材 · 1 项' })); expect(screen.getByRole('heading', { name: '素材 replace' })).toBeInTheDocument();
+  fireEvent.click(within(screen.getByRole('region', { name: '作品发布信息' })).getByRole('button', { name: '查看准备事项' }));
+  fireEvent.click(screen.getByText(/按问题处理素材/)); fireEvent.click(screen.getByRole('button', { name: '需要替换素材 · 1 项' })); expect(screen.getByRole('heading', { name: '素材 replace' })).toBeInTheDocument();
   change('来源事实', '真实 App 应用'); fireEvent.click(screen.getByRole('button', { name: '应用并核对下一项' })); expect(nav.getByRole('button', { name: '故事' })).toBeDisabled(); expect(document.querySelector('.local-save-button')).toBeDisabled();
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '取消' })); await waitFor(() => expect(document.querySelector('.local-save-button')).toBeEnabled()); fireEvent.click(document.querySelector('.local-save-button')!);
+  fireEvent.click(within(screen.getByRole('dialog', { name: '素材来源与发行准备' })).getByRole('button', { name: '取消' }));
+  fireEvent.click(within(screen.getByRole('dialog', { name: '许可与上线准备' })).getByRole('button', { name: '关闭' }));
+  await waitFor(() => expect(document.querySelector('.local-save-button')).toBeEnabled()); fireEvent.click(document.querySelector('.local-save-button')!);
   await waitFor(() => expect(save).toHaveBeenCalled()); expect(readWebAssetSources(save.mock.calls.at(-1)![0]).records.find(row => row.assetId === 'replace')!.source).toBe('真实 App 应用');
 });
 it('validates every missing confirmation field and impossible dates with the existing domain rules', () => {

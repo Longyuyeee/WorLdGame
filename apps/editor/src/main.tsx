@@ -8,6 +8,18 @@ import "./styles/redesign.css";
 import "./styles/studio-polish.css";
 import "./styles/authoring-flow.css";
 import "./styles/preview-reading.css";
+import "./styles/writing-workspace.css";
+import "./styles/route-workspace.css";
+import "./styles/director-workspace.css";
+import "./styles/workspace-pages.css";
+import "./styles/asset-maintenance.css";
+import "./styles/localization-workspace.css";
+import "./styles/appearance-workspace.css";
+import "./styles/publication-workspace.css";
+import "./styles/checks-workspace.css";
+import "./styles/project-settings-layout.css";
+import "./styles/header-dialogs.css";
+import "./styles/script-workspace.css";
 import { initializeEditorTheme } from "./editor-theme";
 
 initializeEditorTheme();

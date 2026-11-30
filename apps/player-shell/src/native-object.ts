@@ -1,0 +1,3 @@
+import type {WebNativePart,WebNativeContentState} from '@world-studio/project-domain';
+/** Semantic identities stay stable when labels, values, pagination or viewport change. */
+export function nativeObject(id:string,part:WebNativePart,label:string,content?:{state:WebNativeContentState;sources:Readonly<Partial<Record<WebNativeContentState,string>>>}){return {'data-native-object':id,'data-native-part':part,'data-native-label':label,...(content?{'data-native-content-state':content.state,...Object.fromEntries(Object.entries(content.sources).map(([state,text])=>['data-native-source-'+state,text]))}:{})};}

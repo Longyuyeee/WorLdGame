@@ -1,0 +1,43 @@
+import {useState} from "react";
+import {fireEvent,render,screen} from "@testing-library/react";
+import {expect,it} from "vitest";
+import {createProjectTemplate,defaultWebPlayerSkin,type WebReadingObjectTarget,type WebPlayerSkin} from "@world-studio/project-domain";
+import {PlayerReadingObjectSettings} from "./PlayerReadingObjectSettings";
+function Host({choice=false}:{choice?:boolean}){const [target,setTarget]=useState<WebReadingObjectTarget>(choice?"choice":"text");const [skin,setSkin]=useState<WebPlayerSkin>({...defaultWebPlayerSkin(),readingObjects:{text:{appearance:{normal:{font:"serif",fontSize:25}},reveal:{effect:"rise",interval:70,duration:300},textMotion:{effect:"wave",amplitude:1,period:2400,stagger:80},emphasis:[{id:"emphasis_rain",phrase:"雨",enabled:true,match:"all",bold:true,underline:false,color:"#ffd88a",motion:{effect:"glow",amplitude:4,period:1800,stagger:80}},{id:"emphasis_letter",phrase:"信",enabled:false,match:"first",bold:false,underline:true,color:"#aabbcc"}]},choice:{appearance:{normal:{font:"serif",color:"#112233"},hover:{color:"#aabbcc",font:"sans",imageAssetId:"hover"},pressed:{imageAssetId:"pressed"}},entrance:"rise",duration:650}},readingObjectPresets:[{id:"reading_warm",name:"温暖选项",target:"choice",object:{appearance:{hover:{color:"#ffcc88",font:"serif",imageAssetId:"other"}},entrance:"fade"}}]});return <><PlayerReadingObjectSettings project={createProjectTemplate("细选","018f08d8-71a1-7bc2-a627-2f4a843ee464")} skin={skin} target={target} state="normal" onSelect={setTarget} onState={()=>{}} onChange={setSkin} onReplay={()=>{}} onEditLayout={()=>{}}/><output data-testid="skin">{JSON.stringify(skin)}</output></>;}
+const click=(name:string)=>{const label=screen.queryByLabelText(name),text=screen.queryAllByText(name,{selector:"button",exact:true}),button=label?.tagName === "BUTTON"?label:text.length === 1?text[0]!:screen.getByRole("button",{name});expect(button).toBeVisible();fireEvent.click(button);};
+const change=(name:string,value:string)=>fireEvent.change(screen.getByLabelText(name,{exact:true}),{target:{value}});
+const check=(name:string,value:boolean)=>{const el=screen.getByLabelText(name,{exact:true}) as HTMLInputElement;if(el.checked !== value)fireEvent.click(el);};
+const current=():WebPlayerSkin=>JSON.parse(screen.getByTestId("skin").textContent!);
+it("selects only hover colors in the real object reuse form and keeps typography, resources and entrance",()=>{
+ render(<Host choice/>);
+ click("保存与复用");
+ click("选择套用的参数");
+ check("对象样式参数：文字效果与动效",false);
+ click("取消");
+ click("选择套用的参数");
+ expect(screen.getByLabelText("对象样式参数：文字效果与动效")).toBeChecked();
+ check("对象样式参数：文字效果与动效",false);
+ click("细选外观属性与状态");
+ for (const name of ["字体、字号与对齐","状态图片与九宫格","圆角、内边距与透明度","文字描边","文字阴影"]) check(`对象样式属性：${name}`,false);
+ for (const name of ["普通","按下","选中","禁用"]) check(`对象样式状态：${name}`,false);
+ click("确认取用范围");
+ click("使用阅读样式：温暖选项");
+ expect(current().readingObjects?.choice).toMatchObject({appearance:{normal:{color:"#112233",font:"serif"},hover:{color:"#ffcc88",font:"sans",imageAssetId:"hover"},pressed:{imageAssetId:"pressed"}},entrance:"rise",duration:650});
+ expect(current().readingObjectPresets?.[0]?.object.entrance).toBe("fade");
+ click("正文");
+ click("选择套用的参数");
+ click("细选外观属性与状态");
+ expect(screen.getByLabelText("对象样式状态：普通")).toBeChecked();
+ expect(screen.getByLabelText("对象样式属性：字体、字号与对齐")).toBeChecked();
+ click("取消");
+ click("选项按钮");
+ click("选择套用的参数");
+ click("细选外观属性与状态");
+ expect(screen.getByLabelText("对象样式状态：普通")).not.toBeChecked();
+ expect(screen.getByLabelText("对象样式状态：悬停")).toBeChecked();
+});
+it("names a keyword look, applies it to another word without identity changes and reuses selected body effects",()=>{
+ render(<Host/>);click("文字效果");click("重点词");fireEvent.click(screen.getByText("保存或复用这个词的效果"));change("重点词效果名称","暖金辉光");click("保存重点词效果预设");click("编辑重点词：信");if(!(screen.getByText("保存或复用这个词的效果").closest("details") as HTMLDetailsElement).open)fireEvent.click(screen.getByText("保存或复用这个词的效果"));click("使用重点词效果预设");expect(current().readingObjects?.text?.emphasis?.[1]).toMatchObject({id:"emphasis_letter",phrase:"信",enabled:false,match:"first",color:"#ffd88a",motion:{effect:"glow",period:1800}});change("重点词动效周期 ms","2000");expect(current().readingEffectPresets?.[0]?.value.motion).toMatchObject({period:1800});
+ click("效果库");change("正文效果名称","来信节奏");click("保存正文效果预设");click("连续动效");change("正文动效幅度 px","3");click("效果库");check("正文预设参数：描边与阴影",false);check("正文预设参数：逐字出现与标点",false);click("使用正文效果预设");expect(current().readingObjects?.text?.textMotion?.amplitude).toBe(1);expect(current().readingObjects?.text?.emphasis?.[1]?.motion?.period).toBe(2000);expect(current().readingObjects?.text?.appearance?.normal?.fontSize).toBe(25);expect(current().readingEffectPresets).toHaveLength(2);
+ click("保存与复用");click("文字效果");expect(screen.getByRole("button",{name:"效果库"})).toHaveAttribute("aria-pressed","true");
+});

@@ -1,0 +1,18 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { applyWebPlayerAppearance, createProjectTemplate, defaultWebLayoutMotionCue, defaultWebPageLayout, defaultWebPlayerLayout, defaultWebPlayerSkin, DEFAULT_WEB_PLAYER_APPEARANCE, type WebLayoutComponent } from "@world-studio/project-domain";
+import { PlayerShell } from "./PlayerShell";
+afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
+it("applies only typed current-parent preview messages in order and retains formal state while updating condition effects", () => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000); vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(560); vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "animate"), animate = vi.fn(() => ({ finished: new Promise<void>(() => {}), cancel: vi.fn() })); Object.defineProperty(HTMLElement.prototype, "animate", { configurable: true, value: animate });
+  try {
+    const base = createProjectTemplate("实时条件预览", "preview-condition-values"), variables = { schemaVersion: 1 as const, variables: [{ id: "flag", type: "boolean", name: "线索", scope: "story", defaultValue: false }] }, row: WebLayoutComponent = { id: "layout_1", text: "入口", kind: "button", action: "preferences", assetId: "", fit: "contain", desktop: defaultWebPageLayout("title").desktop.primary, mobile: null, conditions: { selected: { match: "all", rules: [{ variableId: "flag", operator: "eq", value: true }] } }, motion: { emphasis: { ...defaultWebLayoutMotionCue("emphasis", "glow"), trigger: "condition", condition: { target: "selected", mode: "each", initial: false } } } };
+    const project = applyWebPlayerAppearance({ ...base, variables }, { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin: { ...defaultWebPlayerSkin(), layout: { ...defaultWebPlayerLayout(), title: { ...defaultWebPageLayout("title"), enabled: true, components: [row] } } } });
+    const view = render(<PlayerShell project={project} editorPreview={{ autoStart: false, layoutVariablePreviewToken: "active-token" }} />), message = { kind: "world-layout-set-test-values", token: "active-token", projectId: project.manifest.projectId, revision: 1, values: { flag: true } };
+    const send = (data: unknown, source: MessageEventSource | null = window.parent) => fireEvent(window, new MessageEvent("message", { source, data }));
+    send(message, null); send({ ...message, token: "stale" }); send({ ...message, values: { flag: "true" } }); send({ ...message, values: { flag: true, extra: 1 } }); expect(screen.getByRole("button", { name: "入口" })).toHaveAttribute("aria-pressed", "false"); expect(animate).not.toHaveBeenCalled();
+    send(message); expect(screen.getByRole("button", { name: "入口" })).toHaveAttribute("aria-pressed", "true"); expect(animate).toHaveBeenCalledOnce(); send({ ...message, values: { flag: false } }); expect(screen.getByRole("button", { name: "入口" })).toHaveAttribute("aria-pressed", "true"); send({ ...message, revision: 2, values: { flag: false } }); expect(screen.getByRole("button", { name: "入口" })).toHaveAttribute("aria-pressed", "false"); expect(view.container.querySelector("main")).toHaveAttribute("data-history-cursor", "0"); expect(view.container.querySelector("main")).toHaveAttribute("data-player-muted", "true"); expect(project.variables).toEqual(variables);
+    view.rerender(<PlayerShell project={project} />); send({ ...message, revision: 3 }); expect(animate).toHaveBeenCalledOnce();
+  } finally { if (original) Object.defineProperty(HTMLElement.prototype, "animate", original); else Reflect.deleteProperty(HTMLElement.prototype, "animate"); }
+});

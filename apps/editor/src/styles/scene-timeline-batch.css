@@ -1,0 +1,58 @@
+.app-shell dialog.scene-batch-dialog[open] {
+  display:flex; flex-direction:column; width:min(940px,calc(100vw - 32px)); height:min(580px,calc(100dvh - 24px));
+  max-width:none; max-height:none; margin:auto; padding:0; overflow:hidden;
+}
+.app-shell .scene-batch-dialog > header { flex:none; margin:0; padding:11px 15px; }
+.app-shell dialog.scene-batch-dialog > header small { display:block; }
+.app-shell .scene-batch-dialog > .writer-dialog-body {
+  display:flex; flex:1; flex-direction:column; min-height:0; gap:0; padding:0; overflow:hidden;
+}
+.scene-batch-mobile { display:none; }
+.scene-batch-body {
+  display:grid; grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr); gap:12px;
+  flex:1; min-height:0; padding:12px 15px; background:var(--wg-color-bg-surface-2,#f2f5fa);
+}
+.scene-batch-body > section {
+  display:grid; align-content:start; gap:9px; min-width:0; min-height:0; padding:12px;
+  overflow:auto; overscroll-behavior:contain; border-radius:12px;
+  border:1px solid var(--wg-color-border-subtle,#dce4ed); background:var(--wg-color-bg-surface-1,#fff);
+}
+.scene-batch-body h3 { margin:0; font-size:16px; }
+.scene-batch-controls > div { display:flex; flex-wrap:wrap; gap:6px; }
+.app-shell dialog.scene-batch-dialog .scene-batch-controls label { display:grid; gap:4px; margin:0; min-width:0; }
+.app-shell dialog.scene-batch-dialog .scene-batch-controls input { width:100%; min-width:0; }
+.scene-batch-controls [role="alert"] { margin:0; color:var(--wg-color-status-error,#a43957); }
+.app-shell dialog.scene-batch-dialog button[aria-pressed="true"] {
+  border-color:#9d86cd; background:color-mix(in srgb,#8260bc 16%,var(--wg-color-bg-surface-1,#fff));
+}
+.scene-batch-results table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; font-variant-numeric:tabular-nums; }
+.scene-batch-results :is(th,td) {
+  text-align:start; vertical-align:top; padding:8px 5px; border-bottom:1px solid var(--wg-color-border-subtle,#e2e7ee); overflow-wrap:anywhere;
+}
+.scene-batch-results th:first-child { width:49%; }
+.scene-batch-results thead th { background:color-mix(in srgb,#8260bc 13%,var(--wg-color-bg-surface-1,#fff)); }
+.scene-batch-results [data-changed] {
+  font-weight:650; background:color-mix(in srgb,#8260bc 10%,var(--wg-color-bg-surface-1,#fff));
+}
+.scene-batch-waits { padding:8px; border-radius:7px; background:color-mix(in srgb,#dcad62 21%,var(--wg-color-bg-surface-1,#fff)); }
+.scene-batch-waits ul { margin:4px 0 0; padding:0; list-style:none; font-size:12px; }
+.app-shell dialog.scene-batch-dialog .scene-batch-footer {
+  display:flex; justify-content:space-between; align-items:center; gap:7px; flex-wrap:wrap; padding:10px 15px;
+  border-top:1px solid var(--wg-color-border-subtle,#dce4ed);
+}
+.app-shell dialog.scene-batch-dialog .scene-batch-footer > small { display:block; }
+.app-shell dialog.scene-batch-dialog .scene-batch-review { display:none; }
+.scene-batch-footer button { margin-inline-start:auto; }
+.app-shell dialog.scene-batch-dialog .scene-batch-primary:enabled { color:#fff; background:#65469b; border-color:#65469b; }
+.app-shell dialog.scene-batch-dialog .scene-batch-primary:hover:enabled { background:#553887; }
+
+@media (max-width:760px) {
+  .app-shell dialog.scene-batch-dialog[open] { width:calc(100vw - 16px); height:calc(100dvh - 16px); }
+  .app-shell .scene-batch-dialog > header, .app-shell dialog.scene-batch-dialog .scene-batch-footer { padding:8px 10px; }
+  .scene-batch-mobile { display:flex; gap:6px; padding:6px 10px; }
+  .app-shell dialog.scene-batch-dialog .scene-batch-mobile button { min-height:36px; }
+  .scene-batch-body { grid-template-columns:minmax(0,1fr); padding:8px; }
+  .scene-batch-body[data-pane="controls"] .scene-batch-results, .scene-batch-body[data-pane="results"] .scene-batch-controls { display:none; }
+  .app-shell dialog.scene-batch-dialog .scene-batch-footer[data-pane="controls"] .scene-batch-apply { display:none; }
+  .app-shell dialog.scene-batch-dialog .scene-batch-footer[data-pane="controls"] .scene-batch-review { display:inline-flex; }
+}

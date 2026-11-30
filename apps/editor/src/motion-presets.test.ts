@@ -3,7 +3,9 @@ import { createProjectTemplate, loadProject, saveProject, type CanonicalProject 
 import { compileProject } from "@world-studio/project-compiler";
 import { inspectDirectiveArguments } from "@world-studio/story-language";
 import { activeSourceSession, createStudioSessionFromCanonical, reduceStudioSession } from "./studio-session";
-import { BUILTIN_MOTION_PRESETS, exportMotionPreset, importMotionPreset, motionApplication, motionPreviewProject, readMotionPresets, writeMotionPresets } from "./motion-presets";
+import { BUILTIN_MOTION_PRESETS, exportMotionPreset, importMotionPreset, motionApplication, motionPreviewProject, readMotionPresets, selectedObjectMotion, writeMotionPresets } from "./motion-presets";
+import { motionObjects } from "./motion-authoring";
+import { sequenceInsertionAnchor } from "./sequence-editor-model";
 const preset = (kind: string) => BUILTIN_MOTION_PRESETS.find(p => p.motion.kind === kind)!;
 function project(): CanonicalProject {
   const base = createProjectTemplate("动效制作", "018f08d8-71a1-7bc2-a627-2f4a843ee150"), sceneId = base.manifest.entrySceneId;
@@ -72,7 +74,7 @@ it("round-trips reusable presets through real project serialization and portable
   expect(saved.scripts).toEqual(project().scripts);
 });
 it("refuses oversized, executable, duplicate and malformed preset data", () => {
-  expect(() => importMotionPreset("x".repeat(16385))).toThrow("16 KB");
+  expect(() => importMotionPreset("x".repeat(65537))).toThrow("64 KB");
   expect(() => importMotionPreset(JSON.stringify({ format: "world-story-motion", schemaVersion: 1, preset: { ...preset("pulse"), script: "alert(1)" } }))).toThrow("无效");
   expect(() => writeMotionPresets(project(), [preset("pulse"), preset("pulse")])).toThrow("32");
   expect(() => importMotionPreset(JSON.stringify({ format: "world-story-motion", schemaVersion: 1, preset: { ...preset("pulse"), motion: { ...preset("pulse").motion, repeat: 100 } } }))).toThrow("无效");
@@ -93,4 +95,56 @@ it("previews a portrait in a new scene even before the first authored line exist
   const preview = motionPreviewProject(p, scene.statements, "actor_show", operations, "character");
   expect(preview).not.toBeNull();
   expect(compileProject(preview!).diagnostics.filter(d => d.severity === "error")).toEqual([]);
+});
+
+it("revisits interleaved actor and text effects without duplicating cues or losing their undo history", () => {
+  let session = createStudioSessionFromCanonical(project()), serial = 0;
+  const create = (prefix: string) => `${prefix}_${++serial}`;
+  for (const kind of ["breathe", "text-rise", "pulse", "text-ink"]) {
+    const scene = session.project.scenes[0]!;
+    const operations = motionApplication(scene.statements, "line", preset(kind), "main", create, scene.id);
+    const before = session;
+    session = reduceStudioSession(session, { type: "p0-batch", commandId: create("apply"), operations });
+    expect(reduceStudioSession(session, { type: "undo" }).project).toEqual(before.project);
+  }
+  const scene = session.project.scenes[0]!;
+  expect(scene.statements.filter(item => item.id.startsWith("motion_cue_"))).toHaveLength(2);
+  expect(scene.statements.filter(item => item.id.startsWith("motion_reset_"))).toHaveLength(1);
+  expect(selectedObjectMotion(scene.statements, "line", "character", "main")?.kind).toBe("pulse");
+  expect(selectedObjectMotion(scene.statements, "line", "text", "")?.kind).toBe("text-ink");
+  expect(compileProject(motionPreviewProject(project(), scene.statements, "line", motionApplication(scene.statements, "line", preset("breathe"), "main", create, scene.id), "character")!).diagnostics.filter(item => item.severity === "error")).toEqual([]);
+});
+
+it("keeps an authored fade-out discoverable and editable from the reading line", () => {
+  const initial = createStudioSessionFromCanonical(project()), scene = initial.project.scenes[0]!;
+  const edited = reduceStudioSession(initial, { type: "p0-batch", commandId: "fade", operations: motionApplication(scene.statements, "line", preset("fade-out"), "main", prefix => `${prefix}_fade`, scene.id) });
+  const statements = edited.project.scenes[0]!.statements;
+  expect(motionObjects(project(), statements, "line")).toContainEqual({ id: "character:main", target: "character", slot: "main", label: "小夏" });
+  expect(motionApplication(statements, "line", preset("pulse"), "main", prefix => prefix, scene.id)[0]).toMatchObject({ kind: "update", statementId: "motion_cue_fade" });
+  const [stop] = motionApplication(statements, "line", BUILTIN_MOTION_PRESETS.find(item => item.target === "character" && item.motion.kind === "none")!, "main", prefix => prefix, scene.id);
+  if (stop?.kind !== "update") throw Error("update expected");
+  expect(inspectDirectiveArguments(String(stop.patch.argumentsRaw)).parameters).toMatchObject({ action: "show", asset: "actor", x: "32", motion: "none" });
+});
+
+it("inherits the selected moving actor and keeps its final geometry when replacing the movement with a motion", () => {
+  const initial = createStudioSessionFromCanonical(project()), scene = initial.project.scenes[0]!;
+  const withMove = reduceStudioSession(initial, { type: "p0-batch", commandId: "move", operations: [{ kind: "insert", afterId: "actor_show", node: { kind: "directive", id: "actor_move", command: "show", argumentsRaw: "action=move slot=main x=60 y=80 duration=800ms transition=slide custom=kept" } }] });
+  const statements = withMove.project.scenes[0]!.statements;
+  const [operation] = motionApplication(statements, "actor_move", preset("breathe"), "main", prefix => prefix, scene.id);
+  if (operation?.kind !== "update") throw Error("update expected");
+  const parameters = inspectDirectiveArguments(String(operation.patch.argumentsRaw)).parameters;
+  expect(parameters).toMatchObject({ action: "show", asset: "actor", x: "60", y: "80", scale: "0.8", rotation: "4", custom: "kept", motion: "breathe" });
+  expect(parameters).not.toHaveProperty("duration"); expect(parameters).not.toHaveProperty("transition");
+});
+
+it.each([false, true])("keeps newly inserted narration outside an existing single-line effect (insert before: %s)", before => {
+  const initial = createStudioSessionFromCanonical(project()), scene = initial.project.scenes[0]!;
+  const edited = reduceStudioSession(initial, { type: "p0-batch", commandId: "effect", operations: motionApplication(scene.statements, "line", preset("text-rise"), "", prefix => `${prefix}_first`, scene.id) });
+  const statements = edited.project.scenes[0]!.statements;
+  const anchor = sequenceInsertionAnchor(statements, scene.id, "line", before);
+  const inserted = reduceStudioSession(edited, { type: "p0-batch", commandId: "insert", operations: [{ kind: "insert", afterId: anchor, node: { kind: "narration", statementId: "new_line", textId: "new_words", textRaw: '"新增的一句"', trailingMetadata: "" } }] });
+  const ids = inserted.project.scenes[0]!.statements.map(item => item.id);
+  expect(ids.indexOf("motion_cue_first") + 1).toBe(ids.indexOf("line"));
+  expect(ids.indexOf("line") + 1).toBe(ids.indexOf("motion_reset_first"));
+  expect(before ? ids.indexOf("new_line") < ids.indexOf("motion_cue_first") : ids.indexOf("new_line") > ids.indexOf("motion_reset_first")).toBe(true);
 });

@@ -1,3 +1,4 @@
+import { chooseEditorControl, inspectEditorWorkspace } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,37 +12,61 @@ import { restoreStudioSession } from "./studio-session";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function openRouteTools() {
-  for (const panel of document.querySelectorAll<HTMLDetailsElement>(".route-tools, .route-properties, .route-connections, .route-diagnostics-panel")) {
-    if (!panel.open) fireEvent.click(panel.querySelector("summary")!);
-  }
+function openRoutes() {
+  fireEvent.click(within(screen.getByRole("navigation", { name: "故事工作区" })).getByRole("button", { name: "路线" }));
+}
+
+function openRouteDialog(trigger: string | RegExp) {
+  fireEvent.click(within(screen.getByRole("region", { name: "故事路线" })).getByRole("button", { name: trigger }));
+}
+
+function closeRouteDialog(name: string) {
+  fireEvent.click(within(screen.getByRole("dialog", { name })).getByRole("button", { name: name === "试玩预览" ? "返回编辑布局" : "关闭" }));
+}
+
+function openSceneLayout() {
+  openRouteDialog("查看场景详情");
+  fireEvent.click(within(screen.getByRole("dialog", { name: "场景详情" })).getByRole("button", { name: "布局与属性" }));
+}
+
+function openEndingRoutes() {
+  openRouteDialog("布局与评审");
+  fireEvent.click(within(screen.getByRole("dialog", { name: "布局与评审" })).getByRole("button", { name: "结局路线" }));
+}
+
+function openRoutePreview() {
+  const story = screen.getByRole("navigation", { name: "故事工作区" });
+  fireEvent.click(within(story).getByRole("button", { name: "打开预览" }));
 }
 
 function renderRouteMap() {
   const onProjectChange = vi.fn();
   const project = projectCanonicalFromStory(campusStoryProject, "n40-route-map-app-tests");
   render(<App initialProject={project} onProjectChange={onProjectChange} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+  openRoutes();
   return { onProjectChange };
 }
 
 it("retargets to a scene outside the 64-node window while retaining the graph filter", () => {
   const project = projectCanonicalFromStory(branchingStory(130), "route-target-search");
   render(<App initialProject={project} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+  openRoutes();
   // Scope queries to the feature under test: avoid repeatedly computing accessible
   // names for the unrelated 130-scene sidebar on slower Windows CI workers.
   const flow = within(screen.getByRole("region", { name: "故事路线" }));
   fireEvent.change(flow.getByLabelText("搜索路线图"), { target: { value: "route_ui_000" } });
   expect(flow.queryByLabelText("路线场景：Route UI Scene 129 · route_ui_129")).not.toBeInTheDocument();
-  fireEvent.click(flow.getByRole("button", { name: "修改 Choice 目标" }));
+  openRouteDialog("查看场景详情");
+  fireEvent.click(flow.getByRole("button", { name: "修改分支去向" }));
   fireEvent.change(flow.getByLabelText("搜索路线目标"), { target: { value: "Route UI Scene 129" } });
   expect(flow.getByLabelText("选择目标场景：Route UI Scene 129 · route_ui_129")).toBeVisible();
   fireEvent.click(flow.getByLabelText("选择目标场景：Route UI Scene 129 · route_ui_129"));
   fireEvent.click(flow.getByLabelText("应用选择目标：To 1"));
   expect(flow.getByLabelText("定位场景目标：To 1 · route_ui_129")).toBeEnabled();
   expect(flow.getByLabelText("搜索路线图")).toHaveValue("route_ui_000");
+  closeRouteDialog("场景详情");
   fireEvent.click(screen.getByLabelText("撤销"));
+  openRouteDialog("查看场景详情");
   expect(flow.getByLabelText("定位场景目标：To 1 · route_ui_001")).toBeEnabled();
 });
 
@@ -150,15 +175,20 @@ describe("N40 Route Map product flow", () => {
       { id: "shared_scene", title: "共同片段", statements: [{ id: "return_shared", kind: "return" }] }
     ] };
     render(<App initialProject={projectCanonicalFromStory(story, "call-continuation")} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    openRoutes();
+    openRouteDialog("查看场景详情");
     fireEvent.click(screen.getByRole("button", { name: "定位调用后续：call_shared" }));
     expect(screen.getByRole("button", { name: /选择结局：.*继续主线/ })).toHaveFocus();
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    openRoutes();
+    openRouteDialog(/^连接 /);
     fireEvent.click(screen.getByRole("button", { name: "定位路线目标：调用 · shared_scene" }));
+    openRouteDialog("查看场景详情");
     expect(screen.getByRole("button", { name: "修改控制语句：return_shared" })).toBeEnabled();
     expect(screen.getByLabelText("控制流目标导航")).toHaveTextContent("没有调用记录时会报错");
     fireEvent.click(screen.getByRole("button", { name: "修改控制语句：return_shared" }));
-    expect(screen.getByRole("button", { name: /选择返回：/ })).toHaveFocus();
+    expect(screen.getByRole("dialog", { name: "编辑返回" })).toBeVisible();
+    closeRouteDialog("编辑返回");
+    openRoutePreview();
     fireEvent.click(screen.getByRole("button", { name: "试玩完整流程" }));
     expect(screen.getByText("流程完成：继续主线")).toBeVisible();
   });
@@ -169,17 +199,20 @@ describe("N40 Route Map product flow", () => {
       ...base.scripts.label_scene!.statements
     ] } } };
     render(<App initialProject={project} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    openRoutes();
+    openRouteDialog("查看场景详情");
     const edit = screen.getByRole("button", { name: "修改条件：condition_attended" });
     expect(edit).toHaveTextContent("已经赴约 [attended] == true");
     expect(edit).toHaveTextContent("不成立则继续下一步");
     fireEvent.click(edit);
-    expect(screen.getByRole("tab", { name: "Sequence" })).toHaveAttribute("aria-selected", "true");
-    const expression = document.querySelector('input[name="expression"]')!;
+    const editor = within(screen.getByRole("dialog", { name: "编辑条件" }));
+    const expression = editor.getByRole("textbox", { name: /条件表达式/ });
     expect(expression).toHaveValue("attended == true");
     fireEvent.change(expression, { target: { value: "attended == false" } });
-    fireEvent.click(screen.getByRole("button", { name: "应用修改" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    fireEvent.click(editor.getByRole("button", { name: "应用修改" }));
+    closeRouteDialog("编辑条件");
+    openRoutes();
+    openRouteDialog("查看场景详情");
     expect(screen.getByRole("button", { name: "修改条件：condition_attended" })).toHaveTextContent("已经赴约 [attended] == false");
   });
   it("edits a cross-scene jump from Flow, plays and reloads the saved route without Choice repair", async () => {
@@ -193,17 +226,20 @@ describe("N40 Route Map product flow", () => {
     ] };
     const project = projectCanonicalFromStory(story, "cross-scene-map");
     const view = render(<App initialProject={project} onProjectSave={onProjectSave} />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Flow" })); openRouteTools();
+    await screen.findByRole("navigation", { name: "故事工作区" }); openRoutes();
+    openRouteDialog(/^连接 /);
     expect(screen.getByTestId("route-edge-jump_finish")).toHaveTextContent("出发");
     expect(screen.getByRole("button", { name: "定位路线目标：跳转 · finish_scene" })).toHaveTextContent("重逢");
-    expect(screen.queryByRole("button", { name: "修改 Choice 目标" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "修改分支去向" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "修改连接：跳转 · jump_finish" }));
-    expect(screen.getByRole("tab", { name: "Sequence" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("button", { name: /选择跳转：/ })).toHaveFocus();
-    fireEvent.change(document.querySelector('select[name="target"]')!, { target: { value: "changed_scene" } });
-    fireEvent.click(screen.getByRole("button", { name: "应用修改" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    const jump = within(screen.getByRole("dialog", { name: "编辑跳转" }));
+    fireEvent.change(jump.getByRole("combobox", { name: "接下来进入" }), { target: { value: "changed_scene" } });
+    fireEvent.click(jump.getByRole("button", { name: "应用修改" }));
+    closeRouteDialog("编辑跳转");
+    openRoutes();
+    openRouteDialog(/^连接 /);
     expect(screen.getByRole("button", { name: "定位路线目标：跳转 · changed_scene" })).toHaveTextContent("告别");
+    closeRouteDialog("场景连接");
     await waitFor(() => expect(screen.getByRole("button", { name: "保存到本机" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "保存到本机" }));
     await waitFor(() => expect(onProjectSave).toHaveBeenCalledTimes(1));
@@ -212,8 +248,11 @@ describe("N40 Route Map product flow", () => {
     view.unmount();
     const restored = restoreStudioSession(persisted!, projectCanonicalForEditor(project).project);
     render(<App initialProject={projectCanonicalFromStory(restored.project, "cross-scene-map-reopened")} />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Flow" })); openRouteTools();
+    await screen.findByRole("navigation", { name: "故事工作区" }); openRoutes();
+    openRouteDialog(/^连接 /);
     expect(screen.getByRole("button", { name: "定位路线目标：跳转 · changed_scene" })).toBeEnabled();
+    closeRouteDialog("场景连接");
+    openRoutePreview();
     fireEvent.click(screen.getByRole("button", { name: "试玩完整流程" }));
     expect(screen.getByText("流程完成：告别结局")).toBeVisible();
   });
@@ -236,20 +275,21 @@ describe("N40 Route Map product flow", () => {
   it("renames a selected scene through Project Service and enters Sequence with the same stable ID", () => {
     const { onProjectChange } = renderRouteMap();
     fireEvent.click(screen.getByRole("button", { name: /路线场景：旧广播室/ }));
+    openSceneLayout();
     const editor = screen.getByLabelText("路线场景名称");
     expect(editor).toHaveValue("旧广播室");
     fireEvent.change(editor, { target: { value: "旧广播室 · 修订" } });
-    fireEvent.click(screen.getByRole("button", { name: "通过 Project Service 保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存场景名称" }));
 
-    expect(screen.getByText(/Project Service 已提交/)).toBeVisible();
+    expect(screen.getByText(/场景名称已更新/)).toBeVisible();
     expect(screen.getByRole("button", { name: /路线场景：旧广播室 · 修订/ })).toBeVisible();
     expect(screen.getAllByText("scn_broadcast_room").length).toBeGreaterThan(0);
     expect(onProjectChange).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "进入 Sequence" }));
-    expect(screen.getByRole("tab", { name: "Sequence" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("button", { name: "进入写作" }));
+    inspectEditorWorkspace(controls => expect(controls.getByRole("tab", { name: "步骤" })).toHaveAttribute("aria-selected", "true"));
     expect(screen.getByRole("heading", { name: "旧广播室 · 修订" })).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+    chooseEditorControl("tab", "脚本");
     expect((screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement).value).toContain('scene "旧广播室 · 修订" @id(scn_broadcast_room)');
   });
 
@@ -257,8 +297,9 @@ describe("N40 Route Map product flow", () => {
     const { onProjectChange } = renderRouteMap();
     const callsBeforeEdit = onProjectChange.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: /路线场景：风中的天台/ }));
+    openSceneLayout();
     fireEvent.change(screen.getByLabelText("路线场景名称"), { target: { value: "   " } });
-    fireEvent.click(screen.getByRole("button", { name: "通过 Project Service 保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存场景名称" }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("INVALID_COMMAND");
     expect(screen.getByRole("button", { name: /路线场景：风中的天台/ })).toBeVisible();
@@ -268,7 +309,7 @@ describe("N40 Route Map product flow", () => {
   it("mounts only a bounded route window and pages through a larger branching project", () => {
     const project = projectCanonicalFromStory(branchingStory(70), "n40-route-window-ui");
     render(<App initialProject={project} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    openRoutes();
 
     const nodes = screen.getByLabelText("路线场景节点");
     expect(within(nodes).getAllByRole("button")).toHaveLength(64);
@@ -285,11 +326,16 @@ describe("N40 Route Map product flow", () => {
 
   it("filters the visible Route window by P0 node type without changing canonical content",()=>{
     renderRouteMap();const nodes=screen.getByLabelText("路线场景节点");
+    openRouteDialog(/^筛选/);
     fireEvent.change(screen.getByLabelText("路线节点类型过滤"),{target:{value:"ending"}});
+    expect(within(nodes).getAllByRole("button")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "应用筛选" }));
     expect(within(nodes).getAllByRole("button")).toHaveLength(2);
     expect(within(nodes).queryByRole("button",{name:/路线场景：放学后的校门/})).not.toBeInTheDocument();
     expect(screen.getByRole("status",{name:"路线窗口范围"})).toHaveTextContent("1–2 / 2");
+    openRouteDialog(/^筛选/);
     fireEvent.change(screen.getByLabelText("路线节点类型过滤"),{target:{value:"entry"}});
+    fireEvent.click(screen.getByRole("button", { name: "应用筛选" }));
     expect(within(nodes).getAllByRole("button")).toHaveLength(1);
     expect(within(nodes).getByRole("button",{name:/路线场景：放学后的校门/})).toBeVisible();
   });
@@ -297,19 +343,24 @@ describe("N40 Route Map product flow", () => {
   it("opens the same stable scene in Writer by double-clicking a Route node", () => {
     renderRouteMap();
     fireEvent.doubleClick(screen.getByRole("button", { name: /路线场景：风中的天台/ }));
-    expect(screen.getByRole("tab", { name: "Sequence" })).toHaveAttribute("aria-selected", "true");
+    inspectEditorWorkspace(controls => expect(controls.getByRole("tab", { name: "步骤" })).toHaveAttribute("aria-selected", "true"));
     expect(screen.getByRole("heading", { name: "风中的天台" })).toBeVisible();
   });
 
   it("reviews a selected ending route and highlights its Compiler scenes and connections", () => {
     renderRouteMap();
+    openEndingRoutes();
     fireEvent.change(screen.getByLabelText("审阅结局路线"), { target: { value: "scn_rooftop" } });
 
     expect(screen.getByRole("status", { name: "结局路线审阅状态" })).toHaveTextContent("已找到 1 条候选路线");
     expect(screen.getByLabelText("结局候选路线")).toHaveValue("0");
     expect(screen.getByRole("status", { name: "结局路线步骤" })).toHaveTextContent("2 / 2");
     expect(screen.getByRole("button", { name: /路线场景：风中的天台/ })).toHaveAttribute("data-route-reviewed", "true");
+    closeRouteDialog("布局与评审");
+    openRouteDialog(/^连接 /);
     expect(screen.getByTestId("route-edge-opt_rooftop")).toHaveAttribute("data-route-reviewed", "true");
+    closeRouteDialog("场景连接");
+    openEndingRoutes();
 
     fireEvent.click(screen.getByRole("button", { name: "上一个审阅路线节点" }));
     expect(screen.getByRole("status", { name: "结局路线步骤" })).toHaveTextContent("1 / 2");
@@ -319,25 +370,30 @@ describe("N40 Route Map product flow", () => {
   it("navigates valid scene and label targets without editing canonical content", () => {
     const { onProjectChange } = renderRouteMap();
     const callsBeforeNavigation = onProjectChange.mock.calls.length;
+    openRouteDialog("查看场景详情");
     fireEvent.click(screen.getByRole("button", { name: "定位场景目标：去天台 · scn_rooftop" }));
     expect(screen.getByRole("button", { name: /路线场景：风中的天台/ })).toHaveAttribute("aria-pressed", "true");
     expect(onProjectChange).toHaveBeenCalledTimes(callsBeforeNavigation);
 
-    render(<App initialProject={projectCanonicalFromStory(labelNavigationStory(), "n40-label-navigation")} />);
-    const flowTabs = screen.getAllByRole("tab", { name: "Flow" });
-    fireEvent.click(flowTabs.at(-1)!);
-    fireEvent.click(screen.getByRole("button", { name: "打开标签目标：finish" }));
+    const labelEditor = render(<App initialProject={projectCanonicalFromStory(labelNavigationStory(), "n40-label-navigation")} />);
+    fireEvent.click(within(labelEditor.container).getByRole("button", { name: "路线" }));
+    fireEvent.click(within(labelEditor.container).getByRole("button", { name: "查看场景详情" }));
+    fireEvent.click(within(labelEditor.container).getByRole("button", { name: "打开标签目标：finish" }));
     const labelCard = screen.getByRole("button", { name: /选择标签：finish/ });
     expect(labelCard).toHaveFocus();
   });
 
   it("anchors a Compiler diagnostic across a 64-node window", () => {
     render(<App initialProject={projectCanonicalFromStory(pagedDiagnosticStory(65), "n40-diagnostic-window")} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    openRoutes();
     expect(screen.getByRole("status", { name: "路线窗口范围" })).toHaveTextContent("1–64 / 65");
     expect(document.querySelectorAll("datalist option")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "修改 Choice 目标" }));
+    openRouteDialog("查看场景详情");
+    fireEvent.click(screen.getByRole("button", { name: "修改分支去向" }));
     expect(document.querySelectorAll("datalist option")).toHaveLength(64);
+    closeRouteDialog("修改分支去向");
+    closeRouteDialog("场景详情");
+    openRouteDialog(/^诊断 /);
     fireEvent.click(screen.getByRole("button", { name: "定位诊断：UNREACHABLE_SCENE · route_ui_064" }));
     expect(screen.getByRole("status", { name: "路线窗口范围" })).toHaveTextContent("65–65 / 65");
     expect(screen.getByRole("button", { name: /路线场景：Route UI Scene 64/ })).toHaveAttribute("aria-pressed", "true");
@@ -345,11 +401,12 @@ describe("N40 Route Map product flow", () => {
 
   it("enters the exact diagnostic statement and fails closed for global diagnostics", () => {
     render(<App initialProject={projectCanonicalFromStory(diagnosticStory(), "n40-diagnostic-content")} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    openRoutes();
+    openRouteDialog(/^诊断 /);
     const globalDiagnostic = screen.getByRole("button", { name: /定位诊断：NO_REACHABLE_ENDING · 全局/ });
     expect(globalDiagnostic).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "进入诊断内容：UNREACHABLE_STATEMENT · diagnostic_end" }));
-    expect(screen.getByRole("tab", { name: "Sequence" })).toHaveAttribute("aria-selected", "true");
+    inspectEditorWorkspace(controls => expect(controls.getByRole("tab", { name: "步骤" })).toHaveAttribute("aria-selected", "true"));
     expect(screen.getByRole("button", { name: "选择结局：结局 · Never" })).toHaveFocus();
   });
 
@@ -360,22 +417,34 @@ describe("N40 Route Map product flow", () => {
     const onProjectSave = vi.fn<(project: StoryProject) => Promise<void>>(async () => undefined);
     render(<App initialProject={project} onProjectSave={onProjectSave} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "保存到本机" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    openRoutes();
 
+    openRouteDialog(/^诊断 /);
     expect(screen.getByRole("button", { name: "定位诊断：UNREACHABLE_SCENE · repair_goal" })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "修改 Choice 目标" }));
+    closeRouteDialog("路线诊断");
+    openRouteDialog("查看场景详情");
+    fireEvent.click(screen.getByRole("button", { name: "修改分支去向" }));
     fireEvent.change(screen.getByRole("searchbox", { name: "搜索路线目标" }), { target: { value: "Goal Ending" } });
     fireEvent.click(screen.getByRole("button", { name: "选择目标场景：Goal Ending · repair_goal" }));
     fireEvent.click(screen.getByRole("button", { name: "应用选择目标：前往目标" }));
 
     expect(await screen.findByText(/路线目标已提交.*repair_detour→repair_goal/)).toBeVisible();
+    closeRouteDialog("场景详情");
+    openRouteDialog(/^诊断 /);
     expect(screen.queryByRole("button", { name: "定位诊断：UNREACHABLE_SCENE · repair_goal" })).not.toBeInTheDocument();
+    closeRouteDialog("路线诊断");
+    openRouteDialog(/^连接 /);
     expect(screen.getByRole("button", { name: "定位路线目标：前往目标 · repair_goal" })).toBeEnabled();
+    closeRouteDialog("场景连接");
 
     fireEvent.click(screen.getByRole("button", { name: "撤销" }));
+    openRouteDialog(/^连接 /);
     expect(screen.getByRole("button", { name: "定位路线目标：前往目标 · repair_detour" })).toBeEnabled();
+    closeRouteDialog("场景连接");
     fireEvent.click(screen.getByRole("button", { name: "重做" }));
+    openRouteDialog(/^连接 /);
     expect(screen.getByRole("button", { name: "定位路线目标：前往目标 · repair_goal" })).toBeEnabled();
+    closeRouteDialog("场景连接");
 
     fireEvent.click(screen.getByRole("button", { name: "保存到本机" }));
     await waitFor(() => expect(onProjectSave).toHaveBeenCalledTimes(1));
@@ -390,6 +459,7 @@ describe("N40 Route Map product flow", () => {
       options: expect.arrayContaining([expect.objectContaining({ id: "repair_goal_option", targetSceneId: "repair_goal" })])
     });
 
+    openRoutePreview();
     fireEvent.click(screen.getByRole("button", { name: "试玩完整流程" }));
     fireEvent.click(screen.getByRole("button", { name: "选择路线：前往目标" }));
     expect(screen.getByText("流程完成：Goal Reached")).toBeVisible();
@@ -399,7 +469,8 @@ describe("N40 Route Map product flow", () => {
   it("anchors ending-route steps across real 64-node Route windows", () => {
     const project = projectCanonicalFromStory(pagedRuntimeStory(65), "n40-ending-route-window");
     render(<App initialProject={project} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Flow" })); openRouteTools();
+    openRoutes();
+    openEndingRoutes();
     fireEvent.change(screen.getByLabelText("审阅结局路线"), { target: { value: "runtime_route_064" } });
 
     const nodes = screen.getByLabelText("路线场景节点");
@@ -413,6 +484,7 @@ describe("N40 Route Map product flow", () => {
 
   it("highlights the current, visited, and traversed Route facts from formal Runtime History", () => {
     renderRouteMap();
+    openRoutePreview();
     fireEvent.click(screen.getByRole("button", { name: "试玩完整流程" }));
 
     const routeTrace = screen.getByRole("status", { name: "运行路线高亮" });
@@ -430,15 +502,22 @@ describe("N40 Route Map product flow", () => {
     const radio = screen.getByRole("button", { name: /路线场景：旧广播室/ });
     expect(radio).toHaveAttribute("aria-current", "step");
     expect(radio).toHaveAttribute("data-runtime-visited", "true");
-    expect(screen.getByTestId("route-edge-opt_broadcast")).toHaveAttribute("data-runtime-visited", "true");
+    const verifyVisitedConnection = (visited: string) => {
+      closeRouteDialog("试玩预览");
+      openRouteDialog(/^连接 /);
+      expect(screen.getByTestId("route-edge-opt_broadcast")).toHaveAttribute("data-runtime-visited", visited);
+      closeRouteDialog("场景连接");
+      openRoutePreview();
+    };
+    verifyVisitedConnection("true");
     expect(routeTrace).toHaveTextContent("已走连接 1");
 
     fireEvent.click(within(controls).getByRole("button", { name: "Runtime 后退一步" }));
     expect(entry).toHaveAttribute("aria-current", "step");
-    expect(screen.getByTestId("route-edge-opt_broadcast")).toHaveAttribute("data-runtime-visited", "false");
+    verifyVisitedConnection("false");
     fireEvent.click(within(controls).getByRole("button", { name: "Runtime 前进一步" }));
     expect(radio).toHaveAttribute("aria-current", "step");
-    expect(screen.getByTestId("route-edge-opt_broadcast")).toHaveAttribute("data-runtime-visited", "true");
+    verifyVisitedConnection("true");
   });
 
   it("anchors a real 65-node Compiler Route window around the Runtime current scene", () => {

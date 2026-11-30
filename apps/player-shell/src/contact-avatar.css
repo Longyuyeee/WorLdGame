@@ -1,0 +1,2 @@
+.contact-avatar-frame{display:block;position:relative;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;box-sizing:border-box;isolation:isolate;border-radius:inherit}
+.player-layout-component>.contact-avatar-frame{border-radius:var(--layout-current-radius,var(--layout-radius,0px));background:var(--layout-current-background,var(--layout-background,transparent))}

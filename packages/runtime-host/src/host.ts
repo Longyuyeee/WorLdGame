@@ -5,6 +5,7 @@ import {
   type RuntimeEffectIntentV1,
   type RuntimeHistoryReconciliationPlanV1
 } from "@world-studio/runtime";
+import { mergeCharacterPresentationEffectV1 } from "./character-handoff";
 
 export const RUNTIME_PRESENTATION_HOST_VERSION = "0.1.0" as const;
 export const MAX_RUNTIME_PRESENTATION_HOST_OPERATIONS = 1_000;
@@ -74,7 +75,7 @@ function appendOperation(
 }
 
 function activateEffect(state: RuntimePresentationHostStateV1, effect: RuntimeEffectIntentV1): RuntimePresentationHostStateV1 {
-  return { ...state, activeByChannel: { ...state.activeByChannel, [effect.channel]: effect } };
+  return { ...state, activeByChannel: { ...state.activeByChannel, [effect.channel]: mergeCharacterPresentationEffectV1(state.activeByChannel[effect.channel],effect) } };
 }
 
 export function consumeRuntimePresentationEffectsV1(

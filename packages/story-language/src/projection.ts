@@ -249,7 +249,10 @@ export function projectStoryScene(
           pendingChoice.options.push({
             id: node.id,
             label: decodeQuoted(node.labelRaw),
-            targetSceneId: node.targetLabel
+            targetSceneId: node.targetLabel,
+            ...(node.visibleWhen === undefined ? {} : { visibleWhen: node.visibleWhen }),
+            ...(node.enabledWhen === undefined ? {} : { enabledWhen: node.enabledWhen }),
+            ...(node.disabledReason === undefined ? {} : { disabledReason: node.disabledReason })
           });
         }
         break;

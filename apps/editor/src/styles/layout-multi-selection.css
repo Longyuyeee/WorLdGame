@@ -1,0 +1,22 @@
+.layout-multi-settings, .layout-multi-settings > section, .layout-multi-settings fieldset { display: grid; gap: 12px; min-width: 0; }
+.layout-multi-settings { padding: 12px; border: 1px solid #9372d566; border-radius: 14px; background: #9372d508; }
+.layout-multi-settings header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.layout-multi-settings header strong { flex: 1 1 100%; color: var(--accent,#8061be); }
+.layout-multi-settings header small { flex: 1; }
+.layout-multi-tabs, .layout-multi-pair, .layout-multi-nudge { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.layout-multi-tabs button[aria-pressed=true] { background: #9372d525; border-color: #9372d5; }
+.layout-multi-tabs button:last-child { grid-column: 1/-1; }
+.layout-multi-chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 150px; overflow-y: auto; }
+.layout-multi-align { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.layout-multi-align button { display: grid; gap: 5px; justify-items: center; }
+.layout-multi-align span { color: #8a68c8; font-size: 22px; }
+.layout-multi-settings p, .layout-multi-settings small { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
+.layout-multi-field, .layout-multi-settings details[open] { display: grid; gap: 8px; min-width: 0; }
+.layout-multi-settings summary { cursor: pointer; padding-block: 12px; }
+.layout-multi-settings fieldset { margin: 0; padding: 0; border: 0; }
+.layout-multi-color { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 6px; }
+.layout-multi-message { padding: 9px; background: #9372d515; border-left: 3px solid #9372d5; border-radius: 8px; }
+.app-shell .settings-workspace .skin-editor .layout-workspace .layout-multi-settings :is(button,input,select) { box-sizing: border-box; min-height: 44px; min-width: 0; max-width: 100%; white-space: normal; }
+.app-shell .settings-workspace .skin-editor .layout-workspace .layout-multi-settings input[type=color] { width: 44px; height: 44px; padding: 3px; }
+.app-shell .settings-workspace .skin-editor .layout-workspace .layout-multi-check { display: flex; gap: 8px; min-height: 44px; align-items: center; }
+.app-shell .settings-workspace .skin-editor .layout-workspace .layout-multi-check input[type=checkbox] { width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; margin: 0; padding: 0; }

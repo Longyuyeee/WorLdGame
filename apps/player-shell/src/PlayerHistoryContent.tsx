@@ -1,3 +1,5 @@
+import {NativeContent} from './NativeObjectStructure';
+import {nativeObject} from './native-object';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PlayerCoreSnapshotV1, PlayerHistoryVisibleEventV1 } from '@world-studio/player-core';
 import { PlayerHistoryPage } from './PlayerHistoryPage';
@@ -66,10 +68,10 @@ export function PlayerHistoryContent({ history, locale, canNavigate, onNavigate,
       {navigate && <button type="button" aria-label={`回退到：${label}`} disabled={!canNavigate} onClick={navigate}>回到这一句</button>}
     </div>;
   };
-  return <>
+  return <NativeContent surface='history'><>
     <div className="player-history-search">
       <label htmlFor="player-history-query">查找已记录的剧情</label>
-      <div><input ref={input} id="player-history-query" type="search" value={query} placeholder="人物、正文、已选选项或结局" maxLength={256} onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+      <div><input {...nativeObject('search','input','查找已记录的剧情')} ref={input} id="player-history-query" type="search" value={query} placeholder="人物、正文、已选选项或结局" maxLength={256} onChange={event => setQuery(event.target.value)} onKeyDown={event => {
         if (event.key === 'Escape' && query && !event.nativeEvent.isComposing) { event.preventDefault(); event.stopPropagation(); setQuery(''); }
       }} />
         {query && <button type="button" onClick={() => { setQuery(''); input.current?.focus(); }}>清除查找</button>}</div>
@@ -85,13 +87,13 @@ export function PlayerHistoryContent({ history, locale, canNavigate, onNavigate,
         <h3>当前主线{search ? ` · ${active.length} 条` : ''}</h3>
         {active.length === 0 ? <p className="player-history-panel__empty">尚无可显示条目。</p> : <PlayerHistoryPage key={`active:${search}`} entries={active} currentEntryId={active.find(entry => entry.position === 'current')?.entryId} label="当前主线">{visible => <ol className="player-history-list">{visible.map(entry => {
           const position = entry.position === 'current' ? '当前' : entry.position === 'future' ? '前方 · 不可回退' : entry.canNavigateBack ? '已读' : '已读 · 不可回退';
-          return <li key={entry.entryId} data-history-position={entry.position} aria-current={entry.position === 'current' ? 'location' : undefined}>{record(entry.event, position, selections?.active.get(entry.entryId), entry.canNavigateBack && entry.position === 'past' ? () => onNavigate(entry.entryId) : undefined, entry.position !== 'future' ? voiceFor?.(entry.entryId, entry.event) : undefined)}</li>;
+          return <li {...nativeObject('entry_'+entry.entryId,'card','历史条目')} key={entry.entryId} data-history-position={entry.position} aria-current={entry.position === 'current' ? 'location' : undefined}>{record(entry.event, position, selections?.active.get(entry.entryId), entry.canNavigateBack && entry.position === 'past' ? () => onNavigate(entry.entryId) : undefined, entry.position !== 'future' ? voiceFor?.(entry.entryId, entry.event) : undefined)}</li>;
         })}</ol>}</PlayerHistoryPage>}
       </section>}
       {archives.filter(item => !search || item.entries.length > 0).map(({ archive, index, entries }) => <section className="player-history-panel__section player-history-panel__archive" key={archive.archiveId} data-archive-id={archive.archiveId}>
         <h3>归档记录 {index + 1}{search ? ` · ${entries.length} 条` : ''}</h3><p>旧分支或内存保护归档 · 只读，不支持回滚</p>
-        <PlayerHistoryPage key={`${archive.archiveId}:${search}`} entries={entries} label={`归档记录 ${index + 1}`}>{visible => <ol className="player-history-list">{visible.map(entry => <li key={entry.entryId}>{record(entry.event, '归档', selections?.archives.get(archive.archiveId)?.get(entry.entryId))}</li>)}</ol>}</PlayerHistoryPage>
+        <PlayerHistoryPage key={`${archive.archiveId}:${search}`} entries={entries} label={`归档记录 ${index + 1}`}>{visible => <ol className="player-history-list">{visible.map(entry => <li {...nativeObject('entry_'+entry.entryId,'card','历史条目')} key={entry.entryId}>{record(entry.event, '归档', selections?.archives.get(archive.archiveId)?.get(entry.entryId))}</li>)}</ol>}</PlayerHistoryPage>
       </section>)}
     </div>
-  </>;
+  </></NativeContent>;
 }

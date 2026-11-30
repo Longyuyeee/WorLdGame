@@ -1,0 +1,114 @@
+.player-shell[data-player-skin] [data-reading-object="text"][data-reading-object] {
+  --reading-base-background: transparent;
+  --reading-base-padding: 0px;
+  --reading-base-radius: 0px;
+  --reading-base-border-width: 0px;
+  color: var(--reading-color,var(--reading-dialogue-color,var(--skin-text)));
+  font-family: var(--reading-font,var(--reading-dialogue-font,var(--player-font-family)));
+  font-size: calc(var(--reading-font-size,var(--reading-dialogue-font-size,var(--skin-font-size))) * var(--gal-font-scale,1));
+  font-weight: var(--reading-font-weight,var(--reading-dialogue-font-weight,normal));
+  text-align: var(--reading-align,var(--reading-dialogue-align,left));
+}
+.player-shell[data-player-skin] [data-reading-object] {
+  --reading-stroke-width: 0px;
+  --reading-stroke-color: transparent;
+  --reading-text-shadow: 0 0 0 transparent;
+  --reading-entrance-delay: 0ms;
+}
+.player-shell[data-player-skin] :is([data-reading-object="text"],[data-reading-object="name"],[data-reading-object="choice"]) {
+  -webkit-text-stroke: var(--reading-stroke-width) var(--reading-stroke-color);
+  paint-order: stroke fill;
+  text-shadow: var(--reading-text-shadow);
+}
+.player-shell[data-player-skin] [data-reading-object="text"][data-reading-reveal] { animation: none !important; clip-path: none; }
+.player-reading-glyph { position: relative; }
+[data-reading-reveal] .player-reading-glyph { animation: reading-glyph-fade var(--reading-glyph-duration) ease-out backwards; animation-delay: var(--reading-glyph-delay); }
+[data-reading-reveal="typewriter"] .player-reading-glyph { animation-name: reading-glyph-show; animation-timing-function: steps(1,end); }
+[data-reading-reveal="rise"] .player-reading-glyph { animation-name: reading-glyph-rise; }
+[data-reading-reveal="custom"] .player-reading-glyph { animation: none; }
+.player-reading-arrival { display: inline-block; transform-origin: var(--reading-arrival-origin,50% 65%); }
+[data-reading-reveal="custom"] .player-reading-arrival { animation: reading-glyph-arrival var(--reading-glyph-duration) var(--reading-arrival-easing,ease-out) backwards; animation-delay: var(--reading-glyph-delay); }
+@keyframes reading-glyph-arrival {
+  from { opacity: var(--reading-arrival-opacity,0); transform: translate(var(--reading-arrival-x,0px),var(--reading-arrival-y,12px)) rotate(var(--reading-arrival-rotate,0deg)) scale(var(--reading-arrival-scale,1)); filter: blur(var(--reading-arrival-blur,0px)); }
+  to { opacity: 1; transform: translate(0,0) rotate(0deg) scale(1); filter: blur(0px); }
+}
+.player-shell [data-text-ready="true"] .player-reading-arrival,
+.player-shell[data-skip-active="true"] .player-reading-arrival,
+.player-shell[data-effective-reduce-motion="true"] .player-reading-arrival { animation: none !important; opacity: 1; transform: none; filter: none; }
+.player-shell:not([data-host-activity="active"]) .player-reading-arrival { animation-play-state: paused !important; }
+@media (prefers-reduced-motion:reduce) { .player-reading-arrival { animation: none !important; opacity: 1; transform: none; filter: none; } }
+@keyframes reading-glyph-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes reading-glyph-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes reading-glyph-rise { from { opacity: 0; top: .35em; } to { opacity: 1; top: 0; } }
+.player-shell [data-text-ready="true"] .player-reading-glyph,
+.player-shell[data-skip-active="true"] .player-reading-glyph,
+.player-shell[data-effective-reduce-motion="true"] .player-reading-glyph { animation: none !important; opacity: 1; top: 0; }
+.player-shell:not([data-host-activity="active"]) .player-reading-glyph { animation-play-state: paused !important; }
+.player-shell[data-player-skin] [data-reading-object][data-reading-object][data-reading-entrance] { animation-fill-mode: backwards; animation-delay: var(--reading-entrance-delay); }
+.player-shell[data-player-skin] .player-choice[data-reading-sequence-ready="true"] [data-reading-object="choice"] { animation: none; }
+.player-shell[data-player-skin][data-settings-high-contrast="true"] :is([data-reading-object],[data-reading-object] *) { -webkit-text-stroke: 0 transparent !important; text-shadow: none !important; }
+.player-shell[data-player-skin][data-settings-high-contrast="true"] [data-reading-object="text"][data-reading-object] { background: transparent !important; color: #fff !important; }
+@media (prefers-reduced-motion:reduce) { .player-reading-glyph { animation: none !important; opacity: 1; top: 0; } }
+
+.player-reading-accessible { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.player-reading-words[data-reading-text-entrance] {
+  display:block;
+  transform-origin:center;
+  animation:reading-text-block-enter var(--reading-block-duration) var(--reading-block-easing) var(--reading-block-start) backwards,
+    reading-text-block-hold var(--reading-block-hold) step-end var(--reading-block-offset) backwards;
+}
+@keyframes reading-text-block-enter {
+  from { opacity:var(--reading-block-opacity); transform:translate(var(--reading-block-x),var(--reading-block-y)) rotate(var(--reading-block-rotate)) scale(var(--reading-block-scale)); filter:blur(var(--reading-block-blur)); }
+  to { opacity:1; transform:none; filter:none; }
+}
+@keyframes reading-text-block-hold { from { clip-path:inset(50%); } to { clip-path:inset(0); } }
+.player-shell [data-text-ready="true"] .player-reading-words[data-reading-text-entrance],
+.player-shell:is([data-skip-active="true"],[data-effective-reduce-motion="true"]) .player-reading-words[data-reading-text-entrance] { animation:none; }
+.player-shell [data-reading-reveal-sample] .player-reading-words[data-reading-text-entrance],
+.player-shell:not([data-host-activity="active"]) .player-reading-words[data-reading-text-entrance] { animation-play-state:paused; }
+@media (prefers-reduced-motion:reduce) { .player-reading-words[data-reading-text-entrance] { animation:none !important; } }
+
+.player-reading-ink { position:relative; text-underline-offset:.16em; text-decoration-thickness:.08em; }
+[data-reading-text-motion] { animation-duration:var(--reading-ink-period,1600ms); animation-delay:var(--reading-ink-phase,0ms); animation-timing-function:ease-in-out; animation-iteration-count:var(--reading-ink-repeats,infinite); }
+[data-reading-text-motion="wave"] { animation-name:reading-ink-wave; }
+[data-reading-text-motion="float"] { animation-name:reading-ink-float; }
+[data-reading-text-motion="shake"] { animation-name:reading-ink-shake; animation-timing-function:steps(2,end); }
+[data-reading-text-motion="glow"] { animation-name:reading-ink-glow; }
+@keyframes reading-ink-wave { 0%,100% { top:0; } 25% { top:calc(-1 * var(--reading-ink-amplitude)); } 75% { top:var(--reading-ink-amplitude); } }
+@keyframes reading-ink-float { 0%,100% { top:0; } 50% { top:calc(-1 * var(--reading-ink-amplitude)); } }
+@keyframes reading-ink-shake { 0%,100% { left:0; } 25% { left:calc(-1 * var(--reading-ink-amplitude)); } 75% { left:var(--reading-ink-amplitude); } }
+@keyframes reading-ink-glow { 0%,100% { text-shadow:var(--reading-text-shadow); } 50% { text-shadow:var(--reading-text-shadow),0 0 var(--reading-ink-amplitude) currentColor; } }
+.player-shell:not([data-host-activity="active"]) .player-reading-ink,
+.player-shell[data-reading-motion-paused="true"] .player-reading-ink { animation-play-state:paused; }
+.player-shell:is([data-effective-reduce-motion="true"],[data-settings-reduce-flashing="true"],[data-skip-active="true"]) .player-reading-ink { animation:none !important; top:0; left:0; }
+.player-shell[data-settings-high-contrast="true"] [data-reading-emphasis] { color:inherit !important; background:transparent !important; }
+@media (prefers-reduced-motion:reduce) { .player-reading-ink { animation:none !important; top:0; left:0; } }
+
+[data-reading-reveal] .player-reading-glyph[data-reading-glyph-reveal="typewriter"] { animation:reading-glyph-show var(--reading-glyph-duration) steps(1,end) backwards; animation-delay:var(--reading-glyph-delay); }
+[data-reading-reveal] .player-reading-glyph[data-reading-glyph-reveal="fade"] { animation:reading-glyph-fade var(--reading-glyph-duration) ease-out backwards; animation-delay:var(--reading-glyph-delay); }
+[data-reading-reveal] .player-reading-glyph[data-reading-glyph-reveal="rise"] { animation:reading-glyph-rise var(--reading-glyph-duration) ease-out backwards; animation-delay:var(--reading-glyph-delay); }
+[data-reading-reveal] .player-reading-glyph[data-reading-glyph-reveal="custom"] { animation:none; }
+/* Keep later glyphs hidden during the wait even when their first animation frame is visible. */
+[data-reading-reveal] .player-reading-glyph[data-reading-arrival-gate] { animation:reading-glyph-show 0ms step-end backwards; animation-delay:var(--reading-glyph-delay); }
+[data-reading-reveal] .player-reading-glyph[data-reading-glyph-reveal="custom"] .player-reading-arrival { animation:reading-glyph-arrival var(--reading-glyph-duration) var(--reading-arrival-easing,ease-out) backwards; animation-delay:var(--reading-glyph-delay); }
+.player-shell [data-text-ready="true"] .player-reading-glyph[data-reading-glyph-reveal],
+.player-shell[data-skip-active="true"] .player-reading-glyph[data-reading-glyph-reveal],
+.player-shell[data-effective-reduce-motion="true"] .player-reading-glyph[data-reading-glyph-reveal],
+.player-shell [data-text-ready="true"] .player-reading-glyph[data-reading-glyph-reveal] .player-reading-arrival,
+.player-shell[data-skip-active="true"] .player-reading-glyph[data-reading-glyph-reveal] .player-reading-arrival,
+.player-shell[data-effective-reduce-motion="true"] .player-reading-glyph[data-reading-glyph-reveal] .player-reading-arrival { animation:none !important; opacity:1; top:0; transform:none; filter:none; }
+.player-shell:not([data-host-activity="active"]) .player-reading-glyph[data-reading-glyph-reveal],
+.player-shell:not([data-host-activity="active"]) .player-reading-glyph[data-reading-glyph-reveal] .player-reading-arrival { animation-play-state:paused !important; }
+.player-shell [data-reading-reveal-sample] :is(.player-reading-glyph,.player-reading-arrival,.player-reading-ink,.player-reading-departure) { animation-play-state:paused !important; }
+.player-shell[data-settings-high-contrast="true"] [data-reading-reveal-phrase] .player-reading-ink { color:inherit !important; background:transparent !important; }
+@media(prefers-reduced-motion:reduce) { .player-reading-glyph[data-reading-glyph-reveal], .player-reading-glyph[data-reading-glyph-reveal] .player-reading-arrival { animation:none !important; opacity:1; top:0; transform:none; filter:none; } }
+
+.player-reading-departure { display:inline-block; white-space:pre; transform-origin:50% 65%; animation:reading-glyph-exit var(--reading-exit-duration) var(--reading-exit-easing,ease-out) forwards; animation-delay:var(--reading-exit-delay); }
+.player-reading-departure[data-reading-exit="instant"] { animation-timing-function:steps(1,end); }
+.player-reading-departure[data-reading-exit="custom"] { animation-name:reading-glyph-exit-custom; }
+@keyframes reading-glyph-exit { from { opacity:1; } to { opacity:0; } }
+@keyframes reading-glyph-exit-custom { from { opacity:1; transform:translate(0,0) rotate(0deg) scale(1); filter:blur(0px); } to { opacity:0; transform:translate(var(--reading-exit-x),var(--reading-exit-y)) rotate(var(--reading-exit-rotate)) scale(var(--reading-exit-scale)); filter:blur(var(--reading-exit-blur)); } }
+.player-shell:not([data-host-activity="active"]) .player-reading-departure { animation-play-state:paused !important; }
+.player-shell [data-reading-exit-disabled="true"] .player-reading-departure,
+.player-shell:is([data-skip-active="true"],[data-effective-reduce-motion="true"]) .player-reading-departure { animation:none !important; opacity:1; transform:none; filter:none; }
+@media(prefers-reduced-motion:reduce) { .player-reading-departure { animation:none !important; opacity:1; transform:none; filter:none; } }

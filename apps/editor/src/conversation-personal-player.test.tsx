@@ -1,0 +1,17 @@
+import {fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {expect,it,vi} from 'vitest';
+import {loadProject,saveProject,readWebPlayerAppearance} from '@world-studio/project-domain';
+import {PlayerShell} from '../../player-shell/src/PlayerShell';
+import {conversationLibraryFixture} from './conversation-library.fixture';
+import {conversationBatchTargets,defaultConversationBatchConfig,planConversationBatch} from './conversation-batch-edit';
+import {exportSkinBundle,readSkinBundle} from './player-skin-bundle';
+import {createFormalWebArtifact} from './formal-web-export';
+
+const setup=()=>{const f=conversationLibraryFixture(),target=conversationBatchTargets(f.appearance)[0]!,plan=planConversationBatch(f.project,f.appearance,{fragmentId:'',nodeId:'',messageIds:[],replyIds:[]},[{key:target.key,config:{...defaultConversationBatchConfig(target),style:'preset',styleId:'chat_style_1',unlock:'affinity',threshold:30,lockedText:'先打个招呼，熟悉之后再聊天。'}}]);return {f,plan};};
+it('locks real messages, unlocks through the own contact interaction, and uses separate desktop/mobile personal styles on a shared page',async()=>{
+ vi.spyOn(HTMLElement.prototype,'clientWidth','get').mockReturnValue(1000);vi.spyOn(HTMLElement.prototype,'clientHeight','get').mockReturnValue(600);const {plan}=setup();render(<PlayerShell project={plan.previewProject}/>);const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));click('开始故事');click('旅伴');click('🌿 林间向导');click('发消息');expect(screen.getByText('先打个招呼，熟悉之后再聊天。')).toBeInTheDocument();expect(screen.queryByRole('log')).toBeNull();expect(screen.queryByRole('button',{name:'好啊，一起出发吧。'})).toBeNull();click('← 返回上一页');click('打招呼');await waitFor(()=>expect(screen.getByText('好感：30点')).toBeInTheDocument());click('发消息');let region=screen.getByRole('region',{name:'🌿 林间向导的会话'});expect(region.style.getPropertyValue('--chat-font-size')).toBe('22px');vi.stubGlobal('innerWidth',390);fireEvent(window,new Event('resize'));region=screen.getByRole('region',{name:'🌿 林间向导的会话'});expect(region.style.getPropertyValue('--chat-font-size')).toBe('14px');click('好啊，一起出发吧。');await waitFor(()=>expect(screen.getByRole('log')).toHaveTextContent('来源手机'));click('← 返回上一页');expect(screen.getByText('好感：35点')).toBeInTheDocument();click('← 返回上一页');click('☕ 咖啡店主');expect(screen.getByText('好感：0点')).toBeInTheDocument();click('发消息');expect(screen.getByRole('region',{name:'☕ 咖啡店主的会话'}).style.getPropertyValue('--chat-font-size')).toBe('18px');expect(screen.getByRole('button',{name:'好啊，一起出发吧。'})).toBeEnabled();vi.unstubAllGlobals();
+},20000);
+it('roundtrips personal styles and gates in the project, actual skin ZIP bytes and formal HTML',async()=>{
+ const {plan}=setup(),own=loadProject(saveProject(plan.previewProject)),bundle=await readSkinBundle(await exportSkinBundle(own,plan.appearance,'逐人会话',{read:async()=>null},'',false)),expected=plan.appearance.skin.layout!.pages![0]!.lists![0]!.items[0]!.conversation!;
+ expect(bundle.appearance.skin.layout!.pages![0]!.lists![0]!.items[0]!.conversation).toEqual(expected);expect(readWebPlayerAppearance(own)!.skin!.layout!.pages![0]!.lists![0]!.items[0]!.conversation).toEqual(expected);const artifact=await createFormalWebArtifact(own,{read:async()=>null},{javascript:'',css:''}),payload=JSON.parse(new DOMParser().parseFromString(artifact.html,'text/html').getElementById('world-project')!.textContent!);expect(readWebPlayerAppearance(payload.project)!.skin!.layout!.pages![0]!.lists![0]!.items[0]!.conversation).toEqual(expected);
+});

@@ -4,6 +4,7 @@ import {
   validateStoryProject,
   type EntityId,
   type StoryProject,
+  type StoryVariable,
   type StoryScene
 } from "@world-studio/story-core";
 import {
@@ -23,7 +24,7 @@ import {
   type ProjectSnapshot
 } from "@world-studio/project-persistence";
 import type { CanonicalProject } from "@world-studio/project-domain";
-import { projectCanonicalForEditor } from "./canonical-project-adapter";
+import { canonicalSceneSource, projectCanonicalForEditor } from "./canonical-project-adapter";
 import { replacementFields, textReplaceOperations, type TextReplacePlan, type TextReplaceGroup } from './project-text-replace';
 
 export type StudioMode = "sequence" | "script" | "flow";
@@ -55,9 +56,10 @@ export interface StudioSession {
 }
 
 export type StudioAction =
+  | { readonly type: 'set-project-variables'; readonly variables: readonly StoryVariable[] }
   | { readonly type: 'replace-project-text'; readonly commandId: EntityId; readonly plan: TextReplacePlan }
   | { readonly type: "select-scene"; readonly sceneId: EntityId }
-  | { readonly type: "select-project-result"; readonly sceneId: EntityId; readonly statementId: EntityId }
+  | { readonly type: "select-project-result"; readonly sceneId: EntityId; readonly statementId: EntityId; readonly origin?: "playtest" }
   | { readonly type: "select-statement"; readonly statementId: EntityId }
   | { readonly type: "step-preview"; readonly direction: -1 | 1 }
   | { readonly type: "edit-script"; readonly commandId: EntityId; readonly source: string }
@@ -129,7 +131,7 @@ export type StudioAction =
   | { readonly type: "p0-update"; readonly commandId: EntityId; readonly statementId: EntityId; readonly patch: Readonly<Record<string, unknown>> }
   | { readonly type: "p0-delete"; readonly commandId: EntityId; readonly statementId: EntityId }
   | { readonly type: "p0-move"; readonly commandId: EntityId; readonly statementId: EntityId; readonly afterId: EntityId }
-  | { readonly type: "p0-batch"; readonly commandId: EntityId; readonly operations: readonly P0BatchOperation[]; readonly selectedStatementId?: EntityId }
+  | { readonly type: "p0-batch"; readonly commandId: EntityId; readonly operations: readonly P0BatchOperation[]; readonly selectedStatementId?: EntityId; readonly readingCopies?:readonly import("./reading-line-batch").ReadingLineCopy[]; readonly jointReadingEdit?:import("./joint-performance").JointReadingEdit; readonly groupPerformanceEdit?:import("./character-group-editing").CharacterGroupEdit }
   | { readonly type: "format-script"; readonly commandId: EntityId }
   | { readonly type: "discard-draft" }
   | { readonly type: "undo" }
@@ -201,6 +203,21 @@ export function createStudioSession(): StudioSession {
 export function createStudioSessionFromCanonical(project: CanonicalProject): StudioSession {
   const projected = projectCanonicalForEditor(project);
   return createStudioSessionFromProject(projected.project, projected.sources);
+}
+
+export function extendStudioSessionScenes(session: StudioSession, project: CanonicalProject, addedIds: readonly string[]): StudioSession {
+  const added = new Set(addedIds);
+  const previous = new Map(session.project.scenes.map(scene => [scene.id, scene]));
+  const sourceSessions = { ...session.sourceSessions };
+  const sourceDrafts = { ...session.sourceDrafts };
+  const scenes = project.scenes.map(scene => {
+    if (!added.has(scene.id)) return previous.get(scene.id)!;
+    const source = createScriptSourceSession(canonicalSceneSource(scene, project.scripts[scene.id]!));
+    sourceSessions[scene.id] = source;
+    sourceDrafts[scene.id] = source.committedSource;
+    return projectScene(source);
+  });
+  return { ...session, project: { ...session.project, scenes }, sourceSessions, sourceDrafts };
 }
 
 export function createStudioSessionFromProject(baseProject: StoryProject, sources: Readonly<Record<EntityId, string>>): StudioSession {
@@ -590,6 +607,8 @@ export function reduceStudioSession(
 ): StudioSession {
   const currentSourceSession = activeSourceSession(session);
   switch (action.type) {
+    case 'set-project-variables':
+      return {...session,project:{...session.project,variables:action.variables}};
     case 'replace-project-text': return replaceProjectText(session, action.commandId, action.plan);
     case "restore-session":
       return action.session;
@@ -632,7 +651,7 @@ export function reduceStudioSession(
         previewIndex: index,
         notice: {
           tone: targetDraft !== targetSourceSession.committedSource ? "draft" : "success",
-          title: "全局搜索已定位",
+          title: action.origin === "playtest" ? "已从试玩定位到写作" : "全局搜索已定位",
           detail: `${scene.title} · 步骤 ${index + 1}${targetDraft !== targetSourceSession.committedSource ? "；未提交草稿未参与搜索。" : "。"}`
         }
       };

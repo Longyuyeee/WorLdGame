@@ -1,0 +1,15 @@
+import {selectListTask} from './custom-page-test-controls';
+import {useState} from 'react';
+import {fireEvent,render,screen,within} from '@testing-library/react';
+import {expect,it,vi} from 'vitest';
+import {createProjectTemplate,readWebPlayerAppearance,loadProject,saveProject,type CanonicalProject} from '@world-studio/project-domain';
+import {PlayerAppearanceSettings} from './PlayerAppearanceSettings';
+vi.mock('./player-skin-preview',()=>({PlayerSkinPreview:()=> <aside>原生静音预览另行核对</aside>}));
+const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+const field=(name:string,value:string)=>fireEvent.change(screen.getByLabelText(name),{target:{value}});
+const part=(name:string)=>fireEvent.click(within(screen.getByRole('navigation',{name:'自由卡片部件图层'})).getByRole('button',{name}));
+it('authors common, mobile and local part geometry, keeps undo independent and reuses the complete responsive style in another list',()=>{
+ const base=createProjectTemplate('自由资料卡','card-canvas-workflow');let project:CanonicalProject=base;function Host(){const [p,setP]=useState(base);project=p;return <PlayerAppearanceSettings project={p} onDirtyChange={vi.fn()} onChange={setP}/>;}render(<Host/>);click('自定义页面');click('＋ 新建页面');click('新建线索列表页面');selectListTask('卡片内容设计');click('自由部件');expect(screen.getByLabelText('启用卡片自由部件布局')).not.toBeChecked();fireEvent.click(screen.getByLabelText('启用卡片自由部件布局'));part('自定义字段组');field('部件横向位置','0');field('部件宽度','100');field('部件纵向位置','0');field('部件高度','24');part('标题');field('部件横向位置','0');field('部件纵向位置','28');field('部件宽度','100');field('部件高度','16');part('图片');fireEvent.click(screen.getByLabelText('显示当前自由部件'));
+ field('卡片内容布局设备','mobile');fireEvent.click(screen.getByLabelText('卡片手机独立样式'));part('自定义字段组');field('部件纵向位置','65');field('部件高度','25');field('卡片内容布局设备','desktop');field('卡片样式编辑范围','item');part('标题');fireEvent.click(screen.getByLabelText('显示当前自由部件'));expect(screen.getByLabelText('显示当前自由部件')).not.toBeChecked();click('撤销外观调整');expect(screen.getByLabelText('显示当前自由部件')).toBeChecked();fireEvent.click(screen.getByLabelText('显示当前自由部件'));field('卡片样式编辑范围','list');click('保存与复用');field('列表内容样式名称','字段在前的档案卡');click('保存当前列表内容样式');click('＋ 新建页面');click('新建线索列表页面');field('列表条目标题','第二份自己的资料');selectListTask('卡片内容设计');click('保存与复用');click('采用内容样式到本列表');click('应用玩家外观');
+ const skin=readWebPlayerAppearance(project)!.skin!,source=skin.layout!.pages![0]!.lists![0]!,target=skin.layout!.pages![1]!.lists![0]!;expect(source.presentation!.card.desktop.canvas!.boxes.fields).toMatchObject({x:0,y:0,width:100,height:24});expect(source.presentation!.card.mobile!.canvas!.boxes.fields).toMatchObject({y:65,height:25});expect(source.items[0]!.cardLayout!.desktop.canvas!.boxes.title.visible).toBe(false);expect(source.presentation!.card.desktop.canvas!.boxes.title.visible).toBe(true);expect(target.presentation).toEqual(source.presentation);expect(target.items[0]!.button.text).toBe('第二份自己的资料');expect(target.items[0]!.cardLayout).toBeUndefined();expect(target.itemHeight).toBe(260);expect(readWebPlayerAppearance(loadProject(saveProject(project)))!.skin).toEqual(skin);expect(project.scripts).toEqual(base.scripts);
+});

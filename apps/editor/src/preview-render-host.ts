@@ -19,6 +19,7 @@ export const PREVIEW_RENDER_HOST_CAPABILITIES = Object.freeze({
 });
 
 export interface PreviewRenderFrame {
+  readonly stageEffects?:LoadedPreviewMedia["stageEffects"];
   readonly contractVersion: typeof PREVIEW_RENDER_HOST_CONTRACT_VERSION;
   readonly backend: PreviewRenderBackend;
   readonly status: "loading" | "ready";
@@ -26,6 +27,7 @@ export interface PreviewRenderFrame {
   readonly planKey: string;
   readonly background?: LoadedPreviewMedia["background"];
   readonly previousBackground?: LoadedPreviewMedia["previousBackground"];
+  readonly backgroundMask?: LoadedPreviewMedia["backgroundMask"];
   readonly characters: LoadedPreviewMedia["characters"];
   readonly camera?: LoadedPreviewMedia["camera"];
   readonly errorCount: number;
@@ -62,6 +64,8 @@ export function createPreviewRenderFrame(
     generation: host.generation,
     planKey: activePlanKey,
     ...(backgroundAvailable ? { background } : {}),
+    ...(host.media.stageEffects?{stageEffects:host.media.stageEffects}:{}),
+    ...(host.media.backgroundMask ? { backgroundMask: host.media.backgroundMask } : {}),
     ...(previousBackground !== undefined && !previewMediaLayerFailed(host, "background", previousBackground.statementId, previousBackground.assetId)
       ? { previousBackground }
       : {}),

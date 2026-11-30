@@ -13,6 +13,7 @@ export function playerSkinStyle(skin: WebPlayerSkin | undefined, media: readonly
     "--player-accent": skin.colors.accent, "--player-ink": skin.colors.text, "--player-muted": skin.colors.muted, "--player-panel": skin.colors.panel,
     "--skin-background": skin.colors.background, "--skin-text": skin.colors.text, "--skin-muted": skin.colors.muted, "--skin-border": skin.colors.border, "--skin-speaker": skin.colors.speaker, "--skin-button-text": skin.colors.buttonText,
     "--skin-title-width": `${skin.title.width}%`, "--skin-title-size": `${skin.title.fontSize}px`, "--skin-title-panel": rgba(skin.colors.panel, skin.title.panelOpacity), "--skin-cover-opacity": skin.title.coverOpacity / 100, "--skin-button-radius": `${skin.title.buttonRadius}px`,
+    ...(skin.title.actionRadius === undefined ? {} : { "--skin-title-action-radius": `${skin.title.actionRadius}px` }),
     "--skin-window": rgba(skin.colors.panel, skin.reading.opacity), "--skin-window-image": window ? `url(${JSON.stringify(window.url)})` : "none", "--skin-window-width": `${skin.reading.width}%`, "--skin-window-radius": `${skin.reading.radius}px`, "--skin-window-padding": `${skin.reading.padding}px`, "--skin-font-size": `${skin.reading.fontSize}px`, "--skin-name-size": `${skin.reading.nameSize}px`, "--skin-line-height": skin.reading.lineHeight, "--skin-letter-spacing": `${skin.reading.letterSpacing}em`, "--skin-choice-radius": `${skin.reading.choiceRadius}px`, "--skin-motion-duration": `${skin.motion.duration}ms`
   };
 }

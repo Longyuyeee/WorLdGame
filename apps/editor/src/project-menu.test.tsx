@@ -4,8 +4,8 @@ import { ProjectMenu } from "./project-menu";
 
 describe("Project menu", () => {
   it("blocks leaving and exporting while a draft needs attention", () => {
-    const home = vi.fn(); const structure = vi.fn(); const exportProject = vi.fn();
-    render(<ProjectMenu title="Story" disabled blockedReason="请先修复草稿" onHome={home} onStructure={structure} onExport={exportProject} />);
+    const home = vi.fn(); const structure = vi.fn(); const exportProject = vi.fn(); const backups = vi.fn();
+    render(<ProjectMenu title="Story" disabled blockedReason="请先修复草稿" onHome={home} onStructure={structure} onExport={exportProject} onBackups={backups} />);
     fireEvent.click(screen.getByLabelText("项目菜单"));
     for (const name of [/所有项目/, /章节与角色/, /导出工程 ZIP/]) {
       const button = screen.getByRole("button", { name });
@@ -13,6 +13,9 @@ describe("Project menu", () => {
     }
     expect(screen.getByText("请先修复草稿")).toBeVisible();
     expect(home).not.toHaveBeenCalled(); expect(structure).not.toHaveBeenCalled(); expect(exportProject).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /备份与恢复/ }));
+    expect(backups).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { name: "项目操作" })).toBeNull();
   });
   it("waits for a successful operation and prevents duplicate actions", async () => {
     let complete!: () => void;
@@ -25,7 +28,7 @@ describe("Project menu", () => {
     fireEvent.click(screen.getByRole("button", { name: /所有项目/ }));
     expect(home).toHaveBeenCalledOnce();
     await act(async () => complete());
-    expect(screen.getByLabelText("项目菜单").closest("details")).not.toHaveAttribute("open");
+    expect(screen.queryByRole("dialog", { name: "项目操作" })).toBeNull();
   });
   it("keeps the menu open and allows retry when saving fails", async () => {
     const home = vi.fn().mockRejectedValueOnce(new Error("保存失败：磁盘已满")).mockResolvedValueOnce(undefined);
@@ -33,9 +36,9 @@ describe("Project menu", () => {
     fireEvent.click(screen.getByLabelText("项目菜单"));
     fireEvent.click(screen.getByRole("button", { name: /所有项目/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("保存失败：磁盘已满");
-    expect(screen.getByLabelText("项目菜单").closest("details")).toHaveAttribute("open");
+    expect(screen.getByRole("dialog", { name: "项目操作" })).toBeVisible();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /所有项目/ })));
     expect(home).toHaveBeenCalledTimes(2);
-    expect(screen.getByLabelText("项目菜单").closest("details")).not.toHaveAttribute("open");
+    expect(screen.queryByRole("dialog", { name: "项目操作" })).toBeNull();
   });
 });

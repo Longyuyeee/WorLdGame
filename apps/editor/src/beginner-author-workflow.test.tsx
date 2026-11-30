@@ -1,3 +1,4 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, expect, it, vi } from "vitest";
@@ -9,13 +10,13 @@ it("keeps author tasks reachable without changing Beginner or the selected story
   vi.stubGlobal("indexedDB", new IDBFactory());
   render(<App autosaveDebounceMs={60_000} />);
   await screen.findByRole("button", { name: "保存到本机" });
-  fireEvent.click(screen.getByRole("radio", { name: "Beginner" }));
+  chooseEditorControl("radio", "入门");
   const shell = screen.getByTestId("workspace-shell");
   const selected = shell.getAttribute("data-context-statement-id");
   const tasks = within(screen.getByRole("navigation", { name: "创作任务" }));
   fireEvent.click(tasks.getByRole("button", { name: "管理素材" }));
-  const maintenance = screen.getByText("高级资源维护与优化").closest("details")!;
-  expect(maintenance).not.toHaveAttribute("open");
+  expect(screen.getByRole("button", { name: "高级资源维护与优化" })).toHaveAttribute("aria-haspopup", "dialog");
+  expect(screen.queryByRole("dialog", { name: "高级资源维护与优化" })).toBeNull();
   expect(screen.getByLabelText("选择资源文件")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "关闭资源保险库" }));
   for (const [task, mode] of [["查看分支走向", "flow"], ["检查与修复问题", "debug-qa"], ["继续写作", "writer"]] as const) {

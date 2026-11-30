@@ -1,0 +1,13 @@
+import {fireEvent,render,screen,within} from '@testing-library/react';
+import {expect,it,vi} from 'vitest';
+import type {ReadingEventTestRequest,WebLayoutVariableValues} from '@world-studio/project-domain';
+import {ReadingEventDialog} from './ReadingEventDialog';
+import {interactionPerformanceFixture} from './interaction-performance.fixture';
+vi.mock('./player-skin-preview',()=>({PlayerSkinPreview:({testVariableValues,testPerformanceEvent}:{testVariableValues:WebLayoutVariableValues;testPerformanceEvent:ReadingEventTestRequest})=><output data-testid='source-preview'>{JSON.stringify({testVariableValues,testPerformanceEvent})}</output>}));
+const ui=()=>within(screen.getByRole('dialog',{name:'条件阅读演出工作台'})),press=(name:string)=>fireEvent.click(ui().getByRole('button',{name}));
+it('opens the existing binding from its source, edits the full combination, simulates changes and adopts one draft',()=>{
+ const f=interactionPerformanceFixture(),apply=vi.fn();render(<ReadingEventDialog project={f.project} skin={f.skin} initialEvent={f.source} returnLabel='返回来源互动编辑' reader={null} onApply={apply} onClose={vi.fn()}/>);expect(ui().getByLabelText('条件完整组合来源')).toBeInTheDocument();fireEvent.change(ui().getByLabelText('演出动作镜头缩放'),{target:{value:'2.1'}});press('载入静音候选');press('来源互动');expect(ui().getByRole('list',{name:'预计变量变化'})).toHaveTextContent('25 → 30');press('模拟这次操作并试看演出');expect(ui().getByTestId('source-preview')).toHaveTextContent('"sequence":1');expect(ui().getByTestId('source-preview')).toHaveTextContent('"kind":"contact"');press('模拟这次操作并试看演出');expect(ui().getByTestId('source-preview')).toHaveTextContent('"sequence":2');press('采用条件演出与新变量');expect(apply.mock.calls[0]![0].skin.readingEvents).toHaveLength(1);expect(apply.mock.calls[0]![0].skin.readingEvents[0].stage.cues[0].parameters.zoom).toBe('2.1');expect(apply.mock.calls[0]![0].variables).toEqual(f.project.variables);
+});
+it('creates a new reply binding, prepares its path, supports undo and returns without saving on cancellation',()=>{
+ const f=interactionPerformanceFixture(),apply=vi.fn(),close=vi.fn();render(<ReadingEventDialog project={f.project} skin={f.skin} initialEvent={f.reply} returnLabel='返回来源互动编辑' reader={null} onApply={apply} onClose={close}/>);press('来源互动');expect(ui().getByLabelText('演出响应来源类型')).toHaveValue('reply');press('走到来源段落（仅测试值）');press('载入静音候选');press('模拟这次操作并试看演出');expect(ui().getByTestId('source-preview')).toHaveTextContent('"kind":"reply"');fireEvent.change(ui().getByLabelText('演出响应来源类型'),{target:{value:'state'}});press('撤销条件编辑');expect(ui().getByLabelText('演出响应来源类型')).toHaveValue('reply');press('放弃本轮并返回来源');expect(close).toHaveBeenCalledOnce();expect(apply).not.toHaveBeenCalled();expect(f.skin.readingEvents).toHaveLength(1);
+});

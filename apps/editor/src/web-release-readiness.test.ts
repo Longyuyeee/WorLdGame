@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createBlobDigest } from "@world-studio/project-persistence";
-import { semanticHash } from "@world-studio/project-domain";
+import { DEFAULT_EXTERNAL_PORTRAIT_PERFORMANCE, EXTERNAL_PORTRAIT_MIMES, semanticHash, type ExternalPortrait } from "@world-studio/project-domain";
 import { projectCanonicalFromStory } from "./canonical-project-adapter";
 import { inspectWebReleaseSources, assertWebReleaseReady, WebReleaseValidationError } from "./web-release-readiness";
 import { createFormalWebArtifact, createFormalWebDirectoryArtifact } from "./formal-web-export";
@@ -45,6 +45,29 @@ describe("Web release source inspection", () => {
     const failed = await inspectWebReleaseSources(project, { read });
     expect(read).toHaveBeenCalledTimes(1); expect(failed.findings).toHaveLength(2);
     expect(failed.findings.every(item => item.message.includes("storage unavailable"))).toBe(true);
+  });
+  it.each(["live2d", "spine"] as const)("exports the poster and identifies an unavailable %s model file", async engine => {
+    const initial = source(), missingDigest = createBlobDigest(new Uint8Array([8]));
+    const model: ExternalPortrait = {
+      schemaVersion: 1, engine, bodyAssetId: "actor", fallbackAssetId: "actor", modelAssetId: "actor_zip",
+      width: 360, height: 640, performance: engine === "spine"
+        ? { ...DEFAULT_EXTERNAL_PORTRAIT_PERFORMANCE, skin: "goblin", mixMilliseconds: 150 }
+        : DEFAULT_EXTERNAL_PORTRAIT_PERFORMANCE,
+    };
+    const project = { ...initial, assets: { ...initial.assets, assets: [
+      { ...asset("actor"), kind: "character" },
+      { ...asset("actor_live"), kind: "character", assetIndexMetadata: { externalPortrait: model } },
+      { ...asset("actor_zip"), kind: "other", displayName: "角色模型.zip",
+        source: { digest: missingDigest, mimeType: EXTERNAL_PORTRAIT_MIMES[engine], byteLength: 1 } },
+    ] } };
+    const reader = { read: async (value: string) => value === digest ? bytes : null };
+    const report = await inspectWebReleaseSources(project, reader);
+    expect(report.findings).toContainEqual(expect.objectContaining({
+      severity: "warning", assetId: "actor_zip", message: expect.stringContaining("角色模型.zip"),
+    }));
+    expect(report.assets.map(row => row.assetId)).toEqual(["actor", "actor_live"]);
+    await expect(createFormalWebArtifact(project, reader, { javascript: "", css: "" }))
+      .resolves.toMatchObject({ html: expect.stringContaining("data:image/png;base64,") });
   });
   it("validates source descriptors rather than claiming an invalid zero-size file is complete", async () => {
     const initial = source(), project = { ...initial, assets: { ...initial.assets, assets: [0, -1, 1.5].map((length, i) => ({ ...asset(`asset_${i}`), source: { ...asset(`asset_${i}`).source, byteLength: length } })) } };

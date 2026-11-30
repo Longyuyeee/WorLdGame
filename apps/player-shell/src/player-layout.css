@@ -1,16 +1,21 @@
 .player-layout-safe { position: absolute; pointer-events: none; visibility: hidden; }
+.player-layout-variable-notice { position: absolute; z-index: 80; left: 12px; right: 12px; top: 12px; margin-inline: auto; max-width: 680px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border: 1px solid var(--skin-border); border-radius: 12px; background: var(--player-panel); color: var(--skin-text); font-size: 13px; }
+.player-layout-variable-notice button { flex-shrink: 0; min-height: 44px; }
 .player-layout-node { position: absolute; z-index: 9; min-width: 0; min-height: 0; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 12px; border: 1px solid var(--skin-border); border-radius: var(--skin-window-radius, 16px); color: var(--skin-text); background: var(--skin-title-panel, var(--player-panel)); }
 .player-layout-node--info { display: flex; flex-direction: column; align-items: inherit; text-align: inherit; gap: 8px; }
 .player-layout-node--info :is(h1,p) { margin: 0; overflow-wrap: anywhere; }
 .player-layout-node--actions { display: flex; flex-direction: column; gap: 12px; align-items: stretch; text-align: inherit; }
+.player-layout-node--actions:has(.player-layout-component[data-layout-motion]) { overflow-x: hidden; }
 .player-layout-node--actions > * { flex-shrink: 0; }
 .player-layout-node--actions .player-title-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .player-shell[data-layout-title="true"][data-player-skin] .player-title-screen { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; max-width: none; max-height: none; margin: 0; padding: 0; overflow: visible; background: transparent; border: 0; border-radius: 0; animation: none; transform: none; justify-self: stretch; align-self: stretch; }
 .player-shell[data-layout-title="true"] .player-title-screen > .player-title-cover { width: 100%; height: 100%; object-fit: cover; }
 .player-shell[data-layout-title="true"] .player-title-screen > .player-layout-node { position: absolute; z-index: 9; }
-.player-shell[data-layout-reading="true"][data-player-skin] .player-dialogue { position: absolute; z-index: 9; box-sizing: border-box; right: auto; bottom: auto; translate: none; margin: 0; max-height: none; min-height: 0; animation: none; }
-.player-shell:is([data-layout-title="true"],[data-layout-reading="true"])[data-player-font="ready"] .player-font-status { display: none; }
+.player-shell[data-layout-reading="true"]:is([data-player-skin],[data-reading-device-layout="true"]) .player-dialogue { position: absolute; z-index: 9; box-sizing: border-box; right: auto; bottom: auto; translate: none; margin: 0; max-height: none; min-height: 0; animation: none; }
+.player-shell:is([data-layout-title="true"],[data-layout-reading="true"])[data-player-font="ready"] .player-font-status:not([data-component-font-failure="true"]) { display: none; }
+.player-shell .player-compact-toolbar[data-toolbar-geometry="true"],
 .player-shell[data-layout-reading="true"] .player-compact-toolbar { position: absolute; right: auto; bottom: auto; z-index: 10; display: flex; flex-wrap: wrap; align-content: start; justify-content: end; box-sizing: border-box; padding: 2px; max-width: none; overflow: auto; overscroll-behavior: contain; }
+.player-shell .player-compact-toolbar[data-toolbar-geometry="true"] > *,
 .player-shell[data-layout-reading="true"] .player-compact-toolbar > * { flex-shrink: 0; }
 .player-shell[data-layout-reading="true"] .player-control-layer[data-open="false"] { display: contents; }
 .player-shell[data-layout-reading="true"] .player-control-layer[data-open="false"] > :is(.player-history-controls,.player-playback-controls) { display: none; }
@@ -22,15 +27,176 @@
 .player-shell[data-layout-reading="true"] :is(.player-portrait-hint,.player-reading-caption) { display: none; }
 .player-layout-component { position: absolute; z-index: 1; box-sizing: border-box; min-width: 0; overflow: hidden; pointer-events: none; }
 .player-layout-component[data-layout-kind="button"] { z-index: 10; pointer-events: auto; }
+.player-layout-component[data-layout-layer="foreground"] { z-index: 10; }
 .player-shell[data-artwork-view="true"] .player-layout-components { visibility: hidden; pointer-events: none; }
 .player-layout-component--inline { position: static; flex-shrink: 0; pointer-events: auto; overflow: visible; }
+.player-layout-component[data-layout-motion] { overflow: visible; }
 .player-layout-component :is(button,p,img) { margin: 0; width: 100%; height: 100%; box-sizing: border-box; }
 .player-layout-component p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; color: var(--skin-text); overflow: auto; }
 .player-layout-component button { min-height: 44px; min-width: 44px; white-space: normal; overflow-wrap: anywhere; padding: 8px 12px; color: var(--skin-text); background: var(--player-panel); border: 1px solid var(--skin-border); border-radius: var(--skin-button-radius, 12px); font-family: var(--skin-font-ui); cursor: pointer; }
 .player-layout-component button:focus-visible { outline: 3px solid var(--player-accent); outline-offset: -3px; }
 .player-layout-component button:disabled { opacity: .5; cursor: default; }
+/* Shared component styles must not outrank the button-specific theme defaults below. */
+.player-shell[data-player-skin] .player-layout-component[data-layout-appearance] > :where(button,p,img,.player-layout-image-fallback,.contact-avatar-frame) {
+  color: var(--layout-current-color, var(--layout-color, var(--skin-text)));
+  background: var(--layout-current-background, var(--layout-background, transparent));
+  border-color: var(--layout-current-border-color, var(--layout-border-color, transparent));
+  border-width: var(--layout-current-border-width, var(--layout-border-width, 0px));
+  border-style: solid;
+  border-radius: var(--layout-current-radius, var(--layout-radius, 0px));
+  padding: var(--layout-current-padding, var(--layout-padding, 0px));
+  font-family: var(--layout-current-font, var(--layout-font, inherit));
+  font-size: var(--layout-current-font-size, var(--layout-font-size, 16px));
+  font-weight: var(--layout-current-font-weight, var(--layout-font-weight, normal));
+  text-align: var(--layout-current-align, var(--layout-align, left));
+  opacity: var(--layout-current-opacity, var(--layout-opacity, 1));
+}
+.player-shell[data-player-skin] .player-layout-component[data-layout-appearance] > button:where(:not(.player-layout-excerpt-trigger)) {
+  display: block;
+  background: var(--layout-current-background, var(--layout-background, var(--player-panel)));
+  border-color: var(--layout-current-border-color, var(--layout-border-color, var(--skin-border)));
+  border-width: var(--layout-current-border-width, var(--layout-border-width, 1px));
+  border-radius: var(--layout-current-radius, var(--layout-radius, var(--skin-button-radius, 12px)));
+  padding: var(--layout-current-padding, var(--layout-padding, 8px 12px));
+  font-family: var(--layout-current-font, var(--layout-font, var(--skin-font-ui)));
+  font-size: var(--layout-current-font-size, var(--layout-font-size, inherit));
+  font-weight: var(--layout-current-font-weight, var(--layout-font-weight, inherit));
+  text-align: var(--layout-current-align, var(--layout-align, center));
+}
+.player-shell[data-player-skin] .player-layout-component[data-layout-appearance] > button:where(:not(.player-layout-excerpt-trigger)):is(:hover:not(:disabled):not([data-layout-preview-state]),:focus-visible:not(:disabled):not([data-layout-preview-state]),[data-layout-preview-state="hover"]) {
+  --layout-current-font: var(--layout-hover-font, var(--layout-font, var(--skin-font-ui)));
+  --layout-current-color: var(--layout-hover-color, var(--layout-color, var(--skin-text)));
+  --layout-current-background: var(--layout-hover-background, var(--layout-background, var(--player-panel)));
+  --layout-current-border-color: var(--layout-hover-border-color, var(--layout-border-color, var(--skin-border)));
+  --layout-current-border-width: var(--layout-hover-border-width, var(--layout-border-width, 1px));
+  --layout-current-radius: var(--layout-hover-radius, var(--layout-radius, var(--skin-button-radius, 12px)));
+  --layout-current-padding: var(--layout-hover-padding, var(--layout-padding, 8px 12px));
+  --layout-current-font-size: var(--layout-hover-font-size, var(--layout-font-size, inherit));
+  --layout-current-font-weight: var(--layout-hover-font-weight, var(--layout-font-weight, inherit));
+  --layout-current-align: var(--layout-hover-align, var(--layout-align, center));
+  --layout-current-opacity: var(--layout-hover-opacity, var(--layout-opacity, 1));
+}
+.player-shell[data-player-skin] .player-layout-component[data-layout-appearance] > button:where(:not(.player-layout-excerpt-trigger)):is(:active:not(:disabled):not([data-layout-preview-state]),[data-layout-preview-state="pressed"]) {
+  --layout-current-font: var(--layout-pressed-font, var(--layout-font, var(--skin-font-ui)));
+  --layout-current-color: var(--layout-pressed-color, var(--layout-color, var(--skin-text)));
+  --layout-current-background: var(--layout-pressed-background, var(--layout-background, var(--player-panel)));
+  --layout-current-border-color: var(--layout-pressed-border-color, var(--layout-border-color, var(--skin-border)));
+  --layout-current-border-width: var(--layout-pressed-border-width, var(--layout-border-width, 1px));
+  --layout-current-radius: var(--layout-pressed-radius, var(--layout-radius, var(--skin-button-radius, 12px)));
+  --layout-current-padding: var(--layout-pressed-padding, var(--layout-padding, 8px 12px));
+  --layout-current-font-size: var(--layout-pressed-font-size, var(--layout-font-size, inherit));
+  --layout-current-font-weight: var(--layout-pressed-font-weight, var(--layout-font-weight, inherit));
+  --layout-current-align: var(--layout-pressed-align, var(--layout-align, center));
+  --layout-current-opacity: var(--layout-pressed-opacity, var(--layout-opacity, 1));
+}
+.player-shell[data-player-skin] .player-layout-component[data-layout-appearance] > button:where(:not(.player-layout-excerpt-trigger)):is(:disabled:not([data-layout-preview-state]),[data-layout-preview-state="disabled"]) {
+  --layout-current-font: var(--layout-disabled-font, var(--layout-font, var(--skin-font-ui)));
+  --layout-current-color: var(--layout-disabled-color, var(--layout-color, var(--skin-text)));
+  --layout-current-background: var(--layout-disabled-background, var(--layout-background, var(--player-panel)));
+  --layout-current-border-color: var(--layout-disabled-border-color, var(--layout-border-color, var(--skin-border)));
+  --layout-current-border-width: var(--layout-disabled-border-width, var(--layout-border-width, 1px));
+  --layout-current-radius: var(--layout-disabled-radius, var(--layout-radius, var(--skin-button-radius, 12px)));
+  --layout-current-padding: var(--layout-disabled-padding, var(--layout-padding, 8px 12px));
+  --layout-current-font-size: var(--layout-disabled-font-size, var(--layout-font-size, inherit));
+  --layout-current-font-weight: var(--layout-disabled-font-weight, var(--layout-font-weight, inherit));
+  --layout-current-align: var(--layout-disabled-align, var(--layout-align, center));
+  --layout-current-opacity: var(--layout-disabled-opacity, calc(var(--layout-opacity, 1) * .5));
+}
 .player-layout-image-fallback { display: grid; place-items: center; height: 100%; font-size: 12px; color: var(--skin-muted); background: var(--player-panel); }
 .player-layout-audit { position: absolute; z-index: 15; top: 0; left: 0; max-width: 100%; margin: 0; font-size: 12px; padding: 4px; color: #fff; background: #492d61; pointer-events: none; }
 .player-shell[data-settings-high-contrast="true"] .player-layout-node { background: #000; color: #fff; border-color: #fff; }
 .player-shell[data-settings-high-contrast="true"] .player-layout-component[data-layout-kind="image"] { display: none; }
-.player-shell[data-settings-high-contrast="true"] .player-layout-component :is(p,button) { background: #000; color: #fff; border-color: #fff; }
+.player-shell[data-settings-high-contrast="true"] .player-layout-component :is(p,button) { background: #000 !important; color: #fff !important; border-color: #fff !important; }
+
+@keyframes world-layout-state-image-in { from { opacity: 0; } to { opacity: var(--layout-opacity, 1); } }
+@media (prefers-reduced-motion: reduce) { .player-layout-component .player-layout-state-image { animation: none !important; } }
+
+.player-layout-container{position:absolute;box-sizing:border-box;z-index:10;pointer-events:auto;min-width:0;overscroll-behavior:contain}.player-layout-container:focus-visible{outline:2px solid var(--player-accent);outline-offset:-2px}
+
+.player-layout-component[data-layout-content-height] > button{overflow:auto;overscroll-behavior:contain}
+.player-layout-component[data-layout-measuring]{visibility:hidden!important;pointer-events:none!important}
+
+/* Prevent a scrollbar left over from the initial fixed fallback from narrowing measured text again. */
+.player-layout-component[data-layout-content-height]:not([data-layout-content-clamped]) > :is(p,button,.player-rich-content){overflow:hidden}
+.player-layout-component[data-layout-content-height][data-layout-content-clamped] > :is(p,button,.player-rich-content){overflow:auto;overscroll-behavior:contain}
+
+/* Explicit author choices take precedence over legacy content-height overflow handling. */
+.player-layout-component[data-layout-text-wrap="wrap"] > :is(p,button,.player-rich-content){white-space:pre-wrap;overflow-wrap:anywhere}
+.player-layout-component[data-layout-text-wrap="nowrap"] > :is(p,button,.player-rich-content){white-space:nowrap;overflow-wrap:normal}
+.player-layout-component[data-layout-text-overflow="scroll"] > :is(p,.player-rich-content){overflow:auto;overscroll-behavior:contain;pointer-events:auto}
+.player-layout-component[data-layout-text-overflow="clip"] > :is(p,button,.player-rich-content),
+.player-layout-component[data-layout-text-overflow="ellipsis"] > :is(p,button,.player-rich-content){overflow:hidden}
+.player-layout-component[data-layout-text-overflow="ellipsis"][data-layout-text-wrap="nowrap"] > :is(p,button,.player-rich-content){white-space:nowrap;text-overflow:ellipsis}
+.player-layout-component[data-layout-text-overflow="ellipsis"][data-layout-text-wrap="wrap"] > :is(p,button:where(:not(.player-layout-excerpt-trigger)),.player-rich-content):not(:has(> .player-layout-clamped-text)),
+.player-layout-clamped-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--layout-text-lines, 2); line-clamp: var(--layout-text-lines, 2); }
+/* Keep padding, background and the button hit area on the outer element. */
+.player-layout-clamped-text { max-block-size: calc(var(--layout-text-lines, 2) * 1lh); overflow: hidden; }
+.player-layout-component[data-layout-text-overflow="scroll"] > p:focus-visible{outline:2px solid var(--player-accent);outline-offset:-2px}
+
+.player-layout-component[data-layout-excerpt] > .player-layout-excerpt-trigger {
+  display: grid;
+  grid-template-rows: minmax(0, max-content) auto;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  line-height: 1.25;
+  pointer-events: auto;
+}
+.player-shell[data-player-skin] .player-layout-component[data-layout-excerpt] > .player-layout-excerpt-trigger {
+  padding-block: min(var(--layout-current-padding, var(--layout-padding, 0px)), 4px);
+}
+.player-layout-excerpt-copy {
+  min-width: 0;
+  /* A fixed-height box can fit fewer lines than the author's line limit. */
+  max-block-size: round(down, 100%, 1lh);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player-layout-excerpt-action { justify-self: end; color: var(--player-accent, #9ce4d7); font-size: clamp(12px, .72em, 16px); font-weight: 650; }
+.player-layout-excerpt-dialog {
+  width: min(42rem, calc(100% - 24px));
+  max-height: min(90dvh, 44rem);
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--player-muted, #999);
+  border-radius: 18px;
+  background: var(--player-panel, #111425);
+  color: var(--player-ink, #f8f7ff);
+  font-family: var(--player-font-family, system-ui);
+  overflow: hidden;
+}
+.player-layout-excerpt-dialog[open] { display: flex; flex-direction: column; }
+.player-layout-excerpt-dialog::backdrop { background: #060918ad; }
+.player-layout-excerpt-dialog > header {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  flex: none; gap: 8px 16px; padding: 12px 16px; border-bottom: 1px solid var(--player-muted, #999);
+}
+.player-layout-excerpt-dialog h2 {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin: 0; min-width: 0; font-size: 1.05rem; overflow-wrap: anywhere;
+}
+.player-layout-excerpt-dialog > header > button {
+  min-height: 44px; padding: 6px 14px; border: 1px solid currentColor; border-radius: 10px;
+  background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer;
+}
+.player-layout-excerpt-fulltext {
+  padding: 16px; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  overflow-anchor: none;
+  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75;
+  font-size: calc(1rem * var(--gal-font-scale, 1));
+}
+.player-layout-excerpt-fulltext:focus-visible { outline: 2px solid var(--player-accent, #9ce4d7); outline-offset: -2px; }
+@media (max-height: 360px) {
+  .player-layout-excerpt-dialog > header { padding-block: 6px; }
+  .player-layout-excerpt-fulltext { padding-block: 8px; }
+}
+.player-layout-excerpt-content { display: flow-root; }
+.player-layout-excerpt-content > [data-rich-embedded] {
+  height: auto; overflow: visible; padding: 0; border: 0; color: inherit; font-size: inherit;
+}

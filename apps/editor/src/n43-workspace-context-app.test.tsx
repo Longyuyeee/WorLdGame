@@ -1,3 +1,4 @@
+import { chooseEditorControl, inspectEditorWorkspace } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,8 +20,8 @@ describe("N43-E1b workspace context product loop", () => {
     fireEvent.change(projectSearch, { target: { value: "风中的天台" } });
     fireEvent.click(await screen.findByRole("option", { name: /打开场景 · 风中的天台/ }));
     fireEvent.click(screen.getByRole("button", { name: /选择对白：留言里提到的那颗星/ }));
-    fireEvent.click(screen.getByRole("radio", { name: "Director" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Beginner" }));
+    chooseEditorControl("radio", "演出");
+    chooseEditorControl("radio", "入门");
 
     const beforeSave = screen.getByTestId("workspace-shell");
     expect(beforeSave).toHaveAttribute("data-context-scene-id", "scn_rooftop");
@@ -41,8 +42,8 @@ describe("N43-E1b workspace context product loop", () => {
 
     render(<App autosaveDebounceMs={60_000} />);
     expect(await screen.findByRole("button", { name: "已恢复 · s1" }, { timeout: PERSISTENCE_UI_BUDGET_MS })).toBeVisible();
-    expect(screen.getByRole("radio", { name: "Director" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Beginner" })).toHaveAttribute("aria-checked", "true");
+    inspectEditorWorkspace(controls => expect(controls.getByRole("radio", { name: "演出" })).toHaveAttribute("aria-checked", "true"));
+    inspectEditorWorkspace(controls => expect(controls.getByRole("radio", { name: "入门" })).toHaveAttribute("aria-checked", "true"));
     expect(screen.getByRole("heading", { name: "风中的天台" })).toBeVisible();
     expect(screen.getByRole("button", { name: /选择对白：留言里提到的那颗星/ })).toHaveClass("is-active");
     const reopened = screen.getByTestId("workspace-shell");
@@ -54,6 +55,6 @@ describe("N43-E1b workspace context product loop", () => {
     expect(reopened).toHaveAttribute("data-inspector-object-id", "stmt_rooftop_001");
     expect(reopened).toHaveAttribute("data-runtime-scene-id", "scn_rooftop");
     expect(reopened).toHaveAttribute("data-runtime-statement-id", "stmt_rooftop_001");
-    expect(screen.getByLabelText("统一工作上下文")).toHaveTextContent("stmt_rooftop_001");
+    inspectEditorWorkspace(controls => expect(controls.getByLabelText("统一工作上下文")).toHaveTextContent("stmt_rooftop_001"));
   }, 30_000);
 });

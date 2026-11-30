@@ -1,0 +1,40 @@
+import {CUSTOM_LIST_PARTS,CUSTOM_LIST_STYLE_LIMIT,captureCustomListStyle,isCustomListStylePresets,type CustomListCardStyle,type CustomListPresentation,type CustomListStylePreset} from './web-custom-list-presentation';
+import {addCustomCardFieldPart,defaultCustomCardFieldLook,type CustomCardCanvasPart,type CustomCardPartBox} from './web-custom-card-canvas';
+import type {CustomListField,CustomFieldsCardStyle} from './web-custom-list-fields';
+export const CUSTOM_CARD_FRAGMENT_MODES={layout:'位置与尺寸',position:'仅位置',size:'仅尺寸',appearance:'仅外观',all:'完整选中部件'} as const;
+export type CustomCardFragmentMode=keyof typeof CUSTOM_CARD_FRAGMENT_MODES;
+export function customCardFragmentStyle(preset:CustomListStylePreset):CustomListCardStyle {return preset.fragmentDevice==='mobile'?preset.presentation.card.mobile??preset.presentation.card.desktop:preset.presentation.card.desktop;}
+export function captureCustomCardFragment(presets:readonly CustomListStylePreset[],name:string,presentation:CustomListPresentation,device:'desktop'|'mobile',parts:readonly CustomCardCanvasPart[],itemHeight:number,fields?:readonly CustomListField[]):readonly CustomListStylePreset[] {
+ const style=device==='mobile'?presentation.card.mobile??presentation.card.desktop:presentation.card.desktop,ids=style.canvas?.order.filter(p=>parts.includes(p))??[];
+ if(!style.canvas?.enabled||!ids.length)throw Error('先启用自由布局并选择要保存的部件。');
+ if(fields&&ids.some(id=>style.canvas!.fieldParts?.some(p=>p.id===id&&!fields.some(f=>f.id===p.fieldId))))throw Error('选中的来源字段已删除，请重新绑定后保存片段。');
+ const source=fields&&style.canvas.fieldParts?{...presentation,card:{...presentation.card,[device]:{...style,canvas:{...style.canvas,fieldParts:style.canvas.fieldParts.map(p=>{const field=fields.find(f=>f.id===p.fieldId);return field?{...p,fieldLabel:field.label,fieldType:field.type}:p;})}}}}:presentation;
+ const next=captureCustomListStyle(presets,name,source,itemHeight),result=next.map((p,i)=>i===next.length-1?{...p,fragmentParts:ids,fragmentDevice:device}:p);if(!isCustomListStylePresets(result))throw Error('部件片段无效。');return result;
+}
+export interface CustomCardFragmentPlan {readonly style:CustomListCardStyle;readonly changed:boolean;readonly limited:readonly CustomCardCanvasPart[];readonly added:readonly CustomCardCanvasPart[];readonly rows:readonly {part:CustomCardCanvasPart;sourcePart:CustomCardCanvasPart;before:CustomCardPartBox;after:CustomCardPartBox;appearanceChanged:boolean}[];}
+export interface CustomCardFragmentTargets {readonly fields:readonly CustomListField[];readonly mapping:Readonly<Record<string,string>>;readonly fieldStyle?:CustomFieldsCardStyle|undefined;}
+/** Field components map to target definitions; no values, definitions, resources or actions are copied. */
+export function planCustomCardFragment(target:CustomListCardStyle,preset:CustomListStylePreset,parts:readonly CustomCardCanvasPart[],mode:CustomCardFragmentMode,targets?:CustomCardFragmentTargets):CustomCardFragmentPlan {
+ if(!isCustomListStylePresets([preset])||!preset.fragmentParts||!Object.hasOwn(CUSTOM_CARD_FRAGMENT_MODES,mode))throw Error('请选择有效的部件片段和采用方式。');if(!target.canvas?.enabled)throw Error('先启用目标卡片的自由布局。');
+ const source=customCardFragmentStyle(preset);let canvas=target.canvas;if(!source.canvas?.enabled||!parts.length||parts.some(p=>!preset.fragmentParts!.includes(p)))throw Error('请从片段中选择需要采用的部件。');
+ const ids=source.canvas.order.filter(p=>parts.includes(p)),mapping=new Map<CustomCardCanvasPart,CustomCardCanvasPart>(),added:CustomCardCanvasPart[]=[];
+ for(const id of ids){const binding=source.canvas.fieldParts?.find(p=>p.id===id);if(!binding){mapping.set(id,id);continue;}
+  const field=targets?.fields.find(f=>f.id===targets.mapping[id]);if(!field||field.type!==binding.fieldType)throw Error(`请为“${binding.fieldLabel}”选择同类型的目标字段。`);
+  let existing=canvas.fieldParts?.find(p=>p.fieldId===field.id&&p.mode===binding.mode);if(!existing){const result=addCustomCardFieldPart(canvas,field,binding.mode,defaultCustomCardFieldLook(targets?.fieldStyle));canvas=result.canvas;existing=result.part;added.push(existing.id);}if([...mapping.values()].includes(existing.id))throw Error('多个来源部件不能合并到同一个字段和显示方式，请分别对应。');mapping.set(id,existing.id);
+ }
+ const boxes={...canvas.boxes},limited:CustomCardCanvasPart[]=[],appearance=mode==='all'||mode==='appearance',geometry=mode==='all'||mode==='layout';let next={...target};const rows:CustomCardFragmentPlan['rows'][number][]=[];
+ for(const sourcePart of ids){const part=mapping.get(sourcePart)!,before=boxes[part]!,from=source.canvas.boxes[sourcePart]!;let after={...before};
+  if(mode==='all')after={...from};else if(geometry)after={...after,x:from.x,y:from.y,width:from.width,height:from.height};else if(mode==='position'){after.x=Math.min(from.x,100-before.width);after.y=Math.min(from.y,100-before.height);if(after.x!==from.x||after.y!==from.y)limited.push(part);}else if(mode==='size'){after.width=Math.min(from.width,100-before.x);after.height=Math.min(from.height,100-before.y);if(after.width!==from.width||after.height!==from.height)limited.push(part);}
+  let appearanceChanged=false;if(appearance){after.align=from.align;after.vertical=from.vertical;const binding=source.canvas.fieldParts?.find(p=>p.id===sourcePart);if(binding){const current=canvas.fieldParts!.find(p=>p.id===part)!;appearanceChanged=JSON.stringify(current.look)!==JSON.stringify(binding.look)||current.emptyText!==binding.emptyText||current.hideWhenEmpty!==binding.hideWhenEmpty;canvas={...canvas,fieldParts:canvas.fieldParts!.map(p=>p.id===part?{...p,look:structuredClone(binding.look),emptyText:binding.emptyText,hideWhenEmpty:binding.hideWhenEmpty}:p)};}else if(part==='image'){appearanceChanged=['imageFit','imageRadius','imageFallback','overlay'].some(k=>target[k]!==source[k]);next={...next,imageFit:source.imageFit,imageRadius:source.imageRadius,imageFallback:source.imageFallback,overlay:source.overlay};}else if(Object.hasOwn(CUSTOM_LIST_PARTS,part)){const key=part as keyof typeof CUSTOM_LIST_PARTS;appearanceChanged=JSON.stringify(target.parts[key])!==JSON.stringify(source.parts[key]);next={...next,parts:{...next.parts,[key]:structuredClone(source.parts[key])}};}}
+  boxes[part]=after;rows.push({part,sourcePart,before,after,appearanceChanged});
+ }
+ let index=0;const targetIds=ids.map(p=>mapping.get(p)!),order=mode==='all'?canvas.order.map(p=>targetIds.includes(p)?targetIds[index++]!:p):canvas.order;next={...next,canvas:{...canvas,boxes,order}};return {style:next,changed:JSON.stringify(next)!==JSON.stringify(target),limited,added,rows};
+}
+export function exportCustomCardFragment(preset:CustomListStylePreset):string {if(!isCustomListStylePresets([preset])||!preset.fragmentParts)throw Error('请先选择部件片段。');return JSON.stringify({format:'world-card-fragment',schemaVersion:1,preset},null,2);}
+export function readCustomCardFragment(text:string):CustomListStylePreset {
+ if(new TextEncoder().encode(text).length>64*1024)throw Error('部件片段文件最多64 KB。');let v:any;try{v=JSON.parse(text);}catch{throw Error('片段不是有效的JSON文件。');}
+ if(!v||typeof v!=='object'||Object.keys(v).sort().join(',')!=='format,preset,schemaVersion'||v.format!=='world-card-fragment'||v.schemaVersion!==1||!isCustomListStylePresets([v.preset])||!v.preset.fragmentParts)throw Error('文件格式、版本或部件参数无效，请选择 .worldcard.json。');return structuredClone(v.preset);
+}
+export function importCustomCardFragment(presets:readonly CustomListStylePreset[],preset:CustomListStylePreset):readonly CustomListStylePreset[] {
+ if(presets.length>=CUSTOM_LIST_STYLE_LIMIT)throw Error('工程样式与部件片段共用24个位置，请先整理库。');if(!isCustomListStylePresets([preset])||!preset.fragmentParts)throw Error('片段参数无效。');let serial=1;while(presets.some(p=>p.id===`list_style_${serial}`))serial++;let name=preset.name,n=2;while(presets.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase()))name=`${preset.name.slice(0,48)} · 导入${n++}`;const next=[...presets,{...structuredClone(preset),id:`list_style_${serial}`,name}];if(!isCustomListStylePresets(next))throw Error('片段无法加入工程库。');return next;
+}

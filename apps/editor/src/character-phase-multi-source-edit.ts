@@ -1,0 +1,21 @@
+import {STORY_TIMED_AXES,makeStoryMotionAxisEase,readStoryMotionAxisBezier,type StoryMotionTimedAxis,type StoryMotionAxisPoint} from '@world-studio/story-language';
+import {validatePhaseMultiPointSource,type PhaseMultiPointSource} from './character-phase-multi-points';
+
+export interface PhaseMultiSourcePointDraft {key:string;at:string;value:string;independent:boolean;pose:string;easing:string;curve:string[];}
+export interface PhaseMultiSourceDraft {tracks:Partial<Record<StoryMotionTimedAxis,PhaseMultiSourcePointDraft[]>>;}
+const numeric=(v:string)=>v.trim()===''?NaN:Number(v),round=(n:number)=>Number(n.toFixed(6));
+export function multiSourceDraft(source:PhaseMultiPointSource):PhaseMultiSourceDraft{return {tracks:Object.fromEntries(STORY_TIMED_AXES.flatMap(axis=>{const track=source.tracks[axis];return track?[[axis,track.points.map((p,i)=>({key:`p:${i}`,at:String(p.at),value:String(p.value),independent:p.pose!==undefined,pose:String(p.pose??(track.reference?track.reference.from+(track.reference.to-track.reference.from)*p.value/100:axis==='scale'?1:axis==='opacity'?p.value:0)),easing:p.easing.startsWith('curve(')?'custom':p.easing,curve:(readStoryMotionAxisBezier(p.easing)??[0,0,1,1]).map(String)}))]]:[];}))};}
+export function readMultiSourceDraft(source:PhaseMultiPointSource,draft:PhaseMultiSourceDraft):{source:PhaseMultiPointSource;resetAxes:StoryMotionTimedAxis[]} {
+ const tracks:PhaseMultiPointSource['tracks']={},resetAxes:StoryMotionTimedAxis[]=[],all:StoryMotionAxisPoint[]=[];
+ for(const axis of STORY_TIMED_AXES){const old=source.tracks[axis],rows=draft.tracks[axis];if(!old){if(rows)throw Error('不能在源点编辑中增加缺失的维度，请重新选动作起点。');continue;}if(!rows?.length||rows.length>14)throw Error('每维需保留1–14个源点。');
+  const points=rows.map(row=>{const at=numeric(row.at);if(!Number.isFinite(at)||at<0||at>5000||round(at)!==at)throw Error('源点时刻需为0–5000ms，最多六位小数。');const point={at,value:numeric(row.value),easing:row.easing==='custom'?makeStoryMotionAxisEase(row.curve.map(numeric)):row.easing,...(row.independent?{pose:numeric(row.pose)}:{})} as StoryMotionAxisPoint;all.push(point);return point;});
+  if(rows.map(p=>p.key).join(',')!==old.points.map((_p,i)=>`p:${i}`).join(','))resetAxes.push(axis);tracks[axis]={...old,points};
+ }
+ const first=Math.min(...all.map(p=>p.at)),last=Math.max(...all.map(p=>p.at)),next:PhaseMultiPointSource={schemaVersion:1,duration:round(last-first),tracks:Object.fromEntries(STORY_TIMED_AXES.flatMap(axis=>tracks[axis]?[[axis,{...tracks[axis]!,points:tracks[axis]!.points.map(p=>({...p,at:round(p.at-first)}))}]]:[]))};
+ if(!validatePhaseMultiPointSource(next))throw Error('请修正源点：同维时刻需严格递增，比例0–100%（两位小数），姿态需在本维范围内；曲线需有效，实际值最多六位小数。');return {source:next,resetAxes};
+}
+export function addMultiSourcePoint(draft:PhaseMultiSourceDraft,axis:StoryMotionTimedAxis,index:number,key:string):PhaseMultiSourceDraft {
+ const rows=draft.tracks[axis];if(!rows||rows.length>=14||!rows[index])throw Error('每维最多14个源点，请先选择一个已有点。');const point=rows[index]!,next=rows[index+1],at=numeric(point.at),end=next?numeric(next.at):at+Math.max(10,(at-numeric(rows[0]!.at))/Math.max(1,rows.length-1));if(!Number.isFinite(at)||!Number.isFinite(end)||end<=at||end>5000)throw Error('请先修正时间，末点后需留出不超过5000ms的空间。');const added={...structuredClone(point),key,at:String(round(next?(at+end)/2:end))},points=[...rows.slice(0,index+1),added,...rows.slice(index+1)];return {tracks:{...draft.tracks,[axis]:points}};
+}
+export function multiSourcePointTimeLimits(draft:PhaseMultiSourceDraft,axis:StoryMotionTimedAxis,index:number){const rows=draft.tracks[axis];if(!rows?.[index])throw Error('请选择已有源点。');const min=index?round(numeric(rows[index-1]!.at)+.000001):0,max=index<rows.length-1?round(numeric(rows[index+1]!.at)-.000001):5000;if(!Number.isFinite(min)||!Number.isFinite(max)||min>max)throw Error('请先修正相邻源点的时间。');return {min,max};}
+export function moveMultiSourcePoint(draft:PhaseMultiSourceDraft,axis:StoryMotionTimedAxis,index:number,at:number):PhaseMultiSourceDraft {const bounds=multiSourcePointTimeLimits(draft,axis,index);if(!Number.isFinite(at)||round(at)!==at||at<bounds.min||at>bounds.max)throw Error('移动不能越过相邻源点或0–5000ms边界。');if(numeric(draft.tracks[axis]![index]!.at)===at)return draft;return {tracks:{...draft.tracks,[axis]:draft.tracks[axis]!.map((p,i)=>i===index?{...p,at:String(at)}:p)}};}

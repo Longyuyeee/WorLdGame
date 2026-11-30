@@ -1,0 +1,201 @@
+.app-shell .button-gameplay-dialog[open] {
+  width: min(1096px, calc(100vw - 32px));
+  height: min(752px, calc(100dvh - 28px));
+}
+.button-gameplay-dialog > .writer-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.button-gameplay-narrow { display: none; }
+.button-gameplay-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 0.87fr);
+  flex: 1;
+  min-height: 0;
+}
+.button-gameplay-settings, .button-gameplay-test {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px;
+}
+.button-gameplay-test {
+  border-inline-start: 1px solid var(--wg-color-border-subtle);
+  background: var(--wg-color-bg-surface-2);
+}
+.button-gameplay-dialog h3 { margin: 0; font-size: 16px; }
+.button-gameplay-dialog p { margin: 0; line-height: 1.55; }
+.button-gameplay-dialog label { min-width: 0; overflow-wrap: anywhere; }
+.button-gameplay-dialog :is(input,select) { min-width: 0; max-width: 100%; }
+.button-gameplay-source, .button-gameplay-card, .button-gameplay-result, .button-gameplay-trace > li {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 11px;
+  background: var(--wg-color-bg-surface, white);
+}
+.button-gameplay-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: color-mix(in srgb, var(--studio-accent) 7%, var(--wg-color-bg-surface, white));
+}
+.button-gameplay-source > div { min-width: 0; overflow-wrap: anywhere; }
+.button-gameplay-source small, .button-gameplay-condition-group legend { color: var(--studio-accent); }
+.button-gameplay-source > span, .button-gameplay-tag {
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--studio-accent) 13%, var(--wg-color-bg-surface, white));
+  color: var(--studio-accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.button-gameplay-row, .button-gameplay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+}
+.button-gameplay-row { justify-content: space-between; }
+.app-shell .button-gameplay-dialog .button-gameplay-row > select { width: auto; flex: 0 1 auto; }
+.app-shell .skin-editor .layout-workspace .button-gameplay-dialog .button-gameplay-body :is(button,input,select),
+.app-shell .button-gameplay-dialog .button-gameplay-body :is(button,input,select) { min-height: 36px; padding-block: 6px; }
+.button-gameplay-branches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.button-gameplay-branches button {
+  min-width: 0;
+  text-align: start;
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.button-gameplay-branches button small { color: inherit; opacity: .85; }
+.app-shell .button-gameplay-dialog :is(.button-gameplay-branches,.button-gameplay-narrow,.button-gameplay-card) > button[aria-pressed="true"] {
+  border-color: var(--studio-accent);
+  color: var(--studio-accent);
+  background: color-mix(in srgb, var(--studio-accent) 10%, var(--wg-color-bg-surface, white));
+}
+.button-gameplay-condition-group, .button-gameplay-action-detail {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  padding: 9px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 8px;
+}
+.button-gameplay-action-detail :is(input,select) { width: 100%; }
+.button-gameplay-condition-group > .button-gameplay-row { width: 100%; }
+.button-gameplay-condition {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(66px, .45fr) minmax(72px, .45fr) auto;
+  gap: 5px;
+}
+.button-gameplay-condition :is(input,select) { width: 100%; }
+.button-gameplay-card > button:last-child { justify-self: start; }
+button.button-gameplay-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+  text-align: start;
+}
+.button-gameplay-step > span, .button-gameplay-trace > li::before {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--studio-accent) 12%, var(--wg-color-bg-surface, white));
+  color: var(--studio-accent);
+  font-size: 12px;
+  font-weight: 650;
+}
+.button-gameplay-result {
+  background: color-mix(in srgb, #2a875d 10%, var(--wg-color-bg-surface, white));
+}
+.button-gameplay-trace {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: event-step;
+}
+.button-gameplay-trace > li {
+  grid-template-columns: auto minmax(0, 1fr);
+  counter-increment: event-step;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.button-gameplay-trace > li::before { content: counter(event-step); }
+.button-gameplay-trace small { display: block; margin-top: 4px; }
+.button-gameplay-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  gap: 6px 12px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--wg-color-border-subtle);
+}
+.button-gameplay-footer > small[role="alert"] { color: var(--wg-color-error, #ab314e); }
+.app-shell .button-gameplay-dialog .button-gameplay-primary:enabled {
+  color: white;
+  background: var(--studio-accent);
+  border-color: var(--studio-accent);
+}
+.button-gameplay-launch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 8px 10px;
+  color: var(--wg-color-text-secondary);
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 8px;
+}
+@media (max-width: 750px) {
+  .app-shell .button-gameplay-dialog[open] {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 16px);
+    max-height: none;
+  }
+  .button-gameplay-narrow {
+    display: flex;
+    gap: 7px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--wg-color-border-subtle);
+  }
+  .button-gameplay-narrow > button { flex: 1; }
+  .button-gameplay-body { display: flex; }
+  .button-gameplay-settings, .button-gameplay-test { flex: 1; padding: 11px 12px; border-inline-start: none; }
+  .button-gameplay-body[data-pane="settings"] > .button-gameplay-test,
+  .button-gameplay-body[data-pane="test"] > .button-gameplay-settings { display: none; }
+  .button-gameplay-card, .button-gameplay-condition-group, .button-gameplay-action-detail { padding: 8px; }
+  .button-gameplay-footer { padding-inline: 10px; }
+  .app-shell .skin-editor .layout-workspace .button-gameplay-dialog .button-gameplay-body :is(button,input,select),
+  .app-shell .button-gameplay-dialog .button-gameplay-body :is(button,input,select) { min-height: 42px; }
+  .button-gameplay-condition { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px; }
+  .button-gameplay-condition > select:first-child { grid-column: 1 / -1; }
+  .button-gameplay-footer > small { width: 100%; }
+  .button-gameplay-footer > .button-gameplay-actions { margin-inline-start: auto; }
+}
+

@@ -1,45 +1,211 @@
-import { useEffect, useRef, useState } from 'react';
-import type { StudioSession } from './studio-session';
-import { activeSourceSession } from './studio-session';
+import { useRef, useState } from 'react';
+import { activeSourceSession, type StudioSession } from './studio-session';
 import { createTextReplacePlan, findTextReplacements, type TextReplaceMatch, type TextReplacePlan, type TextReplaceQuery } from './project-text-replace';
-import { StudioIcon } from './studio-icon';
+import { WorkspaceDialog } from './WorkspaceDialog';
 import './styles/text-replace.css';
 
+const PAGE_SIZE = 12;
+const TYPES = [
+  ['all', '全部文字'], ['dialogue', '角色对白'], ['narration', '旁白'],
+  ['choice', '选择提示与选项'], ['end', '结局名称'],
+] as const;
+type Scope = Pick<TextReplaceQuery, 'sceneId' | 'kind' | 'caseSensitive'>;
+const DEFAULT_SCOPE: Scope = { sceneId: '', kind: 'all', caseSensitive: true };
+
 function excerpts(row: TextReplaceMatch): [string, string] {
-  let start = 0; while (start < row.before.length && start < row.after.length && row.before[start] === row.after[start]) start++;
+  let start = 0;
+  while (start < row.before.length && start < row.after.length && row.before[start] === row.after[start]) start++;
   start = Math.max(0, start - 50);
-  return [row.before, row.after].map(text => `${start ? '…' : ''}${text.slice(start, start + 240)}${text.length > start + 240 ? '…' : ''}`) as [string, string];
+  return [row.before, row.after].map(text =>
+    `${start ? '…' : ''}${text.slice(start, start + 240)}${text.length > start + 240 ? '…' : ''}`) as [string, string];
 }
+
+function TextComparison({ before, after }: { before: string; after: string }) {
+  return <div className="text-replace-comparison">
+    <div><small>修改前</small><p>{before}</p></div>
+    <div><small>修改后</small><p>{after}</p></div>
+  </div>;
+}
+
 export function TextReplaceDialog({ session, onApply, onHistory, onLocate, onClose }: {
-  session: StudioSession; onApply: (plan: TextReplacePlan) => string | null; onHistory: (direction: 'undo' | 'redo') => string | null; onLocate: (row: TextReplaceMatch) => void; onClose: () => void;
+  session: StudioSession;
+  onApply: (plan: TextReplacePlan) => string | null;
+  onHistory: (direction: 'undo' | 'redo') => string | null;
+  onLocate: (row: TextReplaceMatch) => void;
+  onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null), results = useRef<HTMLElement>(null), trigger = useRef(document.activeElement);
-  const [query, setQuery] = useState<TextReplaceQuery>({ find: '', replacement: '', sceneId: '', kind: 'all', caseSensitive: true });
+  const results = useRef<HTMLDivElement>(null);
+  const fullContent = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState<TextReplaceQuery>({ find: '', replacement: '', ...DEFAULT_SCOPE });
   const [preview, setPreview] = useState<(ReturnType<typeof findTextReplacements> & { project: StudioSession['project']; query: string }) | null>(null);
-  const [selection, setSelection] = useState<ReadonlySet<string>>(new Set()), [page, setPage] = useState(0), [error, setError] = useState(''), [message, setMessage] = useState('');
-  useEffect(() => { dialog.current?.showModal(); return () => { if (trigger.current instanceof HTMLElement && trigger.current.isConnected) trigger.current.focus(); }; }, []);
+  const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
+  const [page, setPage] = useState(0);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [scopeDraft, setScopeDraft] = useState<Scope | null>(null);
+  const [fullText, setFullText] = useState<TextReplaceMatch | null>(null);
+  const [fullVersion, setFullVersion] = useState<'before' | 'after'>('before');
   const stale = !!preview && (preview.project !== session.project || preview.query !== JSON.stringify(query));
-  const selected = preview?.matches.filter(row => selection.has(row.key)) ?? [], source = activeSourceSession(session);
-  const patch = (value: Partial<TextReplaceQuery>) => { setQuery(current => ({ ...current, ...value })); setError(''); setMessage(''); };
-  const runPreview = () => { try { const result = findTextReplacements(session.project, query); setPreview({ ...result, project: session.project, query: JSON.stringify(query) }); setSelection(new Set(result.matches.map(row => row.key))); setPage(0); setError(''); setMessage(''); if (window.innerWidth < 640) requestAnimationFrame(() => results.current?.scrollIntoView?.({ block: 'start' })); } catch (failure) { setError((failure as Error).message); setPreview(null); } };
-  const pages = Math.max(1, Math.ceil((preview?.matches.length ?? 0) / 12));
-  return <dialog ref={dialog} className="text-replace-dialog" aria-labelledby="text-replace-title" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header><span><StudioIcon name="search" /></span><div><h2 id="text-replace-title">查找与替换</h2><p>预览后选择要改的文字；应用前不会改动故事。</p></div><button type="button" aria-label="关闭查找替换" onClick={onClose}>×</button></header>
-    <div className="text-replace-body">
-      <form onSubmit={event => { event.preventDefault(); runPreview(); }}>
-        <div className="text-replace-fields"><label>查找文字<input autoFocus aria-label="查找文字" maxLength={200} value={query.find} onChange={event => patch({ find: event.target.value })} placeholder="输入要统一修改的称呼、错字或句子" /></label><label>替换为<input aria-label="替换为" maxLength={2000} value={query.replacement} onChange={event => patch({ replacement: event.target.value })} placeholder="可留空以删除匹配部分" /></label></div>
-        <div className="text-replace-options"><label>范围<select aria-label="替换场景范围" value={query.sceneId} onChange={event => patch({ sceneId: event.target.value })}><option value="">全部场景</option>{session.project.scenes.map(scene => <option value={scene.id} key={scene.id}>{scene.title}</option>)}</select></label><label>文字类型<select aria-label="替换文字类型" value={query.kind} onChange={event => patch({ kind: event.target.value })}><option value="all">全部文字</option><option value="dialogue">角色对白</option><option value="narration">旁白</option><option value="choice">选择提示与选项</option><option value="end">结局名称</option></select></label><label className="text-replace-case"><input type="checkbox" checked={query.caseSensitive} onChange={event => patch({ caseSensitive: event.target.checked })} />区分英文大小写</label><button type="submit" className="studio-primary" disabled={!query.find}>预览替换</button></div>
-        <small>按原文字面匹配，每条会替换所有匹配处。正文、选择和结局名称可修改；场景名、角色对象和脚本指令请在原编辑入口处理。</small>
+  const selected = preview?.matches.filter(row => selection.has(row.key)) ?? [];
+  const source = activeSourceSession(session);
+  const pages = Math.max(1, Math.ceil((preview?.matches.length ?? 0) / PAGE_SIZE));
+  const sceneLabel = query.sceneId ? session.project.scenes.find(scene => scene.id === query.sceneId)?.title ?? query.sceneId : '全部场景';
+  const typeLabel = TYPES.find(([value]) => value === query.kind)?.[1] ?? '全部文字';
+  const scopeLabel = `${sceneLabel} · ${typeLabel}${query.caseSensitive ? '' : ' · 忽略大小写'}`;
+  const allSelected = !!preview?.matches.length && selection.size === preview.matches.length;
+  const feedback = error || message || (stale ? '查找条件或原文已变化，请重新预览。' :
+    preview?.truncated ? '匹配超过 200 条，仅展示前 200 条。请缩小范围后再替换。' : '');
+  const scrollToTop = () => { if (results.current) results.current.scrollTop = 0; };
+
+  const patch = (value: Partial<TextReplaceQuery>) => {
+    setQuery(current => ({ ...current, ...value }));
+    setError('');
+    setMessage('');
+  };
+  const runPreview = () => {
+    setError('');
+    setMessage('');
+    scrollToTop();
+    try {
+      const result = findTextReplacements(session.project, query);
+      setPreview({ ...result, project: session.project, query: JSON.stringify(query) });
+      setSelection(new Set(result.matches.map(row => row.key)));
+      setPage(0);
+    } catch (failure) {
+      setError((failure as Error).message);
+      setPreview(null);
+    }
+  };
+  const changePage = (next: number) => {
+    setPage(next);
+    scrollToTop();
+  };
+  const updateSelection = (key: string, checked: boolean) => {
+    setSelection(current => {
+      const next = new Set(current);
+      if (checked) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  };
+  const showFullText = (row: TextReplaceMatch) => {
+    setFullVersion('before');
+    setFullText(row);
+  };
+  const showFullVersion = (version: 'before' | 'after') => {
+    if (version === fullVersion) return;
+    setFullVersion(version);
+    if (fullContent.current) fullContent.current.scrollTop = 0;
+  };
+  const changeHistory = (direction: 'undo' | 'redo') => {
+    const failure = onHistory(direction);
+    setError(failure ?? '');
+    if (failure) return;
+    setPreview(null);
+    setMessage(direction === 'undo' ? '已撤销，相关场景已一起恢复。' : '已重做，相关场景已一起更新。');
+    scrollToTop();
+  };
+  const apply = () => {
+    try {
+      const failure = onApply(createTextReplacePlan(session, selected));
+      if (failure) { setError(failure); return; }
+      setPreview(null);
+      setError('');
+      setMessage(`已替换 ${selected.length} 条文字，可一次撤销。`);
+      scrollToTop();
+    } catch (failure) {
+      setError((failure as Error).message);
+    }
+  };
+
+  return <WorkspaceDialog title="查找与替换" className="text-replace-dialog" initialFocusLabel="查找文字" onClose={onClose}>
+    <form className="text-replace-search" onSubmit={event => { event.preventDefault(); runPreview(); }}>
+      <label>查找文字<input aria-label="查找文字" maxLength={200} value={query.find}
+        onChange={event => patch({ find: event.target.value })} placeholder="输入要查找的文字" /></label>
+      <label>替换为<input aria-label="替换为" maxLength={2000} value={query.replacement}
+        onChange={event => patch({ replacement: event.target.value })} placeholder="留空会删除匹配文字" /></label>
+      <button className="text-replace-scope-trigger" type="button" aria-haspopup="dialog" title={scopeLabel} onClick={() => setScopeDraft({
+        sceneId: query.sceneId, kind: query.kind, caseSensitive: query.caseSensitive,
+      })}><strong>查找范围</strong><small>{scopeLabel}</small></button>
+      <button type="submit" className="studio-primary" disabled={!query.find}>预览替换</button>
+    </form>
+
+    <section className="text-replace-preview" aria-label="替换预览">
+      <header className="text-replace-results-bar">
+        <div className="text-replace-counts">
+          <strong>{preview ? `${preview.total} 条文字 · ${preview.occurrences} 处匹配` : '替换预览'}</strong>
+          <small role={error ? 'alert' : 'status'} className={error || (feedback && !message) ? 'text-replace-error' : message ? 'text-replace-success' : undefined}>
+            {feedback || (preview ? `勾选 ${selected.length} 条 · ${new Set(selected.map(row => row.sceneId)).size} 个场景` : '核对修改前后，再应用替换。')}
+          </small>
+        </div>
+        {preview && preview.matches.length > 0 && <div className="text-replace-results-actions">
+          <button type="button" disabled={stale} onClick={() => setSelection(allSelected ? new Set() : new Set(preview.matches.map(row => row.key)))}>
+            {allSelected ? '取消全选' : '全选结果'}
+          </button>
+          {pages > 1 && <nav aria-label="替换结果分页">
+            <button type="button" aria-label="上一页结果" title="上一页结果" disabled={page === 0} onClick={() => changePage(page - 1)}>‹</button>
+            <span>{page + 1} / {pages}</span>
+            <button type="button" aria-label="下一页结果" title="下一页结果" disabled={page === pages - 1} onClick={() => changePage(page + 1)}>›</button>
+          </nav>}
+        </div>}
+      </header>
+      <div ref={results} className="text-replace-results" tabIndex={0} aria-label="替换结果">
+        {!preview ? <p className="text-replace-empty">{message ? '可继续预览下一轮替换。' : '输入查找文字后，点击「预览替换」。'}</p> :
+          preview.total === 0 ? <p className="text-replace-empty">没有需要改变的文字，可调整查找条件或替换内容。</p> :
+            preview.matches.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row, index) => {
+              const [before, after] = excerpts(row);
+              return <article key={row.key} data-replace-target={row.targetId} data-replace-scene={row.sceneId}>
+                <header>
+                  <label><input type="checkbox" aria-label={`选择第 ${page * PAGE_SIZE + index + 1} 条文字`} checked={selection.has(row.key)}
+                    disabled={stale} onChange={event => updateSelection(row.key, event.target.checked)} />
+                    <span>{row.sceneTitle} · {row.label} <small>· {row.occurrences} 处</small></span>
+                  </label>
+                  <div>
+                    <button type="button" aria-haspopup="dialog" onClick={() => showFullText(row)}>查看完整文字</button>
+                    <button type="button" disabled={stale} onClick={() => onLocate(row)}>定位原文</button>
+                  </div>
+                </header>
+                <TextComparison before={before} after={after} />
+              </article>;
+            })}
+      </div>
+    </section>
+
+    <footer className="text-replace-footer">
+      <div className="text-replace-history">
+        <button type="button" disabled={!source.history.length} onClick={() => changeHistory('undo')}>撤销</button>
+        <button type="button" disabled={!source.future.length} onClick={() => changeHistory('redo')}>重做</button>
+      </div>
+      <button type="button" className="studio-primary" disabled={!preview || stale || preview.truncated || !selected.length} onClick={apply}>
+        替换选中的 {selected.length} 条
+      </button>
+    </footer>
+
+    {scopeDraft && <WorkspaceDialog title="查找范围" className="text-replace-scope-dialog" closeLabel="返回替换"
+      initialFocusLabel="替换场景范围" onClose={() => setScopeDraft(null)}>
+      <form className="text-replace-scope-form" onSubmit={event => { event.preventDefault(); patch(scopeDraft); setScopeDraft(null); }}>
+        <label>场景<select aria-label="替换场景范围" value={scopeDraft.sceneId} onChange={event => setScopeDraft({ ...scopeDraft, sceneId: event.target.value })}>
+          <option value="">全部场景</option>{session.project.scenes.map(scene => <option value={scene.id} key={scene.id}>{scene.title}</option>)}
+        </select></label>
+        <label>文字类型<select aria-label="替换文字类型" value={scopeDraft.kind} onChange={event => setScopeDraft({ ...scopeDraft, kind: event.target.value })}>
+          {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>
+        <label className="text-replace-case"><input type="checkbox" checked={scopeDraft.caseSensitive}
+          onChange={event => setScopeDraft({ ...scopeDraft, caseSensitive: event.target.checked })} />区分英文大小写</label>
+        <footer><button type="button" onClick={() => setScopeDraft(DEFAULT_SCOPE)}>恢复默认</button>
+          <button type="submit" className="studio-primary">应用范围</button></footer>
       </form>
-      {error && <p className="text-replace-error" role="alert">{error}</p>}{message && <p className="text-replace-success" role="status">{message}</p>}
-      {preview && <section ref={results} aria-label="替换预览"><header><div><strong>{preview.total} 条文字 · {preview.occurrences} 处匹配</strong><p>勾选 {selected.length} 条 · {new Set(selected.map(row => row.sceneId)).size} 个场景</p></div><button type="button" disabled={stale} onClick={() => setSelection(selection.size === preview.matches.length ? new Set() : new Set(preview.matches.map(row => row.key)))}>{selection.size === preview.matches.length && selection.size ? '取消全选' : '全选结果'}</button></header>
-        {stale && <p className="text-replace-error" role="status">查找条件或原文已变化，请重新预览。</p>}
-        {preview.truncated && <p className="text-replace-error">匹配超过 200 条，仅展示前 200 条。请缩小场景或文字类型后再替换。</p>}
-        {preview.total === 0 && <p>没有需要改变的文字，可调整查找条件或替换内容。</p>}
-        <div className="text-replace-results">{preview.matches.slice(page * 12, (page + 1) * 12).map((row, index) => { const [before, after] = excerpts(row); return <article key={row.key} data-replace-target={row.targetId} data-replace-scene={row.sceneId}><header><label><input type="checkbox" aria-label={`选择第 ${page * 12 + index + 1} 条文字`} checked={selection.has(row.key)} disabled={stale} onChange={event => setSelection(current => { const next = new Set(current); if (event.target.checked) next.add(row.key); else next.delete(row.key); return next; })} /><span>{row.sceneTitle} · {row.label}<small>{row.occurrences} 处</small></span></label><button type="button" disabled={stale} onClick={() => onLocate(row)}>定位原文</button></header><div className="text-replace-comparison"><div><small>修改前</small><p>{before}</p></div><div><small>修改后</small><p>{after}</p></div></div>{(row.before.length > 240 || row.after.length > 240) && <details><summary>查看完整文字</summary><p>修改前：{row.before}</p><p>修改后：{row.after}</p></details>}</article>; })}</div>
-        {pages > 1 && <nav aria-label="替换结果分页"><button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>上一页结果</button><span>{page + 1} / {pages}</span><button type="button" disabled={page === pages - 1} onClick={() => setPage(page + 1)}>下一页结果</button></nav>}
-      </section>}
-    </div>
-    <footer><div className="text-replace-history"><button type="button" disabled={!source.history.length} onClick={() => { const failure = onHistory('undo'); setError(failure ?? ''); if (!failure) { setPreview(null); setMessage('已撤销，相关场景已一起恢复。'); } }}>撤销</button><button type="button" disabled={!source.future.length} onClick={() => { const failure = onHistory('redo'); setError(failure ?? ''); if (!failure) { setPreview(null); setMessage('已重做，相关场景已一起更新。'); } }}>重做</button><small>与顶部脚本历史同步；整批替换可一次撤销。</small></div><div><button type="button" onClick={onClose}>关闭</button><button type="button" className="studio-primary" disabled={!preview || stale || preview.truncated || !selected.length} onClick={() => { try { const failure = onApply(createTextReplacePlan(session, selected)); if (failure) { setError(failure); return; } setPreview(null); setError(''); setMessage(`已替换 ${selected.length} 条文字，可一次撤销。`); } catch (failure) { setError((failure as Error).message); } }}>替换选中的 {selected.length} 条</button></div></footer>
-  </dialog>;
+    </WorkspaceDialog>}
+
+    {fullText && <WorkspaceDialog title="替换全文对照" location={`${fullText.sceneTitle} · ${fullText.label}`}
+      className="text-replace-full-dialog" closeLabel="返回结果" onClose={() => setFullText(null)}>
+      <div className="text-replace-full-tabs" role="group" aria-label="全文版本">
+        <button type="button" aria-pressed={fullVersion === 'before'} onClick={() => showFullVersion('before')}>修改前</button>
+        <button type="button" aria-pressed={fullVersion === 'after'} onClick={() => showFullVersion('after')}>修改后</button>
+      </div>
+      <div ref={fullContent} className="text-replace-full-content" data-version={fullVersion} tabIndex={0} aria-label="完整文字">
+        <TextComparison before={fullText.before} after={fullText.after} />
+      </div>
+    </WorkspaceDialog>}
+  </WorkspaceDialog>;
 }

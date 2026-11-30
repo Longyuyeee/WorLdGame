@@ -1,0 +1,3 @@
+import {applyWebPlayerAppearance,createProjectTemplate,readWebPlayerAppearance} from "@world-studio/project-domain";
+import {readingLineFixture} from "./reading-line-fixture";
+export function readingSpeakerFixture(){const base=readingLineFixture(),identity=createProjectTemplate("N593 角色默认演出验收","reading-speaker-593"),sceneId=base.manifest.entrySceneId,script=base.scripts[sceneId]!,statements=[...script.statements.slice(0,-1),{id:"narration_4",kind:"narration",textId:"narration_text_4",text:"灯光安静下来，故事继续。"},script.statements.at(-1)!];return applyWebPlayerAppearance({...base,manifest:{...base.manifest,projectId:identity.manifest.projectId,title:identity.manifest.title},scripts:{...base.scripts,[sceneId]:{...script,statements}}},readWebPlayerAppearance(base)!);}

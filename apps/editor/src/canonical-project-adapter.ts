@@ -1,6 +1,7 @@
 import { createProjectTemplate, type CanonicalProject, type JsonObject, type SceneDocument, type ScriptDocument } from "@world-studio/project-domain";
 import type { AssetIndex } from "@world-studio/project-persistence";
 import type { Character, StoryProject, StoryScene, StoryStatement, StoryVariable } from "@world-studio/story-core";
+import { choiceAvailabilityMetadata } from "@world-studio/story-language";
 
 function character(value: JsonObject): Character {
   if (typeof value.id !== "string" || typeof value.displayName !== "string" || typeof value.color !== "string") throw new Error("Canonical character is not supported by the current editor projection");
@@ -27,7 +28,7 @@ function sourceLine(value: StoryStatement): string {
   if (value.kind === "narration") return `narrate ${quote(value.text)} @sid(${value.id}) @id(${value.textId})`;
   if (value.kind === "direction") return `@${value.command} ${value.summary} @id(${value.id})`;
   if (value.kind === "end") return `end ${quote(value.endingName)} @id(${value.id})`;
-  if (value.kind === "choice") return [`choice ${quote(value.prompt)} @id(${value.id})`, ...value.options.map((option) => `  ${quote(option.label)} -> ${option.targetSceneId} @id(${option.id})`)].join("\n");
+  if (value.kind === "choice") return [`choice ${quote(value.prompt)} @id(${value.id})`, ...value.options.map((option) => `  ${quote(option.label)} -> ${option.targetSceneId}${choiceAvailabilityMetadata(option)} @id(${option.id})`)].join("\n");
   if (value.kind === "label") return `label ${value.name} @id(${value.id})`;
   if (value.kind === "jump") return `jump ${value.targetLabel} @id(${value.id})`;
   if (value.kind === "call") return `call ${value.targetLabel} @id(${value.id})`;
@@ -50,7 +51,10 @@ export function canonicalScriptWithStoryScene(base: ScriptDocument, scene: Story
     const original = previous.get(item.id) ?? {};
     if (item.kind !== "choice") return { ...original, ...item } as JsonObject;
     const originalOptions = new Map((Array.isArray(original.options) ? original.options : []).filter((option): option is JsonObject => typeof option === "object" && option !== null && !Array.isArray(option) && typeof option.id === "string").map((option) => [String(option.id), option]));
-    return { ...original, ...item, options: item.options.map((option) => ({ ...originalOptions.get(option.id), ...option })) } as JsonObject;
+    return { ...original, ...item, options: item.options.map((option) => {
+      const { visibleWhen: _visible, enabledWhen: _enabled, disabledReason: _reason, ...preserved } = originalOptions.get(option.id) ?? {};
+      return { ...preserved, ...option };
+    }) } as JsonObject;
   });
   return { ...base, schemaVersion: 1, sceneId: scene.id, statements };
 }

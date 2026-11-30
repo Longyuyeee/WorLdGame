@@ -1,0 +1,117 @@
+.character-arrangement-dialog .motion-workspace-editor { display:flex; flex-direction:column; min-height:0; }
+.arrangement-summary { display:grid; gap:6px; padding:12px; border-radius:12px; background:#24999810; font-size:12px; }
+.arrangement-summary span { color:var(--wg-color-text-secondary); overflow-wrap:anywhere; }
+.arrangement-entry { display:flex; align-items:center; gap:8px; margin-block:6px; }
+.arrangement-entry button { min-height:44px; }
+.arrangement-entry small { font-size:11px; }
+.arrangement-task-nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.character-arrangement-dialog .arrangement-task-nav button {font-size:12px;padding:8px 4px;white-space:nowrap}
+.arrangement-actions,.arrangement-history { display:flex; flex-wrap:wrap; gap:8px; margin-block:12px; }
+.arrangement-actions button,.arrangement-history button { flex:1; min-width:0; min-height:44px; white-space:normal; }
+.arrangement-history { margin-bottom:0; padding-top:8px; border-top:1px solid var(--wg-color-border-default); }
+.arrangement-history button {font-size:12px;padding:8px 6px}
+.arrangement-people,.arrangement-presets { list-style:none; margin:12px 0; padding:0; display:grid; gap:8px; }
+.arrangement-people li,.arrangement-presets li { display:flex; align-items:center; gap:8px; padding:10px; border:1px solid var(--wg-color-border-default); border-radius:12px; min-width:0; }
+.arrangement-people li.is-selected { background:#9470cf10; border-color:#9470cf; }
+.arrangement-people li.is-locked {background:#d7b87812;border-color:#c9ac70}
+.arrangement-people li.is-locked input {opacity:.45}
+.arrangement-people .arrangement-lock-button {font-size:11px;min-width:42px;padding:6px}
+.arrangement-lock-controls {padding:12px;border:1px solid #c9ac7066;border-radius:12px;background:#d7b8780c}
+.arrangement-lock-controls summary {cursor:pointer;font-weight:650}
+.motion-workspace.character-arrangement-dialog .arrangement-people label { display:flex; flex-direction:row; align-items:center; gap:8px; flex:1; margin:0; min-width:0; }
+.character-arrangement-dialog .arrangement-people input[type="checkbox"] { width:20px; height:20px; min-height:20px; flex-shrink:0; padding:0; }
+.arrangement-people label > span:last-child { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.arrangement-people small { font-size:10px; }
+.arrangement-people button { min-width:48px; min-height:44px; }
+.arrangement-number { display:grid; place-items:center; border-radius:9px; background:#24999818; color:#208a89; width:28px; height:32px; flex-shrink:0; font-weight:700; }
+.arrangement-align-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.arrangement-align-grid button { min-height:44px; min-width:0; padding:8px; white-space:normal; }
+.arrangement-presets li strong { flex:1; min-width:0; overflow-wrap:anywhere; }
+.arrangement-presets button,.arrangement-mapping button { min-height:44px; }
+.arrangement-mapping { padding:12px; border:1px solid #24999855; border-radius:12px; background:#24999808; }
+.character-stage-arrangement-canvas { position:absolute; inset:0; z-index:8; pointer-events:none; overflow:hidden; }
+/* The view pans with transforms. Browser focus must not scroll the clipped native frame. */
+.character-arrangement-dialog .skin-preview-frame.stage-canvas-viewport {overflow:clip}
+.character-stage-arrangement-canvas svg { width:100%; height:100%; display:block; }
+.arrangement-actor,.arrangement-group-handle { pointer-events:all; cursor:grab; touch-action:none; outline:none; }
+.arrangement-actor polygon { fill:#8470c003; stroke:#afa5cf; stroke-width:1.5; stroke-dasharray:5 4; }
+.arrangement-actor.is-selected polygon { fill:#9470cf14; stroke:#bea1ff; stroke-width:2; stroke-dasharray:none; }
+.arrangement-actor.is-reference polygon { stroke:#56e5ce; }
+.arrangement-actor.is-locked {cursor:crosshair}
+.arrangement-actor.is-locked polygon {stroke:#e7c06d;stroke-dasharray:3 3;fill:#e7c06d08}
+.arrangement-actor:focus polygon { stroke:#f2c45c; stroke-width:3; }
+.character-stage-arrangement-canvas text { font-size:12px; font-weight:650; fill:white; paint-order:stroke; stroke:#221936; stroke-width:3px; pointer-events:none; }
+.arrangement-group-handle > circle:not([fill="transparent"]) { fill:#1b9385; stroke:#c6fff5; stroke-width:2; }
+.arrangement-group-handle path { fill:none; stroke:#fff; stroke-width:1.5; pointer-events:none; }
+.arrangement-group-handle:focus > circle { stroke:#f2c45c; }
+.character-arrangement-dialog .motion-footer-actions > .primary { background:var(--wg-color-accent,#8054c4); color:white; }
+.character-arrangement-dialog .arrangement-transform-toggles {display:grid;gap:8px;margin:12px 0;padding:10px;border:1px solid #9470cf55;border-radius:10px;min-width:0}
+.app-shell dialog.character-arrangement-dialog .arrangement-transform-toggles label {display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;font-size:12px}
+.app-shell dialog.character-arrangement-dialog .arrangement-transform-toggles input[type=checkbox] {width:20px;height:20px;min-height:20px;padding:0;flex-shrink:0}
+.arrangement-transform-fields>small {display:block;font-size:11px;line-height:1.7}
+.arrangement-transform-fields {display:grid;gap:10px}
+.arrangement-current-values {margin-top:12px;padding:10px;border:1px solid #9470cf44;border-radius:10px;font-size:11px}
+.arrangement-current-values>div {display:grid;gap:4px;padding:8px 0;border-bottom:1px solid #9470cf22;overflow-wrap:anywhere}
+.arrangement-current-values summary {cursor:pointer}
+.arrangement-transform-origin {stroke:#56e5ce;fill:none;stroke-width:1.5;pointer-events:none}
+.arrangement-origin-handle {pointer-events:all;cursor:crosshair;touch-action:none;outline:none}
+.arrangement-origin-handle>circle:not([fill=transparent]) {fill:#134d50;stroke:#56e5ce;stroke-width:2}
+.arrangement-origin-handle path {stroke:#bafff4;stroke-width:1.5;pointer-events:none}
+.arrangement-origin-handle:focus>circle {stroke:#f2c45c}
+.arrangement-layer-controls {display:grid;gap:10px;padding:12px;border:1px solid #65b6b566;border-radius:12px;background:#53bba00b}
+.arrangement-layer-controls .arrangement-align-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.arrangement-selection-search {display:grid;grid-template-columns:minmax(0,1fr) 76px 76px;gap:6px;align-items:center}
+.arrangement-selection-search button {min-height:44px;padding:6px;font-size:11px}
+.character-arrangement-dialog .motion-task-body.is-people {gap:8px}
+.character-arrangement-dialog .motion-task-body.is-people>p {font-size:11px;line-height:1.6}
+.character-arrangement-dialog .motion-task-body.is-people>.arrangement-people {margin:4px 0}
+.arrangement-selection-mode {display:grid;grid-template-columns:1.1fr .9fr;gap:10px;align-items:center}
+.app-shell dialog.character-arrangement-dialog .arrangement-selection-mode label {margin:0;font-size:11px;gap:4px;display:flex;flex-direction:row;align-items:center;white-space:nowrap}
+.arrangement-selection-mode select {min-width:0}
+.arrangement-selection-mode small {font-size:11px;line-height:1.6}
+.arrangement-selection-tools {margin:12px 0;padding:12px;border:1px solid #9470cf55;border-radius:12px;background:#9470cf08}
+.arrangement-selection-tools summary {cursor:pointer;font-weight:650}
+.arrangement-selection-groups {margin-top:12px;padding:12px;border:1px solid #65b6b566;border-radius:12px;background:#53bba00b}
+.arrangement-selection-groups summary {cursor:pointer;font-weight:650;min-height:26px}
+.arrangement-selection-group-list {list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.arrangement-selection-group-list li {display:grid;gap:6px;padding:10px;border:1px solid var(--wg-color-border-default);border-radius:10px;overflow-wrap:anywhere}
+.arrangement-selection-group-list .arrangement-actions {margin:0}
+.arrangement-selection-surface {pointer-events:all;cursor:crosshair;touch-action:none;outline:none}
+.arrangement-selection-surface:focus-visible {stroke:#f2c45c;stroke-width:3}
+.arrangement-marquee {fill:#9470cf30;stroke:#d6bfff;stroke-width:1.5;stroke-dasharray:5 3;pointer-events:none}
+.arrangement-overlap-picker {position:absolute;width:224px;max-height:min(230px,90%);overflow:auto;display:grid;gap:6px;padding:10px;box-sizing:border-box;border:1px solid #b8a1dd;border-radius:12px;background:#231d35f5;color:white;box-shadow:0 8px 28px #0005;pointer-events:auto;font-size:12px}
+.app-shell dialog.character-arrangement-dialog .arrangement-overlap-picker button {min-height:36px;padding:7px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:#ffffff12;color:white;border-color:#ffffff30}
+.app-shell dialog.character-arrangement-dialog .arrangement-solo-toggle {display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;min-height:40px;margin-top:8px}
+.app-shell dialog.character-arrangement-dialog .arrangement-solo-toggle input[type=checkbox] {width:20px;height:20px;min-height:20px;padding:0;flex-shrink:0}
+.arrangement-transform-radius {stroke-dasharray:4 4;opacity:.7}
+.arrangement-guides-panel {display:grid;gap:12px;min-width:0}
+.arrangement-guide-section {padding:12px;border:1px solid #65b6b566;border-radius:12px;background:#53bba008}
+.arrangement-guide-section summary {cursor:pointer;font-weight:650}
+.arrangement-guide-toggles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.app-shell dialog.character-arrangement-dialog .arrangement-guide-toggles label {display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;font-size:12px}
+.app-shell dialog.character-arrangement-dialog .arrangement-guide-toggles input {width:20px;height:20px;min-height:20px;padding:0;flex-shrink:0}
+.arrangement-guide-list {list-style:none;display:grid;gap:8px;margin:12px 0;padding:0}
+.arrangement-guide-list li {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;border:1px solid var(--wg-color-border-default);border-radius:10px;min-width:0}
+.arrangement-guide-list li>span:nth-child(2) {display:grid;gap:5px;flex:1;min-width:80px;overflow-wrap:anywhere}
+.arrangement-guide-list button {min-height:40px;font-size:12px}
+.arrangement-guide-list .arrangement-actions {flex-basis:100%;margin:0}
+.arrangement-guide-chip {width:10px;height:30px;border-radius:5px;background:#56e5ce}
+.arrangement-guide-chip.is-gold {background:#e7c06d}.arrangement-guide-chip.is-violet {background:#bd9aff}
+.arrangement-guide-line {pointer-events:none;stroke:#56e5ce;stroke-width:1;fill:none;opacity:.65}
+.arrangement-guide-line>path {stroke-dasharray:5 5}
+.arrangement-guide-line.is-gold {stroke:#e7c06d}.arrangement-guide-line.is-violet {stroke:#bd9aff}
+.arrangement-guide-line.is-snapped {stroke:#bafff4;stroke-width:2;opacity:1}
+.arrangement-guide-line.is-snapped>path {stroke-dasharray:none}
+.arrangement-guide-handle {pointer-events:all;cursor:crosshair;touch-action:none;outline:none;fill:#174b4b;stroke:#56e5ce;stroke-width:2}
+.arrangement-guide-handle.is-gold {stroke:#e7c06d;fill:#594b2c}.arrangement-guide-handle.is-violet {stroke:#bd9aff;fill:#4d3668}
+.arrangement-guide-handle path {fill:none;pointer-events:none}.arrangement-guide-handle:focus {stroke:#fff}
+.arrangement-gap-feedback {position:absolute;right:8px;top:8px;max-width:calc(100% - 16px);display:grid;gap:4px;padding:7px 10px;background:#221936dc;color:white;border:1px solid #bd9aff55;border-radius:9px;font-size:10px;pointer-events:none}
+.arrangement-group-handle.is-transform>circle:not([fill=transparent]) {fill:#8560b6;stroke:#e0caff}
+.arrangement-transform-error {position:absolute;left:12px;right:12px;bottom:8px;background:#4d2645ed;color:#fff;padding:8px;border-radius:8px;font-size:11px;pointer-events:none}
+@media(max-width:760px) {
+  .arrangement-task-nav { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .arrangement-align-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .character-arrangement-dialog .motion-footer-actions > .primary { grid-column:1 / -1; }
+  /* Keep the native art measurable while the author uses the compact parameter view. */
+  .character-arrangement-dialog .motion-workspace-preview > .skin-preview > .skin-preview-content { display:flex; position:fixed; left:-12000px; top:0; width:960px; height:620px; visibility:hidden; pointer-events:none; }
+}

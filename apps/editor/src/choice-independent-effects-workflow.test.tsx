@@ -1,0 +1,42 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { applyWebPlayerAppearance, createProjectTemplate, defaultWebChoiceStateMotion, defaultWebLayoutMotionCue as cue, defaultWebPlayerSkin, DEFAULT_WEB_PLAYER_APPEARANCE, loadProject, readWebPlayerAppearance, saveProject, type CanonicalProject, type WebReadingObject } from "@world-studio/project-domain";
+import { SettingsWorkspace } from "./SettingsWorkspace";
+import { ChoiceStateEffectsDialog } from "./ChoiceStateEffectsDialog";
+import { applyReadingEffectFields, readingEffectChanges } from "./reading-effect-selection";
+import { CHOICE_STATE_REUSE_FIELDS } from "./choice-state-reuse";
+import { exportPlayerSkinPreset, importPlayerSkinPreset } from "./player-skin-preset";
+vi.mock("./player-skin-preview", () => ({ PlayerSkinPreview: ({ project, previewLabel, readingObject }: { project: CanonicalProject | null; previewLabel?: string; readingObject?: unknown }) => <output data-testid={previewLabel ? "states-demo" : "states-appearance"}>{JSON.stringify({ skin: project ? readWebPlayerAppearance(project)?.skin : null, readingObject })}</output> }));
+const scope = () => { const dialog = screen.queryByRole("dialog", { name: "各状态独立效果与试看" }); return dialog ? within(dialog) : screen; };
+const press = (name: string) => fireEvent.click(scope().getByRole("button", { name })), change = (name: string, value: string) => fireEvent.change(scope().getByLabelText(name), { target: { value } });
+const current = () => JSON.parse(screen.getByTestId("states-appearance").textContent!).skin;
+const object: WebReadingObject = { motion: { entrance: cue("entrance", "rise"), emphasis: cue("emphasis", "sway"), exit: cue("exit", "sink") }, choiceMotionTiming: { when: "hover", replay: "each", stop: "unmatch", retrigger: "restart" } };
+const project = () => applyWebPlayerAppearance(createProjectTemplate("分状态编辑", "018f08d8-71a1-7bc2-a627-2f4a843ee596"), { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin: { ...defaultWebPlayerSkin(), readingObjects: { choiceNumber: object } } });
+it("adopts multi-state cues, priority and trials once, saves a named style and restores everything through ordinary project and skin exchange", () => {
+  const base = project(), changed = vi.fn(); render(<SettingsWorkspace project={base} saveStatus="saved" onProjectChange={changed} onSave={() => {}} onClose={() => {}} />);
+  fireEvent.click(within(screen.getByRole("navigation", { name: "游戏界面分区" })).getByRole("button", { name: /阅读与选项/u })); press("选项编号"); press("阶段动效"); press("各状态独立效果与试看"); press("✧ 填入三态起点");
+  press("编辑焦点效果"); change("组件动效时长", "750"); press("响应与复制"); change("当前状态重播范围", "once"); press("优先级"); press("提高焦点优先级"); change("模拟悬停选项", "0"); change("模拟焦点选项", "0");
+  const demo = JSON.parse(screen.getByTestId("states-demo").textContent!); expect(demo.readingObject.choiceMotionTest).toMatchObject({ hovered: 0, focused: 0 }); expect(demo.skin.readingObjects.choiceNumber.choiceStateMotion.priority).toEqual(["focus", "hover", "current"]);
+  press("采用各状态效果"); const adopted = current().readingObjects.choiceNumber; expect(adopted.motion).toEqual(object.motion); expect(adopted.choiceMotionTiming).toEqual(object.choiceMotionTiming); expect(adopted.choiceStateMotion.states.focus.cue.duration).toBe(750);
+  expect(screen.getByRole("button", { name: "分支状态联动与试看" })).toBeDisabled(); press("撤销外观调整"); expect(current().readingObjects.choiceNumber.choiceStateMotion).toBeUndefined(); press("重做外观调整"); expect(current().readingObjects.choiceNumber).toEqual(adopted);
+  press("保存与复用"); change("阅读样式名称", "编号 · 三态引导"); press("保存当前对象样式"); press("应用玩家外观");
+  const saved = loadProject(saveProject(changed.mock.lastCall![0])), appearance = readWebPlayerAppearance(saved)!;
+  expect(saved.scripts).toEqual(base.scripts); expect(appearance.skin!.readingObjectPresets![0]!.object).toEqual(adopted); expect(importPlayerSkinPreset(exportPlayerSkinPreset(saved, appearance, "独立状态"), base, DEFAULT_WEB_PLAYER_APPEARANCE).appearance.skin).toEqual(appearance.skin);
+}, 60000);
+it("keeps invalid edits and saved motion presets inside the cancellable dialog and copies only visual data between states", () => {
+  const applied = vi.fn(), closed = vi.fn(); render(<ChoiceStateEffectsDialog object={object} target="choiceNumber" project={project()} reader={null} library={[]} onApply={applied} onClose={closed} />);
+  press("✧ 填入三态起点"); change("组件动效时长", "6000"); expect(screen.getByRole("button", { name: "采用各状态效果" })).toBeDisabled(); change("组件动效时长", "650");
+  press("编辑焦点效果"); press("响应与复制"); change("当前状态重播范围", "once"); change("复制状态效果来源", "hover"); press("仅复制视觉参数到焦点");
+  const copied = JSON.parse(screen.getByTestId("states-demo").textContent!).skin.readingObjects.choiceNumber.choiceStateMotion; expect(copied.states.focus.cue).toEqual(copied.states.hover.cue); expect(copied.states.focus.replay).toBe("once");
+  press("效果参数"); press("动效预设 · 保存与复用"); press("保存当前阶段"); change("动效预设名称", "焦点 · 局部呼吸"); press("保存为工程动效预设"); press("关闭动效预设库");
+  expect(applied).not.toHaveBeenCalled(); press("采用各状态效果"); expect(applied.mock.lastCall![1][0].name).toBe("焦点 · 局部呼吸"); expect(applied.mock.lastCall![0].choiceStateMotion.states.hover.cue.duration).toBe(650);
+  expect(object.choiceStateMotion).toBeUndefined(); expect(closed).toHaveBeenCalledTimes(1);
+}, 60000);
+it("borrows one state separately from activation, priority, legacy cues and other states; clear and additive restore remain explicit", () => {
+  const row = { enabled: true, replay: "each" as const, retrigger: "restart" as const, cue: cue("emphasis", "pulse") }, original = { ...object, choiceStateMotion: { ...defaultWebChoiceStateMotion(), enabled: false, states: { hover: row, focus: { ...row, cue: cue("emphasis", "glow") } } } }, source = { choiceStateMotion: { ...defaultWebChoiceStateMotion(), priority: ["focus", "hover", "current"] as const, states: { hover: { ...row, cue: cue("emphasis", "float") } } } };
+  const next = applyReadingEffectFields(original, source, ["choiceStateHover"], "choiceNumber"); expect(next.choiceStateMotion).toEqual({ ...original.choiceStateMotion, states: { ...original.choiceStateMotion.states, hover: source.choiceStateMotion.states.hover } }); expect(next.motion).toEqual(object.motion);
+  const activated = applyReadingEffectFields(next, source, ["choiceStateEnabled", "choiceStatePriority"], "choiceNumber"); expect(activated.choiceStateMotion!.enabled).toBe(true); expect(activated.choiceStateMotion!.states).toEqual(next.choiceStateMotion!.states);
+  expect(applyReadingEffectFields(original, {}, ["choiceStateHover"], "choiceNumber").choiceStateMotion!.states.hover).toBeUndefined(); expect(applyReadingEffectFields(original, {}, ["choiceStateHover"], "choiceNumber", true)).toEqual(original);
+  expect(applyReadingEffectFields(original, {}, Object.keys(CHOICE_STATE_REUSE_FIELDS) as (keyof typeof CHOICE_STATE_REUSE_FIELDS)[], "choiceNumber").choiceStateMotion).toBeUndefined(); expect(() => applyReadingEffectFields({}, source, ["choiceStateHover"], "name")).toThrow();
+  expect(readingEffectChanges(original, next).some(row => row.label.includes("各状态效果") && row.label.includes("悬停"))).toBe(true);
+});

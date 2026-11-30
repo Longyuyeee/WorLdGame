@@ -5,6 +5,8 @@ import { loadProject, migrateS0Project, type S0Project } from '@world-studio/pro
 import tiny from '../../../fixtures/projects/tiny/project.s0.json';
 import { PlayerShell } from './PlayerShell';
 import { PlayerPublicationTools } from './PlayerPublicationTools';
+import { IDBFactory } from 'fake-indexeddb';
+import { IndexedDbWorldPlayerSaveStoreV3 } from './player-save-store';
 
 afterEach(() => { cleanup(); document.body.replaceChildren(); localStorage.clear(); vi.restoreAllMocks(); });
 const project = loadProject(migrateS0Project(tiny as S0Project).files);
@@ -76,4 +78,62 @@ it('routes backup preparation to the latest mounted callback and removes the bri
   expect(tools.dispatchEvent(new Event('world-open-save-backup', { cancelable: true }))).toBe(false); expect(first).toHaveBeenCalledOnce();
   view.rerender(<PlayerPublicationTools onOpenBackup={next} />); tools.dispatchEvent(new Event('world-open-save-backup', { cancelable: true })); expect(next).toHaveBeenCalledOnce(); expect(first).toHaveBeenCalledOnce();
   view.unmount(); expect(tools.dispatchEvent(new Event('world-open-save-backup', { cancelable: true }))).toBe(true);
+});
+
+it.each([false, true])('returns from publication backup to the same expanded information and focus (reading menu: %s)', async menu => {
+  const { root, tools, details } = fixture();
+  const backup = document.createElement('button'); backup.textContent = '备份游玩进度';
+  backup.onclick = () => { tools.dispatchEvent(new Event('world-open-save-backup', { cancelable: true })); };
+  details.append(backup);
+  render(<PlayerShell project={project} saveStore={new IndexedDbWorldPlayerSaveStoreV3(new IDBFactory())} />, { container: root });
+  if (menu) {
+    fireEvent.click(screen.getByRole('button', { name: /开始故事/ })); await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: '打开阅读菜单' }));
+  }
+  const hash = root.querySelector('main')!.dataset.runtimeStateHash;
+  details.open = true; backup.focus(); fireEvent.click(backup);
+  expect(screen.getByRole('dialog', { name: '存读档槽位' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '关闭存读档' })).toHaveTextContent('返回游戏信息');
+  fireEvent.click(screen.getByRole('button', { name: '关闭存读档' })); await act(async () => {});
+  expect(details.open).toBe(true); expect(backup).toHaveFocus();
+  expect(tools.closest(menu ? '[role="dialog"]' : '.player-title-screen')).not.toBeNull();
+  expect(root.querySelector('main')!.dataset.runtimeStateHash).toBe(hash);
+  if (menu) {
+    fireEvent.click(screen.getByRole('button', { name: '返回故事' }));
+    fireEvent.click(screen.getByRole('button', { name: '存读档' }));
+    fireEvent.click(screen.getByRole('button', { name: '关闭存读档' })); await act(async () => {});
+    expect(screen.queryByRole('dialog', { name: '阅读菜单' })).not.toBeInTheDocument();
+  }
+});
+
+it.each([false, true])('opens a separate version panel and returns to its origin without advancing (reading menu: %s)', async menu => {
+  const { root, tools, details } = fixture();
+  render(<PlayerShell project={project} />, { container: root });
+  if (menu) {
+    fireEvent.click(screen.getByRole('button', { name: /开始故事/ })); await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: '打开阅读菜单' }));
+  }
+  const hash = root.querySelector('main')!.dataset.runtimeStateHash;
+  const summary = details.querySelector('summary')!; summary.focus(); fireEvent.click(summary);
+  const manager = screen.getByRole('dialog', { name: '版本与离线' });
+  expect(manager.contains(tools)).toBe(true); expect(details.open).toBe(true);
+  expect(root.querySelector('.player-stage')).toHaveAttribute('inert');
+  fireEvent.keyDown(window, { key: 'Escape' }); await act(async () => {});
+  expect(screen.queryByRole('dialog', { name: '版本与离线' })).not.toBeInTheDocument();
+  expect(summary).toHaveFocus(); expect(root.querySelector('main')!.dataset.runtimeStateHash).toBe(hash);
+  if (menu) expect(screen.getByRole('dialog', { name: '阅读菜单' }).contains(tools)).toBe(true);
+});
+
+it('returns from backup to the version panel and skips hidden controls in its keyboard cycle', async () => {
+  const { root, tools, details, action } = fixture();
+  const backup = document.createElement('button'); backup.textContent = '备份游玩进度';
+  backup.onclick = () => { tools.dispatchEvent(new Event('world-open-save-backup', { cancelable: true })); }; details.append(backup);
+  render(<PlayerShell project={project} saveStore={new IndexedDbWorldPlayerSaveStoreV3(new IDBFactory())} />, { container: root });
+  fireEvent.click(details.querySelector('summary')!);
+  backup.focus(); fireEvent.click(backup);
+  fireEvent.click(screen.getByRole('button', { name: '关闭存读档' })); await act(async () => {});
+  expect(screen.getByRole('dialog', { name: '版本与离线' }).contains(tools)).toBe(true);
+  expect(backup).toHaveFocus(); action.hidden = true;
+  screen.getByRole('button', { name: '返回标题' }).focus();
+  fireEvent.keyDown(window, { key: 'Tab' }); expect(backup).toHaveFocus();
 });

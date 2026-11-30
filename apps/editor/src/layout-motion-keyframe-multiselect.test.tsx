@@ -1,0 +1,26 @@
+import { useRef,useState } from "react";
+import { fireEvent,render,screen } from "@testing-library/react";
+import { afterEach,expect,it,vi } from "vitest";
+import type { WebLayoutMotionCustom } from "@world-studio/project-domain";
+import { LayoutMotionKeyframeSettings } from "./LayoutMotionKeyframeSettings";
+const custom:WebLayoutMotionCustom={path:"once",tracks:{rotate:{from:0,to:8,via:[{at:20,value:-10},{at:40,value:18},{at:60,value:5},{at:80,value:-8}]},scale:{from:100,to:103}}};
+afterEach(()=>vi.unstubAllGlobals());
+function setup(){vi.stubGlobal("PointerEvent",MouseEvent);const changed=vi.fn(),preview=vi.fn();function Host(){const [value,setValue]=useState(custom),[track,setTrack]=useState<"rotate"|"scale">("rotate"),memory=useRef(new Map<string,unknown>());return <LayoutMotionKeyframeSettings custom={value} track={track} clipboardMemory={memory.current} onTrack={v=>setTrack(v as "rotate"|"scale")} onChange={v=>{changed(v);setValue(v);}} onPreview={preview} onPosition={()=>{}}/>;}render(<Host/>);const svg=screen.getByRole("group",{name:"旋转关键帧曲线"});svg.getBoundingClientRect=()=>({left:0,top:0,x:0,y:0,width:300,height:160,right:300,bottom:160,toJSON(){return this;}});return {svg,changed,preview};}
+const dot=(i:number)=>screen.getByRole("button",{name:`选择旋转关键帧${i+1}`}),click=(name:string)=>fireEvent.click(screen.getByRole("button",{name})),change=(label:string,value:string)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
+it("supports additive and shift range selection, selection-only time bands and cancellation without writing history",()=>{
+ const t=setup();fireEvent.click(dot(1));fireEvent.click(dot(3),{ctrlKey:true});expect(dot(1)).toHaveAttribute("aria-pressed","true");expect(dot(3)).toHaveAttribute("aria-pressed","true");fireEvent.click(dot(1),{ctrlKey:true});expect(dot(1)).toHaveAttribute("aria-pressed","false");fireEvent.click(dot(4),{shiftKey:true});expect(screen.getByText("已选 4 / 6 点")).toBeInTheDocument();
+ click("时间框选");fireEvent.pointerDown(t.svg,{button:0,clientX:70,clientY:100});fireEvent.pointerMove(t.svg,{clientX:180,clientY:30});fireEvent.pointerUp(t.svg);expect(screen.getByText("已选 3 / 6 点")).toBeInTheDocument();
+ fireEvent.pointerDown(t.svg,{button:0,clientX:25,clientY:100});fireEvent.pointerMove(t.svg,{clientX:275,clientY:30});fireEvent.keyDown(t.svg,{key:"Escape"});fireEvent.pointerUp(t.svg);expect(screen.getByText("已选 3 / 6 点")).toBeInTheDocument();expect(t.changed).not.toHaveBeenCalled();
+});
+it("drags and keyboard nudges a selected group once, cancels a live gesture and keeps the group on attribute switches",()=>{
+ const t=setup();fireEvent.click(dot(1));fireEvent.click(dot(2),{ctrlKey:true});fireEvent.pointerDown(dot(1),{button:0,clientX:100,clientY:50});fireEvent.pointerMove(dot(1),{clientX:125.2,clientY:38.4});expect(t.changed).not.toHaveBeenCalled();expect(t.preview.mock.lastCall![0].tracks.rotate.via[0].at).toBe(30);fireEvent.pointerUp(dot(1));expect(t.changed).toHaveBeenCalledTimes(1);expect(t.changed.mock.lastCall![0].tracks.rotate.via[1].at).toBe(50);expect(dot(2)).toHaveAttribute("aria-pressed","true");
+ fireEvent.pointerDown(dot(1),{button:0,clientX:100,clientY:50});fireEvent.pointerMove(dot(1),{clientX:115,clientY:40});fireEvent(window,new Event("blur"));fireEvent.pointerUp(dot(1));expect(t.changed).toHaveBeenCalledTimes(1);fireEvent.keyDown(dot(2),{key:"ArrowUp",shiftKey:true});expect(t.changed).toHaveBeenCalledTimes(2);expect(t.changed.mock.lastCall![0].tracks.scale).toEqual(custom.tracks.scale);
+ change("关键帧属性","scale");change("关键帧属性","rotate");expect(screen.getByText("已选 2 / 6 点")).toBeInTheDocument();
+});
+it("previews common adjustments without saving, rejects collisions, applies once and resets the recipe to avoid accidental repeats",()=>{
+ const t=setup();click("选中所有中间帧");fireEvent.click(screen.getByText("选中点共同调整 · 4点"));change("选中关键帧时间偏移","3");change("选中关键帧起伏幅度","50");change("选中关键帧幅度中心","custom");change("选中关键帧自定中心数值","0");change("选中关键帧共同缓动","ease-in-out");click("静止预览共同调整");expect(t.changed).not.toHaveBeenCalled();expect(t.preview.mock.lastCall![0].tracks.rotate.via).toEqual([{at:23,value:-5},{at:43,value:9},{at:63,value:2.5},{at:83,value:-4}]);
+ change("选中关键帧时间偏移","30");expect(screen.getByRole("button",{name:"退出共同调整预览"})).toBeEnabled();click("退出共同调整预览");expect(t.preview.mock.lastCall![0]).toBeNull();expect(screen.getByRole("button",{name:"应用选中点调整"})).toBeDisabled();change("选中关键帧时间偏移","3");click("应用选中点调整");expect(t.changed).toHaveBeenCalledTimes(1);expect(t.changed.mock.lastCall![0].tracks.rotate.easings).toEqual(["linear","ease-in-out","ease-in-out","ease-in-out","ease-in-out"]);expect(screen.getByLabelText("选中关键帧时间偏移")).toHaveValue(0);expect(screen.getByRole("button",{name:"应用选中点调整"})).toBeDisabled();
+});
+it("includes endpoints in value adjustments but preserves their time and deletes selected interiors only",()=>{
+ const t=setup();fireEvent.click(dot(0));fireEvent.click(dot(3),{shiftKey:true});fireEvent.keyDown(dot(1),{key:"ArrowRight"});expect(t.changed).not.toHaveBeenCalled();fireEvent.keyDown(dot(1),{key:"ArrowUp"});expect(t.changed.mock.lastCall![0].tracks.rotate.from).toBe(1);click("移除选中中间帧");expect(t.changed.mock.lastCall![0].tracks.rotate).toEqual({from:1,to:8,via:[{at:80,value:-8}]});
+});

@@ -1,6 +1,7 @@
 import {
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type CompositionEvent,
@@ -29,6 +30,7 @@ export interface TransactionalTextareaProps
   /** Return false to retain a rejected buffer and prevent navigation. */
   readonly onCommit: (value: string, reason: TextCommitReason) => unknown;
   readonly onDirtyChange?: (dirty: boolean) => void;
+  readonly onBufferChange?: (field: HTMLTextAreaElement) => void;
   readonly onEscapeWhenClean?: (() => void) | undefined;
   readonly commitDelayMs?: number;
   readonly controlRef?: Ref<TransactionalTextareaHandle>;
@@ -39,6 +41,7 @@ export function TransactionalTextarea({
   value,
   onCommit,
   onDirtyChange,
+  onBufferChange,
   onEscapeWhenClean,
   controlRef,
   onNavigate,
@@ -46,6 +49,7 @@ export function TransactionalTextarea({
   ...textareaProps
 }: TransactionalTextareaProps) {
   const [draft, setDraft] = useState(value);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
   const [dirty, setDirty] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const composingRef = useRef(false);
@@ -84,6 +88,9 @@ export function TransactionalTextarea({
   };
 
   useImperativeHandle(controlRef, () => ({ commit: () => !composingRef.current && commit(draft, "shortcut") }));
+  useLayoutEffect(() => {
+    if (fieldRef.current) onBufferChange?.(fieldRef.current);
+  }, [draft, onBufferChange]);
 
   const scheduleCommit = (nextValue: string) => {
     clearTimer();
@@ -165,6 +172,7 @@ export function TransactionalTextarea({
   return (
     <textarea
       {...textareaProps}
+      ref={fieldRef}
       value={draft}
       data-input-state={composingRef.current ? "composing" : dirty ? "buffered" : "committed"}
       onChange={(event) => {

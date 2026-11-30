@@ -1,0 +1,25 @@
+.character-mix-recipes { display:grid;gap:12px; }
+.character-mix-recipes > header { display:grid;gap:6px; }
+.character-mix-recipes > header p { font-size:12px;opacity:.75; }
+.mix-recipe-nav { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+.mix-recipe-nav button { min-height:38px;min-width:0;padding:6px; }
+.mix-recipe-actions { display:flex;flex-wrap:wrap;gap:8px; }
+.mix-recipe-actions button { flex:1;min-height:40px; }
+.mix-recipe-source { font-size:12px;opacity:.75; }
+.mix-recipe-dials { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.mix-recipe-dials > span { display:grid;gap:4px;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--wg-color-accent,#9873e8) 8%,transparent);font-size:12px; }
+.mix-recipe-dials > span[data-phase="entrance"] { border-left:3px solid #5b9cdb; }
+.mix-recipe-dials > span[data-phase="idle"] { border-left:3px solid #47aa94; }
+.mix-recipe-dials > span[data-phase="reaction"] { border-left:3px solid #c981d2; }
+.mix-recipe-dials > span[data-phase="exit"] { border-left:3px solid #d7a257; }
+.mix-recipe-dials small { opacity:.7;overflow-wrap:anywhere; }
+.mix-recipe-details > summary { cursor:pointer;padding-block:8px;font-size:13px; }
+.character-motion-mixer:has(.character-mix-recipes) > header { display:none; }
+.motion-workspace:has(.character-mix-recipes) .motion-next-task { display:none; }
+.mix-recipe-phase-checks { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px; }
+.mix-recipe-trash { display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;border:1px solid var(--wg-color-border-default,#8883);border-radius:10px;font-size:12px; }
+.character-mix-recipes .mix-panel p { font-size:13px;line-height:1.6; }
+@media(min-width:761px) {
+  .character-motion-mixer:has(.character-mix-recipes) > .mix-phase-nav { display:none; }
+  .character-mix-recipes > label:has(select[aria-label="选择搭配配方"]) { position:sticky;top:46px;z-index:2;padding:4px;border-radius:10px;background:var(--wg-color-bg-surface-1,#fff); }
+}

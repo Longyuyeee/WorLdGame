@@ -1,0 +1,2 @@
+/* Native layout/state rules use !important; hidden author content must stay hidden in every state. */
+.player-shell [data-native-structure-hidden="true"][data-native-object][data-native-object][data-native-object][data-native-object][data-native-object][data-native-object][data-native-object][data-native-object][data-native-object][data-native-object]{display:none!important}

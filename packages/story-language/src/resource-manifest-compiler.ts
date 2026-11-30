@@ -1,5 +1,5 @@
 import type { EntityId, SceneResourceManifest, StoryProject } from "@world-studio/story-core";
-import { storyMotionError } from "@world-studio/story-core";
+import { storyMotionError, backgroundEffectError, isBackgroundTransition, stageEffectError, readStageEffect,stageParticleBurstTextureIds,stageEffectRenderedTextureIds,sceneVoiceMarkerAssets } from "@world-studio/story-core";
 import {
   CAMERA_GEOMETRY_PARAMETERS,
   DIRECTIVE_PARAMETERS,
@@ -122,7 +122,7 @@ function parseArguments(node: DirectiveNode, sceneId: string, diagnostics: Resou
 
 function statementId(node: StorySyntaxNode): string | undefined {
   if (node.kind === "directive" || node.kind === "choice" || node.kind === "checkpoint" || node.kind === "end") return node.id;
-  if (node.kind === "dialogue") return node.statementId;
+  if (node.kind === "dialogue" || node.kind === "narration") return node.statementId;
   return undefined;
 }
 
@@ -158,9 +158,10 @@ export function compileSceneResourceManifest(
     let activeBackground: string | undefined;
     const activeCharacters = new Map<string, string>();
     const activeAudio = new Map<string, string>();
+    const activeEffectTextures = new Map<number, readonly string[]>();
     const currentAssets = (transient: readonly string[] = []): readonly string[] => {
       const result = [activeBackground, ...[...activeCharacters.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([, asset]) => asset),
-        ...[...activeAudio.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([, asset]) => asset), ...transient]
+        ...[...activeAudio.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([, asset]) => asset), ...[...activeEffectTextures.values()].flat(), ...transient]
         .filter((value): value is string => value !== undefined);
       return [...new Set(result)];
     };
@@ -171,6 +172,7 @@ export function compileSceneResourceManifest(
         const semanticsMatch = projected?.id === id && (
           (node.kind === "directive" && projected.kind === "direction" && node.command === projected.command) ||
           (node.kind === "dialogue" && projected.kind === "dialogue") ||
+          (node.kind === "narration" && projected.kind === "narration") ||
           (node.kind === "choice" && projected.kind === "choice") ||
           (node.kind === "checkpoint" && projected.kind === "checkpoint") ||
           (node.kind === "end" && projected.kind === "end")
@@ -195,6 +197,10 @@ export function compileSceneResourceManifest(
         message: `@${node.command} action is invalid: ${actionSource ?? ""}`, sceneId: scene.id,
         statementId: node.id, line: node.range.start.line });
       if (action !== undefined) {
+        if (node.command === "camera" && action === "effect") {
+          const error = stageEffectError(Object.fromEntries(parsed.parameters));
+          if (error) diagnostics.push({code:"INVALID_ACTION_PARAMETER",severity:"error",message:error,sceneId:scene.id,statementId:node.id,line:node.range.start.line});
+        }
         const motionError = storyMotionError(node.command, action, Object.fromEntries(parsed.parameters));
         if (motionError) diagnostics.push({ code: "INVALID_ACTION_PARAMETER", severity: "error", message: motionError, sceneId: scene.id, statementId: node.id, line: node.range.start.line });
         const actionParameters = new Set(directiveActionParameters(node.command, action));
@@ -296,10 +302,12 @@ export function compileSceneResourceManifest(
       if (duration !== undefined && !/^\d+(?:\.\d+)?(?:ms|s)$/.test(duration)) diagnostics.push({ code: "INVALID_DURATION", severity: "error",
         message: "duration/fade must use an explicit ms or s unit", sceneId: scene.id, statementId: node.id, line: node.range.start.line });
       const transition = parsed.parameters.get("transition");
-      if (transition !== undefined && !isStageTransition(transition)) diagnostics.push({ code: "INVALID_STAGE_TRANSITION", severity: "error",
+      const backgroundError = node.command === "background" ? backgroundEffectError(Object.fromEntries(parsed.parameters)) : undefined;
+      if (backgroundError) diagnostics.push({ code: "INVALID_STAGE_TRANSITION", severity: "error", message: backgroundError, sceneId: scene.id, statementId: node.id, line: node.range.start.line });
+      if (node.command !== "background" && transition !== undefined && !isStageTransition(transition)) diagnostics.push({ code: "INVALID_STAGE_TRANSITION", severity: "error",
         message: "transition must be fade|dissolve|slide", sceneId: scene.id, statementId: node.id, line: node.range.start.line });
       const requiresAsset = action !== undefined && (directiveActionRequiresAsset(node.command, action) || node.command === "show" && parsed.parameters.get("motion") === "fade-out");
-      const dependencies = [requiresAsset ? assetId : undefined, requiresAsset ? parsed.parameters.get("transitionAsset") : undefined]
+      const dependencies = [requiresAsset ? assetId : undefined, requiresAsset || node.command === "background" ? parsed.parameters.get("transitionAsset") : undefined, parsed.parameters.get("effectTextureAssetId"),...stageParticleBurstTextureIds(parsed.parameters.get("effectParticleBursts")),...sceneVoiceMarkerAssets(parsed.parameters.get("voiceMarkers"))]
         .filter((value): value is string => value !== undefined);
       const validDependencies: string[] = [];
       for (const dependency of dependencies) {
@@ -313,13 +321,19 @@ export function compileSceneResourceManifest(
       const validPrimaryAsset = assetId !== undefined && validDependencies.includes(assetId) ? assetId : undefined;
       let exitingCharacterAsset: string | undefined;
       let transitioningBackgroundAsset: string | undefined;
+      let outgoingEffectTexture: readonly string[] | undefined;
       if (action !== undefined) {
-        if (node.command === "background") {
+        if (node.command === "camera" && action === "effect") {
+          const p=readStageEffect(Object.fromEntries(parsed.parameters));
+          outgoingEffectTexture=activeEffectTextures.get(p.layer);
+          if(p.enabled&&stageEffectRenderedTextureIds(p).length)activeEffectTextures.set(p.layer,stageEffectRenderedTextureIds(p).filter(id=>validDependencies.includes(id)));
+          else activeEffectTextures.delete(p.layer);
+        } else if (node.command === "background") {
           if (action === "clear") {
-            if (transition !== undefined && isStageTransition(transition)) transitioningBackgroundAsset = activeBackground;
+            if (isBackgroundTransition(transition)) transitioningBackgroundAsset = activeBackground;
             activeBackground = undefined;
           } else if (validPrimaryAsset !== undefined) {
-            if (transition !== undefined && isStageTransition(transition)) transitioningBackgroundAsset = activeBackground;
+            if (isBackgroundTransition(transition)) transitioningBackgroundAsset = activeBackground;
             activeBackground = validPrimaryAsset;
           }
         } else if (node.command === "show" && SAFE_STAGE_SLOT.test(slot)) {
@@ -341,7 +355,8 @@ export function compileSceneResourceManifest(
       const transientDependencies = [
         ...validDependencies.filter((dependency) => dependency !== validPrimaryAsset),
         ...(transitioningBackgroundAsset === undefined ? [] : [transitioningBackgroundAsset]),
-        ...(exitingCharacterAsset === undefined ? [] : [exitingCharacterAsset])
+        ...(exitingCharacterAsset === undefined ? [] : [exitingCharacterAsset]),
+        ...(outgoingEffectTexture??[])
       ];
       requiredByStatement.set(node.id, currentAssets(transientDependencies));
     }

@@ -648,6 +648,7 @@ export function continueFormalPreviewToBreakpoints(state: FormalPreviewState, br
 export function selectFormalPreviewChoice(state: FormalPreviewState, optionId: string): FormalPreviewState {
   const pending = state.runtimeState?.pendingChoice ?? null;
   if (state.status !== "waiting-choice" || state.program === null || state.historySession === null || state.runtimeState === null || pending === null) return state;
+  if (pending.options.some(option=>option.optionId === optionId && option.disabled)) return state;
   if (!pending.options.some((option) => option.optionId === optionId)) return controlDiagnostic(state, "PREVIEW_CHOICE_MISSING", `选择项不存在：${optionId}`);
   const future = state.historySession.entries[state.historySession.cursor]?.input;
   if (future?.kind === "choiceSelected" && future.optionId === optionId) return forwardFormalPreview(state);

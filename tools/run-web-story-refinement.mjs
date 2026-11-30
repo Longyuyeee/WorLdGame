@@ -30,7 +30,7 @@ async function file(trigger, name) { const event = page.waitForEvent('download')
 async function issue(sceneName, id, text, category = 'text') {
   await scene(sceneName); await view('写作'); await select(id);
   if (await page.getByRole('button', { name: '打开预览', exact: true }).count()) await page.getByRole('button', { name: '打开预览', exact: true }).click();
-  const options = page.locator('.preview-run-options'); if (!await options.evaluate(el => el.open)) await options.locator('summary').click();
+  await page.getByRole('button', { name: '选择试玩起点', exact: true }).click();
   await page.getByRole('button', { name: '从当前语句运行', exact: true }).click(); await page.getByRole('button', { name: '记录问题', exact: true }).click();
   await page.getByLabel('校订问题描述', { exact: true }).fill(text); await page.getByLabel('校订问题类型', { exact: true }).selectOption(category);
   await page.getByRole('button', { name: '保存校订记录', exact: true }).click(); await page.getByRole('button', { name: '退出试玩', exact: true }).click();

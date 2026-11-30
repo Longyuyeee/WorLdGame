@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { createProjectTemplate, saveProject, type ProjectLifecycleSession } from '@world-studio/project-domain';
 import { ProjectHome, type ProjectHomeActions } from './project-home';
@@ -10,6 +10,17 @@ const session: ProjectLifecycleSession = { project, projectId: project.manifest.
 const actions = (importArchive: ProjectHomeActions['importArchive']): ProjectHomeActions => ({ create: async () => session, openDirectory: async () => session, openRecent: async () => session, openExample: async () => session, openN23Benchmark: async () => session, openN42MediaStage: async () => session, importArchive, exportArchive: vi.fn() });
 const upload = () => fireEvent.change(screen.getByLabelText('导入工程 ZIP'), { target: { files: [new File(['zip'], 'story.zip')] } });
 const warned = () => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; };
+
+it('aborts a pending directory identity choice on unmount without entering the selected source', async () => {
+  const enter = vi.fn(); let choice: unknown;
+  const commands = { ...actions(vi.fn()), openDirectory: async (options?: ProjectArchiveImportOptions) => {
+    options?.onProgress?.('choosing'); choice = await options?.onConflict?.({ title: 'directory', existing: undefined, suggestedTitle: 'copy', context: 'directory' });
+    options?.signal?.throwIfAborted(); return session;
+  } };
+  const view = render(<ProjectHome recent={[]} actions={commands} onEnter={enter} />);
+  fireEvent.click(screen.getByRole('button', { name: '打开工程目录' })); await screen.findByRole('dialog', { name: '选择工程打开方式' });
+  await act(async () => view.unmount()); expect(choice).toEqual({ kind: 'cancel' }); expect(enter).not.toHaveBeenCalled(); expect(warned()).toBe(false);
+});
 
 it('shows phase feedback and cancels verification without entering or retaining a busy state; same file can retry', async () => {
   const enter = vi.fn(); const importer = vi.fn<ProjectHomeActions['importArchive']>().mockImplementationOnce(async (_file, options) => {
@@ -52,8 +63,9 @@ it('explains a wrong file, focuses recovery, and retries the same input without 
 it('clears selection advice when opening another task and leaves the migration guide available', async () => {
   const enter = vi.fn(); render(<ProjectHome recent={[]} actions={actions(async () => { throw new ProjectImportSelectionError('PLAYER_SAVE'); })} onEnter={enter}/>);
   upload(); await screen.findByRole('alert', { name: '这是玩家进度备份，不是创作工程' });
+  fireEvent.click(within(screen.getByRole('dialog', { name: '导入文件提示' })).getByRole('button', { name: '关闭' }));
   fireEvent.click(screen.getByRole('button', { name: '打开示例工程' })); await waitFor(() => expect(enter).toHaveBeenCalledWith(session));
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument(); expect(screen.getByText('换电脑或恢复备份，应该选哪个文件？')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument(); expect(screen.getByRole('button', { name: '导入与恢复帮助' })).toBeInTheDocument();
 });
 it('does not publish late selection guidance after cancellation', async () => {
   let fail: (error: Error) => void = () => {};

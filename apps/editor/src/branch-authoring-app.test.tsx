@@ -1,4 +1,6 @@
+import { chooseEditorControl } from "./editor-workspace-test-controls";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createProjectTemplate, type CanonicalProject } from "@world-studio/project-domain";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { ChoiceInspector } from "./ChoiceInspector";
@@ -26,7 +28,7 @@ describe("branch authoring controls", () => {
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ options: [expect.objectContaining({ id: "new_option", targetSceneId: "scene_c" }), expect.objectContaining({ id: "option_a" })] }));
     fireEvent.click(screen.getByRole("button", { name: "放弃修改" }));
     expect(screen.getAllByLabelText("选项文本")).toHaveLength(2); expect(onDirtyChange).toHaveBeenLastCalledWith(false);
-    fireEvent.click(screen.getByRole("button", { name: "进入选项 1 的目标场景" })); expect(onOpenTarget).toHaveBeenCalledWith("scene_a");
+    fireEvent.click(screen.getByRole("button", { name: "进入选项 1 的目标场景" })); expect(onOpenTarget).toHaveBeenCalledWith("scene_a", "option_a");
     fireEvent.click(screen.getByRole("button", { name: "编辑选项 2" }));
     expect(screen.getByRole("button", { name: "编辑选项 1" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: "编辑选项 2" })).toHaveAttribute("aria-expanded", "true");
@@ -43,12 +45,44 @@ describe("branch authoring controls", () => {
   it("navigates to a branch scene and returns to the original stable choice in the real App", async () => {
     const view = render(<App initialProject={fixture()} autosaveDebounceMs={60_000} />);
     fireEvent.click(view.container.querySelector<HTMLButtonElement>("#statement-card-choice")!);
-    fireEvent.click(screen.getByRole("button", { name: "进入选项 1 的目标场景" }));
-    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-context-scene-id", "scene_a");
+    fireEvent.click(screen.getByRole("button", { name: "编辑选项 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "进入选项 2 的目标场景" }));
+    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-context-scene-id", "scene_b");
     expect(screen.getByRole("button", { name: "返回分支" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "返回分支" }));
     expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-context-statement-id", "choice");
     expect(screen.getByRole("form", { name: "选择类型化参数" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "编辑选项 2" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "进入选项 2 的目标场景" })).toHaveFocus();
+  });
+  it("stages destinations inside the branch and only commits those referenced when confirming", () => {
+    const project = createProjectTemplate("新建分支场景", "branch-scenes-draft-833");
+    const changed = vi.fn<(project: CanonicalProject) => void>();
+    render(<App initialProject={project} onCanonicalProjectChange={changed} autosaveDebounceMs={60_000} />);
+    fireEvent.click(screen.getByRole("button", { name: "添加分支" }));
+    const branch = within(screen.getByRole("dialog", { name: "添加故事分支" }));
+    fireEvent.change(branch.getByLabelText("选择提示"), { target: { value: "接下来去哪里？" } });
+    fireEvent.change(branch.getByLabelText("选项 1 的文字"), { target: { value: "去海边" } });
+    fireEvent.change(branch.getByLabelText("选项 2 的文字"), { target: { value: "去山上" } });
+    const stageScene = (index: number, title: string) => {
+      fireEvent.click(branch.getByRole("button", { name: `为选项 ${index} 新建场景` }));
+      const edit = within(screen.getByRole("dialog", { name: "创建场景" }));
+      fireEvent.change(edit.getByLabelText("新场景名称"), { target: { value: title } });
+      fireEvent.click(edit.getByRole("button", { name: "设为选项目标" }));
+    };
+    stageScene(1, "弃用的地点");
+    stageScene(1, "港口");
+    stageScene(2, "山顶");
+    expect(branch.getByLabelText("选择提示")).toHaveValue("接下来去哪里？");
+    expect(branch.getByLabelText("选项 1 的文字")).toHaveValue("去海边");
+    expect(branch.getByLabelText("选项 2 的文字")).toHaveValue("去山上");
+    expect(changed).not.toHaveBeenCalled();
+    fireEvent.click(branch.getByRole("button", { name: "插入分支" }));
+    const result = changed.mock.lastCall?.[0];
+    expect(result?.scenes.map(scene => scene.title)).toEqual(["Start", "港口", "山顶"]);
+    expect(result?.scripts[project.manifest.entrySceneId]?.statements).toContainEqual(expect.objectContaining({
+      kind: "choice", options: [expect.objectContaining({ label: "去海边", targetSceneId: result?.scenes[1]?.id }), expect.objectContaining({ label: "去山上", targetSceneId: result?.scenes[2]?.id })],
+    }));
   });
   it("marks generated assignments and conditions dirty, discards controlled values, and rejects wrong types without changing source", async () => {
     const view = render(<App initialProject={fixture()} autosaveDebounceMs={60_000} />);
@@ -78,7 +112,7 @@ describe("branch authoring controls", () => {
     fireEvent.change(screen.getByLabelText("条件表达式（可手动编辑复杂条件）"), { target: { value: "(count +" } });
     fireEvent.click(screen.getByRole("button", { name: "应用修改" })); expect(screen.getByRole("alert")).toHaveTextContent("不完整");
     expect(publish).toBeDisabled(); fireEvent.click(screen.getByRole("button", { name: "放弃修改" })); expect(publish).toBeEnabled();
-    fireEvent.click(screen.getByRole("tab", { name: "Script" }));
+    chooseEditorControl("tab", "脚本");
     expect((screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement).value).toContain("count + 2");
     expect((screen.getByLabelText("权威脚本编辑器") as HTMLTextAreaElement).value).toContain("ready && count >= 2");
   });

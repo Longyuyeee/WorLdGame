@@ -2,6 +2,8 @@
 export class ImageResourceBudgetError extends Error {
   override readonly name = "ImageResourceBudgetError";
 }
+/** Another preparation can release its temporary reservation. */
+export class ImageRenderBudgetBusyError extends ImageResourceBudgetError {}
 /** An abandoned native decode still owns memory; unlike a full live budget,
  * this can become available only when that physical operation settles. */
 export class OrdinaryImageRetiringError extends ImageResourceBudgetError {}

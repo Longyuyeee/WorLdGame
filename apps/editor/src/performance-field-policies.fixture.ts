@@ -1,0 +1,12 @@
+import {performanceObjectsFixture} from './performance-objects.fixture';
+import {createStudioSessionFromCanonical} from './studio-session';
+import type {PerformanceArrangement,PerformanceCue} from './performance-arrangement';
+import {defaultPerformancePartRecipe,type PerformancePartRecipe} from './performance-part-reuse';
+export function performanceFieldPoliciesFixture(){
+ const project=performanceObjectsFixture(),scene=createStudioSessionFromCanonical(project).project.scenes[0]!;
+ const source:PerformanceCue={id:'source',command:'show',at:0,parameters:{action:'show',asset:'actor',slot:'left',x:'25',motion:'float',motionDuration:'2400ms',motionLoop:'true',motionOffsetX:'10',motionOffsetY:'-12',motionRotation:'1',motionScale:'1.008',motionEasing:'ease-in',motionEnter:'rise-in',motionEnterDuration:'800ms',motionIdleDelay:'100ms',motionReaction:'nod',motionReactionDuration:'500ms',motionReactionRepeat:'2',motionReactionDelay:'150ms',motionReaction2:'shake',motionReaction2Duration:'250ms',motionReaction2Delay:'200ms',motionExit:'slide-out',motionExitDuration:'700ms',motionExitDirection:'left',motionExitDistance:'96',motionExitAfter:'after-reaction',motionExitDelay:'300ms'}};
+ const target:PerformanceCue={id:'target',command:'show',at:100,parameters:{action:'show',asset:'actor_alt',slot:'right',x:'75',motion:'breathe',motionDuration:'1600ms',motionEasing:'ease-out',motionOffsetX:'3',motionOffsetY:'-4',motionRotation:'2',motionScale:'1.01',motionPath:'bezier',motionControl1X:'0',motionControl1Y:'-2',motionControl2X:'2',motionControl2Y:'-2',motionEnter:'fade-in',motionEnterDuration:'400ms',motionReaction:'pulse',motionReactionDuration:'900ms',motionReactionDelay:'300ms',motionReaction2:'nod',motionReaction2Duration:'700ms',motionReaction2Delay:'400ms',motionExit:'fade-out',motionExitDuration:'500ms',motionExitAfter:'at-time',motionExitDelay:'1000ms',channel:'custom.owner'}};
+ const later={...target,id:'later',at:5000,parameters:{...target.parameters,x:'60'}},arrangement:PerformanceArrangement={cues:[source,target,later],waitForEnd:true,hold:100,restoreText:true};
+ return {project,scene,source,target,later,arrangement};
+}
+export function keepPerformanceFieldRecipe(source:Pick<PerformanceCue,'command'|'parameters'>):PerformancePartRecipe{const r=defaultPerformancePartRecipe(source);return {groups:Object.fromEntries(Object.keys(r.groups).map(k=>[k,'keep'])),phases:Object.fromEntries(Object.keys(r.phases).map(k=>[k,{mode:'keep',content:'all'}]))};}

@@ -675,6 +675,22 @@ describe("N31-E11 canonical Runtime Session Save", () => {
     })]);
   });
 
+  it('keeps the cropped range and its media owner through pause and resume', () => {
+    const audio = (instructionId: string, parameters: Record<string, string>) => ({ instructionId, opcode: 'direction' as const,
+      operands: { command: 'audio', parameters: { bus: 'bgm', ...parameters } } });
+    const play = { action: 'play', asset: 'bgm_theme', clipFrom: '300ms', clipTo: '900ms' };
+    const story = program([audio('play', play), audio('pause', { action: 'pause' }), audio('resume', { action: 'resume' }), audio('replay', play)]);
+    const played = runRuntime(story, start(story));
+    const owner = played.state.audioState.tracks.bgm!.clip!.owner;
+    const paused = runRuntime(story, played.state), resumed = runRuntime(story, paused.state);
+    for (const result of [played, paused, resumed]) {
+      expect(result.diagnostics).toEqual([]);
+      expect(result.state.audioState.tracks.bgm!.clip).toEqual({ from: 300, to: 900, owner });
+      expect(result.effects[0]?.payload).toMatchObject({ clipFrom: '300ms', clipTo: '900ms', clipOwner: owner });
+    }
+    expect(runRuntime(story, resumed.state).state.audioState.tracks.bgm!.clip?.owner).toBeGreaterThan(owner);
+  });
+
   it("emits textbox presentation effects and rejects mutated templates", () => {
     const validStory = program([
       { instructionId: "textbox-nvl", opcode: "direction", operands: { command: "textbox", parameters: { action: "set", template: "nvl" } } },

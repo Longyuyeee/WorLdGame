@@ -1,0 +1,176 @@
+.asset-file-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 22px; border: 1px solid var(--wg-color-border-subtle); border-radius: 14px; background: var(--wg-color-bg-surface-2); text-align: center; }
+.asset-file-preview__symbol { display: grid; place-items: center; width: 100px; min-height: 84px; border-radius: 16px; background: var(--studio-violet-bg); color: var(--studio-violet); font-size: 26px; }
+.asset-file-preview p { margin: 0; max-width: 440px; font-size: 12px; line-height: 1.8; color: var(--wg-color-text-secondary); }
+.asset-file-preview small { font-size: 11px; color: var(--wg-color-text-secondary); }
+.asset-detail-usages { display: grid; gap: 10px; }
+.asset-detail-usages > small { color: var(--wg-color-text-secondary); font-size: 12px; line-height: 1.75; }
+.app-shell .asset-vault-tool-dialog.asset-usage-dialog[open],
+.app-shell .asset-vault-tool-dialog.asset-impact-dialog[open],
+.app-shell .asset-vault-tool-dialog.asset-repair-dialog[open] {
+  --asset-reference-padding: 16px;
+  width: min(780px, calc(100vw - 26px));
+  height: min(550px, calc(100dvh - 28px));
+  max-width: none;
+}
+.app-shell .asset-vault-tool-dialog.asset-impact-dialog[open] { width: min(870px, calc(100vw - 26px)); }
+.app-shell .asset-vault-tool-dialog.asset-repair-dialog[open] { width: min(820px, calc(100vw - 26px)); }
+.writer-dialog:is(.asset-usage-dialog, .asset-impact-dialog, .asset-repair-dialog) > header { padding: 9px var(--asset-reference-padding); }
+:is(.asset-usage-dialog, .asset-impact-dialog, .asset-repair-dialog) > .writer-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.asset-replacement-review {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(205px, 34%) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.asset-impact-summary {
+  min-height: 0;
+  padding: 12px var(--asset-reference-padding);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  border-inline-end: 1px solid var(--wg-color-border-subtle);
+  background: var(--wg-color-bg-surface-2);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.asset-impact-summary h3 { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.asset-impact-summary dl { margin: 0 0 9px; }
+.asset-impact-summary dd { margin: 2px 0 0; font-weight: 600; }
+.asset-impact-summary dd:last-child { font-size: 11px; font-weight: 400; }
+.asset-impact-summary p { margin: 0 0 8px; }
+.asset-impact-summary :is(dt, small, dd:last-child) { color: var(--wg-color-text-secondary); }
+.asset-impact-summary small { display: block; margin-top: 7px; font-size: 11px; }
+
+.asset-reference-browser {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+.asset-reference-toolbar {
+  display: grid;
+  grid-row: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(132px, 28%);
+  gap: 8px;
+  padding: 8px var(--asset-reference-padding);
+  border-bottom: 1px solid var(--wg-color-border-subtle);
+  background: var(--wg-color-bg-surface-2);
+}
+.asset-reference-toolbar > label { position: relative; min-width: 0; }
+.asset-reference-toolbar > label > svg { position: absolute; inset-inline-start: 9px; top: 50%; width: 16px; height: 16px; translate: 0 -50%; pointer-events: none; }
+.app-shell .asset-reference-toolbar :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; font-size: 12px; }
+.app-shell .asset-reference-toolbar input { padding-inline-start: 31px; }
+.asset-reference-results {
+  display: grid;
+  grid-row: 2;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 9px var(--asset-reference-padding);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.asset-reference-results:focus-visible, .asset-impact-summary:focus-visible { outline-offset: -3px; }
+.app-shell .asset-reference-browser .asset-reference-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 9px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 8px;
+  background: var(--wg-color-bg-surface-1);
+  color: var(--wg-color-text-primary);
+  font-size: 13px;
+  text-align: start;
+}
+.asset-reference-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.asset-reference-label > small { display: block; margin-top: 2px; color: var(--wg-color-text-secondary); font-size: 11px; }
+.asset-reference-group { flex: none; padding: 3px 6px; border-radius: 5px; background: var(--studio-violet-bg); color: var(--studio-violet); font-size: 10px; white-space: nowrap; }
+.asset-reference-group[data-kind="story"] { background: var(--studio-blue-bg); color: var(--studio-blue); }
+.asset-reference-group[data-kind="production"] { background: var(--studio-teal-bg); color: var(--studio-teal); }
+.asset-reference-group[data-kind="publication"] { background: var(--studio-amber-bg); color: var(--studio-amber); }
+.asset-reference-row > svg { flex: none; width: 15px; height: 15px; color: var(--studio-accent); }
+.asset-reference-empty { margin: 8px 0; font-size: 13px; color: var(--wg-color-text-secondary); }
+.asset-reference-footer {
+  display: flex;
+  grid-row: 3;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+  min-height: 50px;
+  padding: 6px var(--asset-reference-padding);
+  border-top: 1px solid var(--wg-color-border-subtle);
+  color: var(--wg-color-text-secondary);
+  font-size: 12px;
+}
+.asset-reference-footer nav { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.app-shell .asset-reference-footer button { min-height: 36px; padding: 4px 8px; font-size: 12px; }
+.asset-repair-dialog .asset-reference-footer { justify-content: start; }
+.asset-repair-dialog .asset-reference-footer output:empty { margin-inline-end: -7px; }
+.asset-reference-actions { display: flex; gap: 7px; margin-inline-start: auto; }
+.asset-repair-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 6px var(--asset-reference-padding);
+  border-bottom: 1px solid var(--wg-color-border-subtle);
+  background: var(--wg-color-bg-surface-2);
+  color: var(--wg-color-text-primary);
+  font-size: 13px;
+}
+.asset-repair-summary[data-missing="true"] { background: var(--studio-amber-bg); color: var(--studio-amber); }
+.app-shell .asset-repair-summary > button { flex: none; min-height: 35px; padding: 4px 8px; font-size: 12px; }
+.app-shell .asset-repair-help[open] { width: min(510px, calc(100vw - 26px)); }
+.asset-repair-help dl { margin: 0; font-size: 13px; }
+.asset-repair-help dt { font-weight: 650; }
+.asset-repair-help dd { margin: 4px 0 13px; color: var(--wg-color-text-secondary); line-height: 1.6; }
+.asset-repair-help dd:last-child { margin-bottom: 0; }
+.asset-usage-font { flex: none; padding: 6px var(--asset-reference-padding); border-top: 1px solid var(--wg-color-border-subtle); text-align: end; }
+.asset-usage-font > button { min-height: 38px; }
+.asset-usage-blocked { flex: none; margin: 0; padding: 7px var(--asset-reference-padding); background: var(--studio-amber-bg); color: var(--studio-amber); font-size: 12px; }
+
+@media (min-width: 661px) and (max-height: 480px) {
+  .writer-dialog.asset-repair-dialog > header { padding-block: 7px; }
+  .asset-repair-summary { padding-block: 5px; }
+  .asset-repair-dialog .asset-reference-toolbar { padding-block: 6px; }
+  .asset-repair-dialog .asset-reference-results { padding-block: 8px; }
+  .asset-repair-dialog .asset-reference-footer { min-height: 46px; padding-block: 4px; }
+}
+@media (max-width: 660px) {
+  .app-shell .asset-vault-tool-dialog:is(.asset-usage-dialog, .asset-impact-dialog, .asset-repair-dialog)[open] {
+    --asset-reference-padding: 11px;
+    height: min(620px, calc(100dvh - 20px));
+  }
+  .asset-replacement-review { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .asset-impact-summary { max-height: min(155px, 26dvh); padding-block: 9px; border-inline-end: 0; border-bottom: 1px solid var(--wg-color-border-subtle); }
+  .app-shell .asset-reference-browser .asset-reference-row { min-height: 44px; font-size: 12px; }
+  .app-shell .asset-reference-footer button { min-height: 42px; }
+  .asset-reference-footer { min-height: 55px; }
+}
+@media (max-width: 480px) {
+  .asset-repair-dialog .asset-reference-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .asset-repair-dialog:has(.asset-reference-toolbar) .asset-reference-footer { grid-template-rows: 42px auto; }
+  .asset-repair-dialog .asset-reference-footer nav { grid-column: 2; }
+  .asset-reference-actions { grid-column: 1 / -1; width: 100%; }
+  .asset-reference-actions > button { flex: 1; white-space: normal; }
+  .app-shell .asset-repair-summary > button { min-height: 42px; }
+}
+.asset-usage-return { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-left: var(--studio-nav-width, 86px); padding: 10px 24px; border-block: 1px solid var(--wg-color-border-subtle); background: var(--studio-violet-bg); font-size: 12px; }
+.app-shell .asset-usage-return button { min-height: 44px; max-width: 100%; padding: 8px 14px; border: 1px solid var(--wg-color-border-subtle); border-radius: 9px; color: var(--studio-violet); background: var(--wg-color-bg-surface-1); white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+@media (max-width: 639px) { .asset-usage-return { margin-left: 0; padding: 8px 14px; } }

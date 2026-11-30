@@ -1,0 +1,19 @@
+.layout-image-states, .layout-image-state-detail { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; min-width: 0; }
+.layout-image-states { border: 1px solid #a28ac055; border-radius: 14px; padding: 12px; background: #ae8bc609; }
+.layout-image-state-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; max-height: 210px; overflow-y: auto; }
+.layout-image-state-list button { display: flex; align-items: center; gap: 7px; text-align: left; }
+.layout-image-state-list strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.layout-image-state-list span { color: #a073c8; }
+.layout-image-state-list small { font-size: 10px; }
+.layout-image-state-list button[aria-pressed=true] { border-color: #9d7acc; background: #ab88d417; }
+.layout-image-state-starts, .layout-image-state-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.layout-image-state-detail { padding-block: 10px; border-block: 1px solid #8882; }
+.layout-image-states summary { padding-block: 8px; font-weight: 600; cursor: pointer; }
+.layout-image-state-effect { display: grid; gap: 10px; margin-top: 8px; }
+.layout-image-state-result { padding: 10px; margin: 0; border-left: 3px solid #a582c5; background: #a582c510; border-radius: 8px; overflow-wrap: anywhere; }
+.layout-image-states p, .layout-image-states small { line-height: 1.7; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-image-states { box-sizing: border-box; max-width: 100%; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-image-states label { min-width: 0; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-image-states :is(input,select,button,textarea) { box-sizing: border-box; min-width: 0; max-width: 100%; width: 100%; min-height: 44px; white-space: normal; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-image-state-switch { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-image-state-switch input[type=checkbox] { width: 18px; min-width: 18px; height: 18px; min-height: 18px; padding: 0; margin: 0; flex: 0 0 18px; }

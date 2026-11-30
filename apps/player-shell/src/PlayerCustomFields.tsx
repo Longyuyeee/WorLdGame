@@ -1,0 +1,7 @@
+import type {CSSProperties} from 'react';
+import {customFieldCardRows,type CustomListFields,type CustomListFieldValue,type CustomFieldContext} from '@world-studio/project-domain';
+
+export function PlayerCustomFields({fields,values,compact,exclude=[],context={}}:{fields:CustomListFields|undefined;values:Readonly<Record<string,CustomListFieldValue>>|undefined;compact:boolean;exclude?:readonly string[]|undefined;context?:CustomFieldContext}){
+ const rows=customFieldCardRows(fields,values,compact,exclude,context);if(!rows.length||!fields)return null;const style=compact?fields.card.mobile??fields.card.desktop:fields.card.desktop;
+ return <span className='custom-card-fields' data-field-layout={style.layout} role='list' aria-label='条目自定义字段' style={{'--field-columns':style.columns,'--field-font':`${style.fontSize}px`,'--field-label':style.labelColor||'inherit','--field-value':style.valueColor||'inherit','--field-background':style.background||'transparent','--field-border':style.borderColor||'transparent','--field-radius':`${style.radius}px`,'--field-gap':`${style.gap}px`,'--field-lines':style.lines} as CSSProperties}>{rows.map(row=><span className='custom-card-field' data-custom-field={row.id} role='listitem' key={row.id} title={`${row.label}：${row.value}`} aria-label={`${row.label}：${row.value}`}>{style.showLabels&&<span className='custom-field-label'>{row.label}</span>}<span className='custom-field-value'>{row.value}</span></span>)}</span>;
+}

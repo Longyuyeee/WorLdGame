@@ -1,0 +1,47 @@
+.performance-timing{flex:0 1 auto;min-height:0;max-height:58%;overflow:auto;border:1px solid #dcd7e9;border-radius:12px;background:#fff;margin:5px 0!important}.performance-timing>summary{position:sticky;top:0;padding:10px 12px;background:linear-gradient(105deg,#f0eafb,#eaf7f4);z-index:2;font-size:12px}.performance-timing>section{padding:8px 10px}.performance-timing-toolbar,.performance-timing-toolbar>div{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.performance-timing-toolbar{justify-content:space-between}.performance-timing-toolbar button[aria-pressed=true]{background:#7657a2;color:white;border-color:#7657a2}.performance-timing-options{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:5px 0}.performance-dialog .performance-timing-options label{display:flex;align-items:center;flex-direction:row;margin:3px 0;gap:5px}.performance-timing-options select{width:76px!important}.performance-timing-options>span{font-size:11px;color:#7a7089;margin-left:auto}.performance-timing-canvas{overflow:auto;max-height:265px;border:1px solid #e5e0ed;border-radius:9px;background:#fafbfe}.performance-timing svg{display:block;min-width:400px;touch-action:none;user-select:none}.performance-timing svg[data-box-mode=true]{cursor:crosshair}.performance-timing svg text{font-size:11px;fill:#70667d}.performance-timing svg line{stroke:#e0dce8;stroke-width:1}.performance-timing svg .performance-timing-row{fill:#f9f9fc;stroke:#e8e5ee}.performance-timing svg .performance-timing-row.is-marked{fill:#eee8f9;stroke:#cdbde2}.performance-timing-name{font-weight:600}.performance-timing svg .performance-timing-duration{font-size:10px;fill:#8b8098}.performance-timing-check{cursor:pointer;outline:none}.performance-timing-check rect{fill:white;stroke:#b4a5c6}.performance-timing-check[aria-checked=true] rect{fill:#8060aa;stroke:#8060aa}.performance-timing-check text{fill:white;font-weight:bold}.performance-timing-check:focus-visible rect{stroke:#573481;stroke-width:3}.performance-timing-bar{cursor:grab;outline:none}.performance-timing-bar:active{cursor:grabbing}.performance-timing-bar rect{opacity:.8;stroke-width:2;stroke:transparent}.performance-timing-bar.is-marked rect{opacity:1;stroke:#4c3768}.performance-timing-bar.is-active rect{stroke:#281d45;stroke-width:2.5}.performance-timing-bar:focus-visible rect{stroke:#241736;stroke-width:4}.performance-timing svg .performance-timing-bar text{fill:#fff;font-weight:700;pointer-events:none}.performance-timing svg .performance-timing-magnet{stroke:#d95f83;stroke-width:2;stroke-dasharray:4 3;pointer-events:none}.performance-timing-marquee{fill:#956ccc33;stroke:#8754bb;stroke-width:1.5;pointer-events:none}.performance-dialog .performance-timing-pan{font-size:11px;display:flex;flex-direction:row;align-items:center;gap:7px;margin:4px 0}.performance-timing-pan input{flex:1}.performance-timing-batch{background:#f7f5fc;padding:7px 9px;border-radius:8px}.performance-dialog .performance-timing-batch fieldset{border:0;margin:5px 0;padding:0}.performance-timing-batch-actions{display:flex;flex-wrap:wrap;gap:5px}.performance-timing-batch label{max-width:340px}.performance-dialog .performance-timing-help,.performance-dialog .performance-timing-status{font-size:11px;line-height:1.6;color:#81748e;margin:5px 0}.performance-dialog .performance-timing-status{color:#67527f}.performance-dialog .performance-timing-toolbar button{min-height:27px;padding:4px 7px;font-size:11px}.performance-timing-batch button{font-size:11px!important}.performance-preview>.performance-empty{min-height:110px;padding:14px}.performance-preview>.performance-empty>span{font-size:28px}.performance-preview>.performance-timing[open]{min-height:180px}.performance-preview>.performance-live{min-height:175px}@media(max-height:780px){.performance-timing{max-height:57%}.performance-timing-canvas{max-height:165px}.performance-preview>.performance-live{min-height:165px}.performance-preview>.performance-empty{min-height:80px;padding:8px}.performance-preview>.performance-empty p{margin:3px 0}.performance-preview>.performance-empty h3{margin:3px 0}}
+.performance-preview-modes{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.performance-preview-modes button[aria-pressed=true]{background:#eee8f7;color:#664c83;border-color:#bda9d6}.performance-preview.is-timing-focus>.performance-timing{flex:1;max-height:none}.performance-preview.is-timing-focus .performance-timing-canvas{max-height:none}.performance-multi-notice{padding:7px 10px;border:1px solid #d9cbe7;border-radius:8px;background:#f3edf9;color:#70538d!important}
+.app-shell .performance-dialog .performance-timing-toolbar button[aria-pressed=true]{background:#7657a2;color:#fff;border-color:#7657a2}
+.performance-timing-original { fill: none; stroke: #67468a; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.performance-timing-reference rect { fill-opacity: .17; stroke: #b4abc2; }
+.performance-timing svg .performance-timing-reference text { fill: #4e435d; }
+.performance-timing-handoff-marker { fill: #4b648d; stroke: #fff; stroke-width: 1; pointer-events: none; }
+.performance-timing-handoff-marker.is-early { fill: #a85413; }
+.performance-timing-handoffs {
+  margin: 8px 0;
+  padding: 7px 9px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 8px;
+  background: var(--wg-color-bg-surface-2, #f5f4fa);
+  font-size: 12px;
+}
+.performance-timing-handoffs summary { cursor: pointer; font-weight: 600; }
+.performance-timing-handoffs ul {
+  display: grid;
+  gap: 6px;
+  max-height: min(29dvh, 240px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.performance-timing-handoffs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-items: start;
+  gap: 4px 12px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: var(--wg-color-bg-surface-1, #fff);
+  overflow-wrap: anywhere;
+}
+.performance-timing-handoffs li > :not(button) { grid-column: 1; }
+.performance-timing-handoffs li > button { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+.performance-timing-handoffs li > div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.performance-timing-handoffs p { margin: 5px 0 0; }
+.performance-timing-handoffs li > p { margin: 0; }
+.performance-timing-handoffs li .is-early { color: var(--wg-color-text-secondary); font-weight: 650; }
+@media (max-width: 560px) {
+  .performance-timing-handoffs li { grid-template-columns: minmax(0, 1fr); }
+  .performance-timing-handoffs li > button { grid-column: 1; grid-row: auto; }
+}

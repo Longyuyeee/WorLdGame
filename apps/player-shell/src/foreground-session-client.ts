@@ -2,6 +2,7 @@ import { oneShotSessionWorker, SessionWorkerPool, type SessionWorkerConnection }
 import { executeForegroundSessionTask, foregroundSessionWorkerTask, applyForegroundSessionWorkerResult, type ForegroundSessionTask, type ForegroundSessionResult, type ForegroundSessionWorkerResult } from "./foreground-session-task";
 import { validStoryAdvanceReply } from './story-advance-task';
 import { validPlaybackAdvanceReply } from './playback-advance-task';
+import { validLayoutVariableReply } from "./layout-variable-task";
 import { decodeHistoryResult } from './history-result-transport';
 import { encodeForegroundSessionInput } from './session-input-transport';
 
@@ -23,6 +24,7 @@ function validReply(task:ForegroundSessionTask,value:unknown):value is Foregroun
       typeof reply.result.serialized === 'string' && reply.result.serialized.length > 0 && reply.result.serialized.length <= 64 * 1024 * 1024 && typeof reply.result.artifactHash === 'string' && /^[a-f0-9]{64}$/.test(reply.result.artifactHash);
   }
   if(!reply.result.ok)return Array.isArray(reply.result.diagnostics)&&reply.result.diagnostics.length>0&&reply.result.diagnostics.every(item=>typeof item.code==="string");
+  if (task.kind === "layout-variables" && reply.kind === "layout-variables") return validLayoutVariableReply(task.state, task.interaction, task.variables, reply.result);
   if (task.kind === 'advance' && reply.kind === 'advance') return validStoryAdvanceReply(task.state, reply.result);
   if (task.kind === 'playback' && reply.kind === 'playback') return validPlaybackAdvanceReply(task.state, task.policy, reply.result);
   if (task.kind !== 'load' || reply.kind !== 'load') return false;

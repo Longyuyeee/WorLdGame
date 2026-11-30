@@ -1,0 +1,201 @@
+import {fireEvent,render,screen,within} from "@testing-library/react";
+import {expect,it,vi} from "vitest";
+import {applyWebPlayerAppearance,readWebPlayerAppearance,resolveWebReadingDeviceSkin,type CanonicalProject,type WebPlayerSkin} from "@world-studio/project-domain";
+import type {ReadingMotionTest,ReadingPlaybackStatus} from "@world-studio/player-shell/layout";
+import {ReadingEnsembleDialog} from "./ReadingEnsembleDialog";
+import {readingTextEnsembleFixture} from "./reading-text-ensemble-fixture";
+vi.mock("./player-skin-preview",()=>({PlayerSkinPreview:({project,readingObject,readingSample,onReadingPlaybackStatus}:{project:CanonicalProject;readingObject:{motionTest:ReadingMotionTest};readingSample:string;onReadingPlaybackStatus:(value:ReadingPlaybackStatus)=>void})=><><output data-testid="text-ensemble-preview">{JSON.stringify({skin:readWebPlayerAppearance(project)!.skin,readingObject,readingSample})}</output><button onClick={()=>onReadingPlaybackStatus({line:readingObject.motionTest?.line ?? 1,serial:readingObject.motionTest?.serial ?? 1,ready:false,unread:true,auto:false,duration:4000})}>报告正文进行中</button></>}));
+const ensemble=()=>screen.getByRole("dialog",{name:"阅读多对象共同演出"});
+const ui=()=>within(ensemble()),press=(name:string)=>fireEvent.click(ui().getByRole("button",{name})),change=(name:string,value:string)=>fireEvent.change(ui().getByLabelText(name),{target:{value}}),preview=()=>JSON.parse(ensemble().querySelector('.reading-motion-trigger-preview [data-testid="text-ensemble-preview"]')!.textContent!),skin=()=>preview().skin as WebPlayerSkin;
+function setup(){const project=readingTextEnsembleFixture(),base=readWebPlayerAppearance(project)!.skin!,applied=vi.fn();render(<ReadingEnsembleDialog project={project} skin={base} reader={null} initialText onApply={applied} onClose={()=>{}}/>);return {base,applied};}
+const checked=(name:string)=>fireEvent.click(ui().getByRole("checkbox",{name}));
+function reuse(){press("保存与局部复用");checked("取用入场");checked("取用退出");}
+it("edits text in the common draft and saves a combined text/feedback performance with one adoption",()=>{
+ const {base,applied}=setup();expect(preview().readingObject.motionTest.playback).toEqual({complete:0,bottom:0});change("正文出现方式","fade");change("逐字间隔 ms","55");change("单字动效时长 ms","420");fireEvent.change(ui().getAllByLabelText("句号与问叹停顿 ms")[0]!,{target:{value:"500"}});expect(skin().readingObjects!.text!.reveal).toMatchObject({effect:"fade",interval:55,duration:420,rhythm:{sentence:500}});reuse();checked("取用阅读反馈");checked("共同搭配正文：逐字出现与节奏");checked("共同搭配正文：描边与阴影");change("阅读共同演出搭配名称","慢读与回声");press("保存所选阅读对象为搭配");const saved=skin().readingEnsemblePresets!.at(-1)!;expect(saved.tracks).toHaveLength(3);expect(saved.text!.reveal).toEqual(skin().readingObjects!.text!.reveal);expect(saved.text!.typography).toEqual(base.readingObjects!.text!.typography);press("采用阅读共同演出");expect(applied).toHaveBeenCalledTimes(1);expect(applied.mock.lastCall![0].readingObjects.name).toEqual(base.readingObjects!.name);
+});
+it("updates only selected text in a mixed sample and supports text-only save and reuse without touching native roles",()=>{
+ const {base}=setup();reuse();checked("取用阅读反馈");checked("共同搭配正文：逐字出现与节奏");checked("共同搭配正文：描边与阴影");change("阅读共同演出搭配名称","完整搭配");press("保存所选阅读对象为搭配");const before=structuredClone(skin().readingEnsemblePresets!.at(-1)!);press("正文节奏");change("逐字间隔 ms","70");press("保存与局部复用");checked("取用阅读反馈");checked("共同搭配正文：描边与阴影");press("用所选阶段更新此搭配");const updated=skin().readingEnsemblePresets!.at(-1)!;expect(updated.tracks).toEqual(before.tracks);expect(updated.text!.typography).toEqual(before.text!.typography);expect(updated.text!.reveal!.interval).toBe(70);change("阅读共同演出搭配名称","只带慢读节奏");press("保存所选阅读对象为搭配");expect(skin().readingEnsemblePresets!.at(-1)!.tracks).toEqual([]);press("正文节奏");change("逐字间隔 ms","90");press("保存与局部复用");press("只取用勾选对象与阶段");expect(skin().readingObjects!.text!.reveal!.interval).toBe(70);for(const role of ["dialogue","name","indicator"] as const)expect(skin().readingObjects![role]).toEqual(base.readingObjects![role]);press("撤销阅读共同演出");expect(skin().readingObjects!.text!.reveal!.interval).toBe(90);
+});
+it("keeps temporary text and live playback out of history, then restores only the text editing changes",()=>{
+ const {base,applied}=setup();press("共同入场");expect(ui().queryByRole("heading",{name:"正文节奏与文字表现"})).not.toBeInTheDocument();expect(preview().readingObject.readingEnsemblePhase).toBe("entrance");press("正文节奏");expect(preview().readingObject.readingEnsemblePhase).toBe("emphasis");fireEvent.click(ui().getByText("本轮试看文字 · 不修改作品"));change("共同演出试看文字","别忘了，明天见。");press("用于本轮试看");expect(preview().readingSample).toBe("别忘了，明天见。");expect(ui().getByRole("button",{name:"采用阅读共同演出"})).toBeDisabled();press("报告正文进行中");fireEvent.click(ui().getByText("试读选项",{exact:true}));press("显示全文");expect(preview().readingObject.motionTest.playback.complete).toBe(1);checked("共同试看自动阅读开启");press("再读本段");expect(preview().readingObject.motionTest).toMatchObject({line:2,auto:true,playback:{complete:0,bottom:0}});expect(ui().getByRole("button",{name:"撤销阅读共同演出"})).toBeDisabled();change("逐字间隔 ms","90");press("恢复正文打开时设置");expect(skin()).toEqual(base);expect(ui().getByRole("button",{name:"采用阅读共同演出"})).toBeDisabled();press("取消阅读共同演出");expect(applied).not.toHaveBeenCalled();
+});
+
+it("takes a preset directly from its settings, compares the chosen mobile field, and saves it as a separate stage preset", () => {
+ const {base,applied}=setup();
+ change("逐字间隔 ms","85");
+ press("保存为逐字呈现预设");
+ const save=()=>within(screen.getByRole("dialog",{name:"保存为逐字呈现预设"}));
+ fireEvent.change(save().getByLabelText("逐字呈现预设名称"),{target:{value:"来信节奏"}});
+ fireEvent.click(save().getByRole("button",{name:"保存当前逐字呈现"}));
+ const saved=skin().readingEffectPresets!.at(-1)!;
+ expect(saved.value).toEqual({reveal:{...base.readingObjects!.text!.reveal,interval:85}});
+ change("逐字间隔 ms","40");
+ change("阅读编辑设备范围","mobile");
+ change("正文出现方式","rise");
+ change("单字动效时长 ms","450");
+ press("取用逐字呈现预设");
+ const take=()=>within(screen.getByRole("dialog",{name:"取用逐字呈现预设"}));
+ const takeButton=()=>take().getByRole("button",{name:"取用到当前草稿"});
+ const mobileText=()=>resolveWebReadingDeviceSkin(JSON.parse(take().getByTestId("text-ensemble-preview").textContent!).skin,"mobile").readingObjects!.text!;
+ expect(take().getByLabelText("来源预设")).toHaveFocus();
+ fireEvent.change(take().getByLabelText("取用范围"),{target:{value:"fields"}});
+ expect(take().getByRole("row",{name:/间隔 ms 40 85/})).toBeVisible();
+ const interval=take().getByLabelText("取用逐字节奏参数：逐字间隔");
+ fireEvent.click(interval);
+ expect(takeButton()).toBeDisabled();
+ fireEvent.click(interval);
+ expect(mobileText().reveal).toMatchObject({effect:"rise",interval:85,duration:450});
+ fireEvent.click(take().getByRole("button",{name:"当前效果"}));
+ expect(mobileText().reveal?.interval).toBe(40);
+ fireEvent.click(take().getByRole("button",{name:"取消"}));
+ expect(resolveWebReadingDeviceSkin(skin(),"mobile").readingObjects!.text!.reveal?.interval).toBe(40);
+ press("取用逐字呈现预设");
+ fireEvent.change(take().getByLabelText("取用范围"),{target:{value:"fields"}});
+ fireEvent.click(takeButton());
+ expect(resolveWebReadingDeviceSkin(skin(),"mobile").readingObjects!.text!.reveal).toMatchObject({effect:"rise",interval:85,duration:450});
+ expect(skin().readingObjects!.text!.reveal).toEqual(base.readingObjects!.text!.reveal);
+ expect(applied).not.toHaveBeenCalled();
+ press("撤销阅读共同演出");
+ expect(resolveWebReadingDeviceSkin(skin(),"mobile").readingObjects!.text!.reveal?.interval).toBe(40);
+ press("重做阅读共同演出");
+ press("保存为逐字呈现预设");
+ fireEvent.change(save().getByLabelText("逐字呈现预设名称"),{target:{value:"来信节奏"}});
+ expect(save().getByRole("button",{name:"保存当前逐字呈现"})).toBeDisabled();
+ fireEvent.change(save().getByLabelText("逐字呈现预设名称"),{target:{value:"手机慢读"}});
+ fireEvent.click(save().getByRole("button",{name:"保存当前逐字呈现"}));
+ expect(skin().readingEffectPresets!.at(-1)!.value).toMatchObject({reveal:{effect:"rise",interval:85,duration:450}});
+ expect(skin().readingEffectPresets!.at(-2)).toEqual(saved);
+ press("采用阅读共同演出");
+ expect(applied).toHaveBeenCalledOnce();
+});
+
+it("borrows only the chosen single-glyph appearance without copying tempo or the source's rotation", () => {
+ const {applied}=setup();
+ press("自定单字入场");
+ change("逐字间隔 ms","130");
+ change("入场旋转 °","-25");
+ change("单字入场起始不透明度 %","42");
+ change("旋转与缩放中心","bottom");
+ press("保存为逐字呈现预设");
+ const save=within(screen.getByRole("dialog",{name:"保存为逐字呈现预设"}));
+ fireEvent.change(save.getByLabelText("逐字呈现预设名称"),{target:{value:"石阶翻入"}});
+ fireEvent.click(save.getByRole("button",{name:"保存当前逐字呈现"}));
+ change("逐字间隔 ms","80");
+ change("入场旋转 °","30");
+ change("单字入场起始不透明度 %","17");
+ change("旋转与缩放中心","left");
+ press("取用逐字呈现预设");
+ const take=within(screen.getByRole("dialog",{name:"取用逐字呈现预设"}));
+ fireEvent.change(take.getByLabelText("取用范围"),{target:{value:"appearance"}});
+ expect(take.getByRole("row",{name:/起始不透明度 17% 42%/})).toBeVisible();
+ expect(take.getByRole("row",{name:/旋转与缩放中心 左侧 底部/})).toBeVisible();
+ fireEvent.click(take.getByLabelText("取用单字入场外观参数：起始不透明度"));
+ expect(take.queryByRole("row",{name:/起始不透明度/})).not.toBeInTheDocument();
+ fireEvent.click(take.getByRole("button",{name:"取用到当前草稿"}));
+ expect(skin().readingObjects!.text!.reveal).toMatchObject({ effect:"custom", interval:80, rotate:30, arrivalOpacity:17, arrivalOrigin:"bottom" });
+ expect(applied).not.toHaveBeenCalled();
+});
+
+it("edits stored stages in isolation, keeps the original preset identity, and returns a new variant to the take dialog", () => {
+ const {base,applied}=setup();
+ press("保存为逐字呈现预设");
+ const save=within(screen.getByRole("dialog",{name:"保存为逐字呈现预设"}));
+ fireEvent.change(save.getByLabelText("逐字呈现预设名称"),{target:{value:"灯塔慢读"}});
+ fireEvent.click(save.getByRole("button",{name:"保存当前逐字呈现"}));
+ const id=skin().readingEffectPresets!.at(-1)!.id;
+ press("取用逐字呈现预设");
+ const take=within(screen.getByRole("dialog",{name:"取用逐字呈现预设"}));
+ const editButton=take.getByRole("button",{name:"编辑来源预设"});
+ const editor=()=>within(screen.getByRole("dialog",{name:"编辑正文预设"}));
+ const update=(name:string,value:string)=>fireEvent.change(editor().getByLabelText(name),{target:{value}});
+ fireEvent.click(editButton);
+ update("逐字间隔 ms","55");
+ fireEvent.click(editor().getByRole("button",{name:"取消修改"}));
+ expect(skin().readingEffectPresets!.at(-1)!.value).toEqual({reveal:base.readingObjects!.text!.reveal});
+ fireEvent.click(editButton);
+ update("逐字间隔 ms","80");
+ fireEvent.click(editor().getByRole("button",{name:/^整段入场/u}));
+ fireEvent.click(editor().getByRole("button",{name:"字幕轻推"}));
+ update("整段入场等待 ms","150");
+ fireEvent.click(editor().getByRole("button",{name:/^连续动效/u}));
+ fireEvent.click(editor().getByRole("button",{name:"短促轻颤"}));
+ update("正文动效周期 ms","900");
+ const shown=()=>JSON.parse(editor().getByTestId("text-ensemble-preview").textContent!).skin.readingObjects.text;
+ expect(shown()).toMatchObject({reveal:{interval:80},textEntrance:{delay:150},textMotion:{period:900}});
+ fireEvent.click(editor().getByRole("button",{name:"已保存版本"}));
+ expect(shown().reveal.interval).toBe(40);
+ expect(shown().textEntrance).toBeUndefined();
+ fireEvent.click(editor().getByRole("button",{name:"保存到原预设"}));
+ const saved=skin().readingEffectPresets!.at(-1)!;
+ expect(saved.id).toBe(id);
+ expect(saved.value).toMatchObject({reveal:{interval:80},textEntrance:{delay:150},textMotion:{period:900}});
+ expect(skin().readingObjects!.text).toEqual(base.readingObjects!.text);
+ fireEvent.click(editButton);
+ update("逐字间隔 ms","95");
+ expect(editor().getByRole("button",{name:"另存为新预设"})).toBeDisabled();
+ update("正文预设名称","雾灯慢读");
+ fireEvent.click(editor().getByRole("button",{name:"另存为新预设"}));
+ const variant=skin().readingEffectPresets!.at(-1)!;
+ expect(variant.id).not.toBe(id);
+ expect(take.getByLabelText("来源预设")).toHaveValue(variant.id);
+ expect(variant.value).toEqual({...saved.value,reveal:{...(saved.kind === "text" ? saved.value.reveal : {}),interval:95}});
+ expect(skin().readingEffectPresets!.at(-2)).toEqual(saved);
+ fireEvent.click(take.getByRole("button",{name:"取用到当前草稿"}));
+ expect(skin().readingObjects!.text).toEqual({...base.readingObjects!.text,reveal:{...base.readingObjects!.text!.reveal,interval:95}});
+ expect(applied).not.toHaveBeenCalled();
+});
+
+it("combines chosen fields from different presets and extracts one group while keeping the full draft open", () => {
+ const project=readingTextEnsembleFixture(),appearance=readWebPlayerAppearance(project)!,applied=vi.fn();
+ const original={reveal:{effect:"custom",interval:50,duration:430,arrivalOrigin:"left"},
+   textMotion:{effect:"wave",amplitude:4,period:1700,stagger:120},typography:{stroke:{width:1,color:"#123456"}}} as const;
+ const entrance={delay:150,duration:420,opacity:20,x:2,y:14,scale:100,rotate:0,blur:1,easing:"ease-out"} as const;
+ const presets=[
+   {id:"readingfx_draft",name:"灯塔",kind:"text",value:original},
+   {id:"readingfx_tempo",name:"慢读",kind:"text",value:{reveal:{effect:"fade",interval:85,duration:520}}},
+   {id:"readingfx_entrance",name:"滑入",kind:"text",value:{textEntrance:entrance}},
+   {id:"readingfx_motion",name:"微光",kind:"text",value:{textMotion:{effect:"glow",amplitude:7,period:900,stagger:35}}},
+ ] as const;
+ const initial={...appearance.skin!,readingEffectPresets:presets};
+ const withPresets=applyWebPlayerAppearance(project,{...appearance,skin:initial});
+ render(<ReadingEnsembleDialog project={withPresets} skin={initial} reader={null} initialText onApply={applied} onClose={vi.fn()}/>);
+ press("效果库");
+ press("编辑所选正文预设");
+ const dialog=(name:string)=>within(screen.getByRole("dialog",{name}));
+ const editor=dialog("编辑正文预设");
+ const click=(where:ReturnType<typeof within>,name:string|RegExp)=>fireEvent.click(where.getByRole("button",{name}));
+ const set=(where:ReturnType<typeof within>,name:string,value:string)=>fireEvent.change(where.getByLabelText(name),{target:{value}});
+ click(editor,"组合其他预设");
+ const mix=dialog("组合正文预设");
+ set(mix,"逐字呈现来源","readingfx_tempo");
+ set(mix,"逐字呈现取用范围","fields");
+ set(mix,"整段入场来源","readingfx_entrance");
+ set(mix,"连续动效来源","readingfx_motion");
+ set(mix,"连续动效取用范围","fields");
+ const combined={...original,reveal:{...original.reveal,interval:85},textEntrance:entrance,textMotion:{...original.textMotion,period:900}};
+ const mixText=()=>JSON.parse(mix.getByTestId("text-ensemble-preview").textContent!).skin.readingObjects.text;
+ expect(mixText()).toMatchObject(combined);
+ click(mix,"当前预设草稿");
+ expect(mixText()).toMatchObject(original);
+ expect(mixText().textEntrance).toBeUndefined();
+ click(mix,"合入当前预设草稿");
+ expect(editor.getByLabelText("逐字间隔 ms")).toHaveValue(85);
+ expect(skin().readingEffectPresets).toEqual(presets);
+ click(editor,"整段入场");
+ click(editor,"另存部分效果");
+ const extract=dialog("另存部分正文效果");
+ expect(extract.getByRole("checkbox",{name:"正文整段入场"})).toBeChecked();
+ expect(extract.getByRole("checkbox",{name:"逐字出现与标点"})).not.toBeChecked();
+ set(extract,"新预设名称","滑入");
+ expect(extract.getByRole("button",{name:"另存至预设库"})).toBeDisabled();
+ set(extract,"新预设名称","灯塔滑入片段");
+ click(extract,"另存至预设库");
+ expect(skin().readingEffectPresets!.at(-1)?.value).toEqual({textEntrance:entrance});
+ expect(editor.getByLabelText("整段入场等待 ms")).toHaveValue(150);
+ set(editor,"正文预设名称","灯塔的回声");
+ click(editor,"另存为新预设");
+ expect(skin().readingEffectPresets!.at(-1)?.value).toEqual(combined);
+ expect(skin().readingEffectPresets!.slice(0,4)).toEqual(presets);
+ expect(skin().readingObjects!.text).toEqual(initial.readingObjects!.text);
+ expect(applied).not.toHaveBeenCalled();
+});

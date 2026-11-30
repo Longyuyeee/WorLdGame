@@ -1,0 +1,40 @@
+import { useRef,useState } from "react";
+import { fireEvent,render,screen,waitFor } from "@testing-library/react";
+import { afterEach,expect,it,vi } from "vitest";
+import { useStageCanvasViewport } from "./use-stage-canvas-viewport";
+import { MotionEditingViewContext } from "./motion-editing-view";
+import { PlayerSkinPreview } from "./player-skin-preview";
+import { createProjectTemplate } from "@world-studio/project-domain";
+vi.mock("virtual:world-player-export",()=>({default:{javascript:"",css:""}}));
+afterEach(()=>vi.unstubAllGlobals());
+function harness(){
+ const values=new Map<string,unknown>(),edit=vi.fn(),pick=vi.fn();
+ function Canvas(){const host=useRef<HTMLDivElement>(null),view=useStageCanvasViewport({active:true,host,width:400,height:200,device:"desktop",expanded:false});return <>{view.controls}<div ref={host} {...view.bindings}><svg><circle data-stage-focus-point="true" cx={600} cy={-100}/><g role="button" aria-label="人物操作柄" onPointerDown={edit}/><g role="button" aria-label="舞台选择编号" data-stage-selection-control="true" onKeyDown={e=>{if(e.key===" ")pick();}}/></svg><output>{JSON.stringify(view.view)}</output></div></>;}
+ function Host(){const [scope,setScope]=useState("actor:a");return <MotionEditingViewContext.Provider value={{values,scope,bindPath:vi.fn()}}><button onClick={()=>setScope(scope === "actor:a"?"actor:b":"actor:a")}>切换人物</button><Canvas/></MotionEditingViewContext.Provider>;}
+ render(<Host/>);return {values,edit,pick,view:()=>JSON.parse(screen.getByRole("status").textContent!),surface:()=>screen.getByRole("group",{name:"可缩放舞台画布"})};
+}
+it("navigates a native number motion canvas without hiding reading objects, replacing its Player or changing authored motion",async()=>{
+ const project=createProjectTemplate("编号舞台","018f08d8-71a1-7bc2-a627-2f4a843ee585"),changed=vi.fn();render(<PlayerSkinPreview project={project} reader={null} surface="choice" setSurface={()=>{}} fixedSurface readingObject={{target:"choiceNumber",state:"normal"}} layoutMotionStage={{nativeTarget:"choiceNumber",nativeInstance:1,componentId:"reading_choiceNumber",phase:"entrance",custom:{path:"once",tracks:{x:{from:-8,to:0}}},endpoint:"to",mode:"position",snap:true,baseline:false,onChange:changed}}/>);
+ const frame=await screen.findByTitle("游戏界面真实预览"),before=frame.getAttribute("srcdoc");expect(before).not.toContain("[data-reading-object]{visibility:hidden!important}");fireEvent.change(screen.getByLabelText("舞台画布缩放"),{target:{value:"4"}});expect(frame.style.transform).toContain("translate");expect(screen.getByTitle("游戏界面真实预览")).toBe(frame);expect(frame.getAttribute("srcdoc")).toBe(before);fireEvent.keyDown(screen.getByRole("group",{name:"可缩放舞台画布"}),{key:"ArrowRight"});expect(frame.getAttribute("srcdoc")).toBe(before);expect(changed).not.toHaveBeenCalled();
+});
+it("remembers separate object views, focuses an off-screen point and resets only the view",()=>{
+ const s=harness();fireEvent.change(screen.getByLabelText("舞台画布缩放"),{target:{value:"4"}});fireEvent.click(screen.getByRole("button",{name:"定位当前点"}));expect(s.view()).toEqual({zoom:4,centerX:.75,centerY:.25});fireEvent.click(screen.getByRole("button",{name:"切换人物"}));expect(s.view()).toEqual({zoom:1,centerX:.5,centerY:.5});fireEvent.change(screen.getByLabelText("舞台画布缩放"),{target:{value:"2"}});fireEvent.click(screen.getByRole("button",{name:"切换人物"}));expect(s.view()).toEqual({zoom:4,centerX:.75,centerY:.25});fireEvent.click(screen.getByRole("button",{name:"适合窗口"}));expect(s.view()).toEqual({zoom:1,centerX:.5,centerY:.5});expect(s.edit).not.toHaveBeenCalled();
+});
+it("commits pan on release, cancels Escape/capture loss and routes pan gestures away from object handles",()=>{
+ vi.stubGlobal("PointerEvent",class extends MouseEvent{readonly pointerId:number;constructor(type:string,options:PointerEventInit){super(type,options);this.pointerId=options.pointerId ?? 1;}});
+ const s=harness(),surface=s.surface();fireEvent.pointerDown(surface,{button:1,pointerId:1,clientX:100,clientY:100});fireEvent.pointerMove(surface,{pointerId:1,clientX:140,clientY:120});expect(s.view()).toEqual({zoom:1,centerX:.4,centerY:.4});expect(s.values.get("actor:a/stage-canvas:desktop")).toEqual({zoom:1,centerX:.5,centerY:.5});fireEvent.pointerUp(surface,{pointerId:1});expect(s.values.get("actor:a/stage-canvas:desktop")).toEqual({zoom:1,centerX:.4,centerY:.4});
+ fireEvent.click(screen.getByRole("button",{name:"平移舞台画布"}));fireEvent.pointerDown(screen.getByRole("button",{name:"人物操作柄"}),{button:0,pointerId:2,clientX:100,clientY:100});fireEvent.pointerMove(surface,{pointerId:2,clientX:200,clientY:100});fireEvent.keyDown(surface,{key:"Escape"});fireEvent.pointerUp(surface,{pointerId:2});expect(s.view()).toEqual({zoom:1,centerX:.4,centerY:.4});expect(s.edit).not.toHaveBeenCalled();
+ fireEvent.pointerDown(surface,{button:1,pointerId:3,clientX:100,clientY:100});fireEvent.pointerMove(surface,{pointerId:3,clientX:200,clientY:100});fireEvent.lostPointerCapture(surface,{pointerId:3});expect(s.view()).toEqual({zoom:1,centerX:.4,centerY:.4});
+});
+it("zooms with Ctrl wheel without hijacking ordinary scrolling and pans by keyboard while preserving child Home",()=>{
+ const s=harness(),surface=s.surface(),ordinary=new WheelEvent("wheel",{deltaY:100,cancelable:true,bubbles:true});fireEvent(surface,ordinary);expect(ordinary.defaultPrevented).toBe(false);expect(s.view().zoom).toBe(1);
+ const zoom=new WheelEvent("wheel",{deltaY:-100,ctrlKey:true,clientX:300,clientY:100,cancelable:true,bubbles:true});fireEvent(surface,zoom);expect(zoom.defaultPrevented).toBe(true);expect(s.view().zoom).toBeGreaterThan(1);
+ fireEvent.click(screen.getByRole("button",{name:"适合窗口"}));fireEvent.keyDown(surface,{key:"ArrowRight"});expect(s.view().centerX).toBe(.55);fireEvent.keyDown(screen.getByRole("button",{name:"人物操作柄"}),{key:"Home"});expect(s.view().centerX).toBe(.55);fireEvent.keyDown(surface,{key:"Home"});expect(s.view().centerX).toBe(.5);
+});
+it("keeps the actual Player loaded during view changes and retains zoom across preview expansion",async()=>{
+ const project=createProjectTemplate("stage","018f08d8-71a1-7bc2-a627-2f4a843ee150"),change=vi.fn(),binding={owner:"pivot",pivotX:50,pivotY:100,label:"人物中心",onChange:change};render(<PlayerSkinPreview project={project} reader={null} surface="reading" setSurface={vi.fn()} storyPreview={project} stagePivot={{binding,slot:"main"}}/>);
+ const frame=await screen.findByTitle("游戏界面真实预览"),before=frame.getAttribute("srcdoc"),style=frame.getAttribute("style");expect(before).toContain('"editorPreview":');fireEvent.change(screen.getByLabelText("舞台画布缩放"),{target:{value:"3"}});expect(screen.getByTitle("游戏界面真实预览")).toBe(frame);expect(frame.getAttribute("srcdoc")).toBe(before);expect(frame.getAttribute("style")).not.toBe(style);
+ fireEvent.click(screen.getByRole("button",{name:"放大预览"}));await screen.findByRole("dialog",{name:"放大外观预览"});expect(screen.getByLabelText("舞台画布缩放")).toHaveValue("3");fireEvent.click(screen.getByRole("button",{name:"收起预览"}));await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());expect(screen.getByLabelText("舞台画布缩放")).toHaveValue("3");expect(change).not.toHaveBeenCalled();
+});
+
+it("lets Space activate selection controls while Space on the canvas still pans",()=>{vi.stubGlobal("PointerEvent",class extends MouseEvent{readonly pointerId:number;constructor(type:string,opts:PointerEventInit){super(type,opts);this.pointerId=opts.pointerId??1;}});const s=harness();fireEvent.keyDown(screen.getByRole('button',{name:'舞台选择编号'}),{key:' ',code:'Space'});expect(s.pick).toHaveBeenCalledTimes(1);fireEvent.pointerDown(screen.getByRole('button',{name:'人物操作柄'}),{button:0,pointerId:1,clientX:100,clientY:100});expect(s.edit).toHaveBeenCalledTimes(1);fireEvent.keyDown(s.surface(),{key:' ',code:'Space'});fireEvent.pointerDown(screen.getByRole('button',{name:'人物操作柄'}),{button:0,pointerId:2,clientX:100,clientY:100});fireEvent.pointerMove(s.surface(),{pointerId:2,clientX:140,clientY:120});fireEvent.pointerUp(s.surface(),{pointerId:2});expect(s.edit).toHaveBeenCalledTimes(1);expect(s.view()).toEqual({zoom:1,centerX:.4,centerY:.4});});

@@ -1,0 +1,135 @@
+.app-shell .asset-maintenance-dialog[open],
+.app-shell .asset-dicing-detail-dialog[open] {
+  --asset-maintenance-padding: 16px;
+  width: min(830px, calc(100vw - 24px));
+  height: min(490px, calc(100dvh - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+}
+.app-shell .asset-dicing-detail-dialog[open] {
+  width: min(655px, calc(100vw - 24px));
+  height: min(430px, calc(100dvh - 24px));
+}
+.writer-dialog:is(.asset-maintenance-dialog, .asset-dicing-detail-dialog) > header {
+  padding: 9px var(--asset-maintenance-padding);
+}
+:is(.asset-maintenance-dialog, .asset-dicing-detail-dialog) > .writer-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.asset-maintenance-tabs {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 7px var(--asset-maintenance-padding);
+  border-bottom: 1px solid var(--wg-color-border-subtle);
+  background: var(--wg-color-bg-surface-2);
+}
+.app-shell .asset-maintenance-tabs button { min-height: 36px; padding: 5px 11px; }
+.app-shell .asset-maintenance-tabs button[aria-pressed="true"] {
+  color: var(--studio-accent);
+  border-color: var(--studio-accent);
+  background: var(--studio-accent-soft);
+  font-weight: 650;
+}
+.asset-maintenance-content {
+  flex: 1;
+  min-height: 0;
+  padding: 11px var(--asset-maintenance-padding);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  overflow-wrap: anywhere;
+}
+.asset-maintenance-content:focus-visible, .asset-maintenance-status:focus-visible { outline-offset: -3px; }
+.asset-maintenance-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 10px; }
+.asset-maintenance-content :is(h3, h4) { margin: 0; font-size: 15px; }
+.asset-maintenance-content p { margin: 7px 0; }
+.asset-maintenance-content :is(p, small, dt), .asset-maintenance-digest {
+  color: var(--wg-color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.asset-maintenance-content .asset-lifecycle__metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 9px 0;
+}
+.asset-maintenance-content .asset-lifecycle__metrics > div,
+.asset-maintenance-report, .asset-maintenance-content .asset-maintenance-lock {
+  padding: 7px 9px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 8px;
+  background: var(--wg-color-bg-surface-2);
+}
+.asset-maintenance-content .asset-lifecycle__metrics dd { margin: 0; }
+.asset-maintenance-content .asset-lifecycle__metrics strong { font-family: inherit; font-size: 18px; font-weight: 650; line-height: 1.45; color: var(--wg-color-text-primary); }
+.asset-maintenance-content .asset-maintenance-lock { background: var(--studio-amber-bg); color: var(--wg-color-text-primary); }
+.asset-maintenance-report { margin-top: 8px; background: var(--studio-blue-bg); }
+.asset-maintenance-report strong, .asset-maintenance-report small, .asset-maintenance-digest { display: block; }
+.asset-maintenance-digest { margin-top: 8px; }
+.asset-maintenance-content :is(.asset-maintenance-trash, .asset-maintenance-groups) {
+  display: grid;
+  gap: 6px;
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.asset-maintenance-content :is(.asset-maintenance-trash, .asset-maintenance-groups) li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 8px;
+}
+.asset-maintenance-content li small { display: block; }
+.asset-maintenance-content li button { min-height: 36px; }
+.asset-maintenance-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 7px var(--asset-maintenance-padding);
+  border-top: 1px solid var(--wg-color-border-subtle);
+}
+.asset-maintenance-status {
+  flex: 1;
+  height: 3em;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  color: var(--wg-color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.asset-maintenance-actions, .asset-dicing-detail-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 6px; }
+.asset-maintenance-actions { flex: none; }
+.app-shell .asset-maintenance-actions button { min-height: 36px; padding: 5px 10px; }
+.app-shell .asset-maintenance-actions button:last-child { min-inline-size: 126px; }
+.asset-dicing-detail-data {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 9px;
+  margin: 6px 0 12px;
+  font-size: 13px;
+}
+.asset-dicing-detail-data dd { margin: 0; }
+.asset-dicing-detail-actions { justify-content: start; }
+.asset-dicing-detail-actions button { min-height: 40px; }
+
+@media (max-width: 600px) {
+  .app-shell :is(.asset-maintenance-dialog, .asset-dicing-detail-dialog)[open] {
+    --asset-maintenance-padding: 11px;
+    height: min(540px, calc(100dvh - 20px));
+  }
+  .asset-maintenance-content .asset-lifecycle__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .asset-maintenance-footer { display: grid; gap: 5px; }
+  .app-shell .asset-maintenance-actions button, .app-shell .asset-maintenance-tabs button { min-height: 42px; }
+}

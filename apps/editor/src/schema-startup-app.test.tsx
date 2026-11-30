@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { saveProject, sha256 } from "@world-studio/project-persistence";
@@ -73,9 +73,15 @@ describe("S0.13 schema startup gate", () => {
     await store.write("project.json", manifest);
     await store.release(acquisition.lease);
 
-    render(<App />);
+    const onReturnHome = vi.fn();
+    render(<App onReturnHome={onReturnHome} />);
     expect(await screen.findByRole("heading", { name: "项目来自更新版本" })).toBeVisible();
-    expect(screen.getAllByText(/schema 99/)).toHaveLength(2);
+    expect(screen.getByText(/工程格式版本 99，当前支持到 2/)).toBeVisible();
+    expect(screen.getByText(/schema 99/)).not.toBeVisible();
+    fireEvent.click(screen.getByText('查看技术详情'));
+    expect(screen.getByText(/schema 99/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '返回项目首页' }));
+    expect(onReturnHome).toHaveBeenCalledOnce();
     expect(screen.queryByText("Sequence")).not.toBeInTheDocument();
 
     await waitFor(async () => {

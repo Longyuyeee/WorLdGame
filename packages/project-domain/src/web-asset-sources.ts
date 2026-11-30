@@ -48,10 +48,18 @@ export function applyWebAssetSources(project: CanonicalProject, value: WebAssetS
 }
 /** Internal evidence/contact details stay in the editable source, never in player payloads or build identity. */
 export function withoutWebAuthoringMetadata(project: CanonicalProject): CanonicalProject {
-  if (project.manifest.preservedFields?.[key] === undefined) return project;
-  const { [key]: _sources, ...fields } = project.manifest.preservedFields;
-  const { preservedFields: _old, ...manifest } = project.manifest;
-  return { ...project, manifest: Object.keys(fields).length ? { ...manifest, preservedFields: fields } : manifest };
+  let result=project;
+  if(project.manifest.preservedFields?.[key]!==undefined){
+    const { [key]: _sources, ...fields } = project.manifest.preservedFields;
+    const { preservedFields: _old, ...manifest } = project.manifest;
+    result={...result,manifest:Object.keys(fields).length?{...manifest,preservedFields:fields}:manifest};
+  }
+  if(project.ui.preservedFields?.sceneTimelineFragments!==undefined){
+    const { sceneTimelineFragments: _fragments, ...fields } = project.ui.preservedFields;
+    const { preservedFields: _old, ...ui } = project.ui;
+    result={...result,ui:Object.keys(fields).length?{...ui,preservedFields:fields}:ui};
+  }
+  return result;
 }
 export function newWebAssetSourceRecord(assetId: string, digest: string): WebAssetSourceRecord {
   return { assetId, digest, sourceKind: 'unknown', source: '', permission: 'pending', evidence: '', reviewedBy: '', reviewedOn: '', credit: '' };

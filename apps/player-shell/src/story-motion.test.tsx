@@ -48,6 +48,26 @@ it("does not introduce geometry transforms or unbounded repeats through the styl
   expect(style.transform).toBeUndefined(); expect(style.animationIterationCount).toBe(3);
   expect(storyMotionStyle(undefined)).toEqual({});
 });
+it("keeps a muted portrait looping through ordinary reading and replaces it on an explicit stop", async () => {
+  const original=project(),sceneId=original.manifest.entrySceneId;
+  const p={...original,scripts:{[sceneId]:{schemaVersion:1 as const,sceneId,statements:[
+    {id:"loop",kind:"direction",command:"show",summary:"action=show asset=actor slot=main x=32 y=90 scale=0.8 rotation=3 motion=sway motionDuration=2200ms motionLoop=true"},
+    {id:"one",kind:"narration",textId:"one_words",text:"第一句"}, {id:"two",kind:"narration",textId:"two_words",text:"第二句"},
+    {id:"stop",kind:"direction",command:"show",summary:"action=show asset=actor slot=main x=32 y=90 scale=0.8 rotation=3 motion=none"},
+    {id:"three",kind:"narration",textId:"three_words",text:"停止之后"},{id:"end",kind:"end",endingName:"完成"}
+  ]}}};
+  const view=render(<PlayerShell project={p} mediaAssets={media} editorPreview={{autoStart:true}}/>);await act(async()=>{});
+  const actor=view.container.querySelector('[data-stage-slot="main"]') as HTMLElement;
+  expect(actor.dataset.storyMotion).toBe("sway");expect(actor.style.animationIterationCount).toBe("infinite");
+  expect(actor.style.transform).toContain("scale(0.8) rotate(3deg)");
+  expect(view.container.querySelector("main")).toHaveAttribute("data-player-muted","true");
+  fireEvent.click(screen.getByRole("button",{name:"继续下一句"}));await act(async()=>{});
+  expect(view.container.querySelector('[data-stage-slot="main"]')).toBe(actor);
+  expect(screen.getByText("第二句")).toBeVisible();
+  fireEvent.click(screen.getByRole("button",{name:"继续下一句"}));await act(async()=>{});
+  expect(view.container.querySelector('[data-story-motion="sway"]')).toBeNull();
+  expect(screen.getByText("停止之后")).toBeVisible();
+});
 it("an explicit stop preset suppresses a legacy entrance transition too", async () => {
   const original = project(), sceneId = original.manifest.entrySceneId, script = original.scripts[sceneId]!;
   const p = { ...original, scripts: { [sceneId]: { ...script, statements: [{ ...script.statements[0]!, summary: "action=show asset=actor slot=main x=32 transition=slide duration=600ms motion=none" }, ...script.statements.slice(1)] } } };
@@ -71,4 +91,20 @@ it("isolates scoped text motion from an inherited NVL textbox and resets only it
   expect(derivePlayerStagePresentationV1(first)).toMatchObject({ textboxTemplate: "nvl", textMotion: { kind: "text-ink", duration: 1100 } });
   core = dispatchPlayerCoreIntentV1(core, p, { kind: "primary" });
   expect(derivePlayerStagePresentationV1(createPlayerCoreSnapshotV1(core))).toMatchObject({ textboxTemplate: "nvl", textMotion: { kind: "none" } });
+});
+it("renders a muted three-track composition, retains it across reading and stops all tracks together",async()=>{
+  const original=project(),sceneId=original.manifest.entrySceneId;
+  const p={...original,scripts:{[sceneId]:{schemaVersion:1 as const,sceneId,statements:[
+    {id:"combo",kind:"direction",command:"show",summary:"action=show asset=actor slot=main x=32 scale=0.8 motion=breathe motionLoop=true motionEnter=rise-in motionEnterDuration=700ms motionReaction=nod motionReactionRepeat=2 motionIdleDelay=100ms motionReactionDelay=300ms"},
+    {id:"one",kind:"narration",textId:"one_words",text:"第一句"},{id:"two",kind:"narration",textId:"two_words",text:"第二句"},
+    {id:"stop",kind:"direction",command:"show",summary:"action=show asset=actor slot=main x=32 scale=0.8 motion=none"},
+    {id:"three",kind:"narration",textId:"three_words",text:"恢复静止"},{id:"end",kind:"end",endingName:"完成"}
+  ]}}};
+  const view=render(<PlayerShell project={p} mediaAssets={media} editorPreview={{autoStart:true}}/>);await act(async()=>{});
+  const actor=view.container.querySelector('[data-stage-slot="main"]') as HTMLElement;
+  expect(actor).toHaveAttribute("data-story-composite","true");expect(actor.style.animationName).toBe("story-combo-enter-rise-in, story-combo-idle-breathe, story-combo-react-nod");
+  expect(actor.style.animationDelay).toBe("0ms, 800ms, 1000ms");expect(actor.style.animationIterationCount).toBe("1, infinite, 2");
+  expect(actor.style.transform).toContain("scale(0.8)");expect(view.container.querySelector("main")).toHaveAttribute("data-player-muted","true");
+  fireEvent.click(screen.getByRole("button",{name:"继续下一句"}));await act(async()=>{});expect(view.container.querySelector('[data-stage-slot="main"]')).toBe(actor);
+  fireEvent.click(screen.getByRole("button",{name:"继续下一句"}));await act(async()=>{});expect(view.container.querySelector('[data-story-composite]')).toBeNull();expect(screen.getByText("恢复静止")).toBeVisible();
 });

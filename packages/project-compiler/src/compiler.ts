@@ -1,6 +1,7 @@
 import { semanticHash, sha256, webProjectSourceForRuntime, type CanonicalProject, type JsonObject, type JsonValue, type SceneDocument, type ScriptDocument } from "@world-studio/project-domain";
-import { isDialogueTemplate, isStageTransition, parseTypedExpression, validateStageBezierMotionParameters, storyMotionError, type ExpressionValueType } from "@world-studio/story-language";
+import { stageParticleBurstTextureIds,stageEffectError, backgroundEffectError, isDialogueTemplate, isStageTransition, parseTypedExpression, validateStageBezierMotionParameters, storyMotionError, readSceneVoiceMarkers, sceneVoiceMarkerAssets, SCENE_VOICE_CHANNEL, SCENE_CAMERA_MAX_TIME, type ExpressionValueType } from "@world-studio/story-language";
 import { canonicalJson, compareCanonicalStrings } from "./canonical-json";
+import { readAudioClipRange } from "@world-studio/story-language";
 import { conditionAwareExitDiagnostics } from "./condition-exits";
 import { ADDITIONAL_CONTENT_SCREEN_ID, additionalContentCatalogOverrides, type AdditionalContentCatalogKind, type AdditionalContentCatalogOverride } from "./catalog-overrides";
 import {
@@ -14,7 +15,7 @@ import {
 const statementKinds = new Set<RuntimeOpcodeV1>(["dialogue", "narration", "direction", "choice", "label", "jump", "call", "return", "set", "condition", "wait", "checkpoint", "end"]);
 const interactiveKinds = new Set(["dialogue", "narration", "direction", "choice", "wait", "end"]);
 const allowedActions: Readonly<Record<string, ReadonlySet<string>>> = {
-  background: new Set(["set", "clear"]), show: new Set(["show", "move", "hide"]), camera: new Set(["move", "reset"]), audio: new Set(["play", "stop", "pause", "resume"]), textbox: new Set(["set", "reset", "motion"])
+  background: new Set(["set", "clear"]), show: new Set(["show", "move", "hide"]), camera: new Set(["move", "reset", "effect"]), audio: new Set(["play", "stop", "pause", "resume"]), textbox: new Set(["set", "reset", "motion"])
 };
 
 interface CompileContext {
@@ -144,6 +145,20 @@ function normalizeAudioRuntimeParameters(parameters: JsonObject): { readonly par
   return { parameters: normalized, error: null };
 }
 
+function sceneVoiceBounds(statements: readonly JsonObject[], cueIndex: number, from: unknown, through: unknown) {
+  let first = cueIndex + 1;
+  while (statements[first]?.kind === "direction" || statements[first]?.kind === "wait") first++;
+  const start = statements[first];
+  if (!start || start.id !== from || (start.kind !== "dialogue" && start.kind !== "narration")) return null;
+  for (let index = first + 1; index < statements.length; index++) {
+    const row = statements[index]!;
+    if (row.kind === "dialogue" || row.kind === "narration") {
+      if (row.id === through) return { start: first + 1, end: index + 1 };
+    } else if (row.kind !== "direction" && row.kind !== "wait") return null;
+  }
+  return null;
+}
+
 function controlFlowEdges(statements: readonly JsonObject[], labels: ReadonlyMap<string, number>): readonly ReadonlySet<number>[] {
   return statements.map((statement, index) => {
     const edges = new Set<number>();
@@ -191,7 +206,7 @@ function sceneDependencyHash(scene: SceneDocument, script: ScriptDocument | unde
   ]));
   const assetIds = uniqueSorted(statements.flatMap((statement) => {
     const summary = stringField(statement, "summary"); const parameters = summary === undefined ? undefined : parseDirectiveParameters(summary);
-    return parameters === undefined ? [] : [parameters.asset, parameters.transitionAsset].filter((value): value is string => typeof value === "string");
+    return parameters === undefined ? [] : [parameters.asset, parameters.transitionAsset, parameters.effectTextureAssetId,...stageParticleBurstTextureIds(parameters.effectParticleBursts),...sceneVoiceMarkerAssets(parameters.voiceMarkers)].filter((value): value is string => typeof value === "string");
   }));
   const dependencies: JsonObject = {
     compilerVersion: PROJECT_COMPILER_VERSION, irVersion: RUNTIME_IR_VERSION, controlTargetResolution: "local-label-then-scene-v1",
@@ -235,12 +250,27 @@ function compileScene(scene: SceneDocument, script: ScriptDocument | undefined, 
         if (parameters === undefined) diagnostics.push(diagnostic("INVALID_STATEMENT", `Direction ${id} has malformed key=value parameters`, ctx));
         else {
           let runtimeParameters = parameters;
+          let sceneAtMilliseconds: number | undefined;
           const action = typeof parameters.action === "string" ? parameters.action : command === "background" || command === "textbox" ? "set" : command === "show" ? "show" : command === "camera" ? "move" : "play";
           if (!allowedActions[command]!.has(action)) diagnostics.push(diagnostic("INVALID_STATEMENT", `Direction ${id} has invalid ${command} action: ${action}`, ctx));
-          if (parameters.transition !== undefined && (typeof parameters.transition !== "string" || !isStageTransition(parameters.transition))) {
+          if (parameters.sceneAt !== undefined) {
+            const { sceneAt, ...camera } = parameters;
+            const parsed = typeof sceneAt === "string" && /^\d+ms$/u.test(sceneAt) ? parseWaitMilliseconds(sceneAt) : undefined;
+            if (command !== "camera" || (action !== "move" && action !== "reset") || parsed === undefined || parsed > SCENE_CAMERA_MAX_TIME
+              || Object.keys(camera).some(key => !["action","x","y","zoom","rotation","duration","easing"].includes(key))) {
+              diagnostics.push(diagnostic("INVALID_STATEMENT", `固定镜头需要 0 至 ${SCENE_CAMERA_MAX_TIME} 毫秒的场景时点，并使用移动或恢复镜头参数（${id}）。`, ctx));
+            } else {
+              sceneAtMilliseconds = parsed;
+              runtimeParameters = { ...camera, action };
+            }
+          }
+          const backgroundError = command === "background" ? backgroundEffectError(parameters) : undefined;
+          if (backgroundError) diagnostics.push(diagnostic("INVALID_STATEMENT", `Direction ${id}: ${backgroundError}`, ctx));
+          if (command !== "background" && parameters.transition !== undefined && (typeof parameters.transition !== "string" || !isStageTransition(parameters.transition))) {
             diagnostics.push(diagnostic("INVALID_STATEMENT", `Direction ${id} has invalid Stage transition: ${String(parameters.transition)}`, ctx));
           }
           if (command === "camera") {
+            if(action==="effect"){const error=stageEffectError(parameters);if(error)diagnostics.push(diagnostic("INVALID_STATEMENT",`Direction ${id}: ${error}`,ctx));}
             const cameraBounds: Readonly<Record<string, readonly [number, number]>> = {
               x: [-100, 100], y: [-100, 100], zoom: [0.5, 3], rotation: [-30, 30]
             };
@@ -273,16 +303,30 @@ function compileScene(scene: SceneDocument, script: ScriptDocument | undefined, 
             const normalized = normalizeAudioRuntimeParameters(parameters);
             runtimeParameters = normalized.parameters;
             if (normalized.error !== null) diagnostics.push(diagnostic("INVALID_STATEMENT", `Direction ${id} audio ${normalized.error}`, ctx));
+            const scopedVoice = parameters.voiceFrom !== undefined || parameters.voiceThrough !== undefined || parameters.voiceMarkers !== undefined;
+            if ((parameters.clipFrom !== undefined || parameters.clipTo !== undefined)
+              && (action !== "play" || scopedVoice || parameters.awaitMode === "awaited" || !readAudioClipRange(parameters))) {
+              diagnostics.push(diagnostic("INVALID_STATEMENT", `声音裁剪需要有效的播放区间，起点应早于终点（${id}）。`, ctx));
+            }
+            if (scopedVoice) {
+              if (action !== "play" || parameters.bus !== "voice" || parameters.loop === "true" || parameters.awaitMode === "awaited"
+                || (parameters.effectPolicy !== undefined && parameters.effectPolicy !== "pure") || readSceneVoiceMarkers(parameters.voiceMarkers) === null) {
+                diagnostics.push(diagnostic("INVALID_STATEMENT", `Direction ${id} has invalid scene voice parameters`, ctx));
+              }
+              const bounds = sceneVoiceBounds(script.statements, statementIndex, parameters.voiceFrom, parameters.voiceThrough);
+              if (!bounds) diagnostics.push(diagnostic("INVALID_STATEMENT", `跨句配音范围已改变，请在场景时间轴中重新选择首句和末句（${id}）。`, { ...ctx, severity: "warning" }));
+              runtimeParameters = { ...runtimeParameters, channel: SCENE_VOICE_CHANNEL, voiceScene: scene.id, voiceStart: bounds?.start ?? -1, voiceEnd: bounds?.end ?? -1 };
+            }
           }
           const requiresAsset = (command === "background" && action === "set") || (command === "show" && (action === "show" || parameters.motion === "fade-out")) || (command === "audio" && action === "play");
-          const referenced = [requiresAsset ? parameters.asset : undefined, parameters.transitionAsset].filter((value): value is string => typeof value === "string");
+          const referenced = [requiresAsset ? parameters.asset : undefined, parameters.transitionAsset, parameters.effectTextureAssetId,...stageParticleBurstTextureIds(parameters.effectParticleBursts),...sceneVoiceMarkerAssets(parameters.voiceMarkers)].filter((value): value is string => typeof value === "string");
           if (requiresAsset && typeof parameters.asset !== "string") diagnostics.push(diagnostic("MISSING_ASSET", `Direction ${id} requires an asset reference`, ctx));
           for (const assetId of referenced) if (!context.assetIds.has(assetId)) diagnostics.push(diagnostic("MISSING_ASSET", `Direction references unknown asset: ${assetId}`, { ...ctx, entityId: assetId }));
           if (requiresAsset && typeof parameters.asset === "string") {
             if (command === "audio" && parameters.bus === "bgm") musicCandidates.push({ assetId: parameters.asset, statementIndex });
             if (command === "background" || command === "show") galleryCandidates.push({ assetId: parameters.asset, statementIndex });
           }
-          operands = { command, parameters: runtimeParameters };
+          operands = { command, parameters: runtimeParameters, ...(sceneAtMilliseconds === undefined ? {} : { sceneAtMilliseconds }) };
         }
       }
     } else if (kind === "choice") {
@@ -294,7 +338,24 @@ function compileScene(scene: SceneDocument, script: ScriptDocument | undefined, 
           if (option === null || Array.isArray(option) || typeof option !== "object") { diagnostics.push(diagnostic("INVALID_STATEMENT", `Choice ${id} contains a malformed option`, ctx)); continue; }
           const optionId = stringField(option, "id"); const label = stringField(option, "label"); const targetSceneId = stringField(option, "targetSceneId");
           if (optionId === undefined || label === undefined || targetSceneId === undefined) diagnostics.push(diagnostic("INVALID_STATEMENT", `Choice ${id} contains a malformed option`, ctx));
-          else { if (!context.sceneIds.has(targetSceneId)) diagnostics.push(diagnostic("MISSING_TARGET_SCENE", `Choice option references unknown scene: ${targetSceneId}`, { ...ctx, entityId: targetSceneId })); compiledOptions.push({ optionId, label, targetSceneId }); }
+          else {
+            if (!context.sceneIds.has(targetSceneId)) diagnostics.push(diagnostic("MISSING_TARGET_SCENE", `Choice option references unknown scene: ${targetSceneId}`, { ...ctx, entityId: targetSceneId }));
+            const compiled: Record<string,JsonValue> = { optionId, label, targetSceneId };
+            for (const field of ["visibleWhen", "enabledWhen"] as const) {
+              if (!Object.hasOwn(option, field)) continue;
+              const expression = option[field];
+              if (typeof expression !== "string" || !expression.trim() || expression.length > 2000 || /[\r\n\u0000]/.test(expression)) { diagnostics.push(diagnostic("INVALID_EXPRESSION", `Choice ${optionId}: invalid ${field}`, ctx)); continue; }
+              const parsed = parseTypedExpression(expression, context.variableTypes);
+              for (const issue of parsed.issues) diagnostics.push(diagnostic(issue.code === "TYPE_MISMATCH" ? "TYPE_MISMATCH" : issue.code === "UNKNOWN_VARIABLE" ? "MISSING_VARIABLE" : "INVALID_EXPRESSION", issue.message, { ...ctx, entityId: optionId }));
+              if (parsed.valueType !== "unknown" && parsed.valueType !== "boolean") diagnostics.push(diagnostic("TYPE_MISMATCH", `Choice ${optionId}: ${field} must be boolean`, ctx));
+              compiled[`${field}Ast`] = parsed.root === null ? null : jsonClone(parsed.root as unknown as JsonValue);
+            }
+            if (Object.hasOwn(option,"disabledReason")) {
+              if (typeof option.disabledReason !== "string" || !option.disabledReason.trim() || option.disabledReason.length > 500 || /[\r\n\u0000]/.test(option.disabledReason)) diagnostics.push(diagnostic("INVALID_STATEMENT", `Choice ${optionId}: invalid disabled reason`, ctx));
+              else compiled.disabledReason = option.disabledReason;
+            }
+            compiledOptions.push(compiled);
+          }
         }
         operands = { prompt, options: compiledOptions };
       }

@@ -6,7 +6,7 @@ const encoding = 'world-player.history-lists.1';
 /** Worker-output-only, AFTER public Core validation. References are local to
  * this complete packet, not an earlier request or validation conclusion. */
 export function encodeHistoryResult(reply: ForegroundSessionWorkerResult) {
-  if ((reply.kind !== 'advance' && reply.kind !== 'load' && reply.kind !== 'playback') || !reply.result.ok || !reply.result.patch.historySession || reply.result.patch.historySession.entries.length < 480) return reply;
+  if ((reply.kind !== 'advance' && reply.kind !== 'load' && reply.kind !== 'playback' && reply.kind !== 'layout-variables') || !reply.result.ok || !reply.result.patch.historySession || reply.result.patch.historySession.entries.length < 480) return reply;
   const codec = createHistoryListEncoder();
   try {
     const patch = reply.result.patch, historySession = codec.packHistory(patch.historySession!);
@@ -21,7 +21,7 @@ export function decodeHistoryResult(input: unknown): unknown {
   if (!record(input) || !Object.hasOwn(input, 'encoding')) return input;
   require(input.encoding === encoding && Object.keys(input).length === 3 && Object.hasOwn(input, 'value') && Object.hasOwn(input, 'checkpoints'));
   const value = input.value;
-  require(record(value) && (value.kind === 'advance' || value.kind === 'load' || value.kind === 'playback') && record(value.result) && value.result.ok === true && record(value.result.patch));
+  require(record(value) && (value.kind === 'advance' || value.kind === 'load' || value.kind === 'playback' || value.kind === 'layout-variables') && record(value.result) && value.result.ok === true && record(value.result.patch));
   const codec = createHistoryListDecoder(input.checkpoints), patch = value.result.patch;
   require(Array.isArray(patch.deferredCheckpointSaveCandidates));
   const historySession = codec.unpackHistory(patch.historySession);

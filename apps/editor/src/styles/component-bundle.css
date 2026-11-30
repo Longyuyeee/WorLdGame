@@ -1,0 +1,16 @@
+.component-bundle-tools { display: grid; gap: 8px; padding-block: 10px; border-bottom: 1px solid var(--border, #ded9eb); }
+.component-bundle-tools > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.skin-editor .layout-workspace .component-bundle-tools button { font-size: 11px; min-height: 44px; white-space: normal; }
+.skin-editor .component-bundle-dialog label { display: grid; align-items: stretch; gap: 6px; margin: 0; }
+.skin-editor .component-bundle-dialog label.skin-bundle-checkbox { display: flex; align-items: start; }
+.component-bundle-dialog form { display: grid; gap: 12px; }
+.component-bundle-dialog form > :is(h2,p,ul) { margin-block: 0; }
+.component-bundle-dialog :is(input,select,textarea) { max-width: 100%; min-width: 0; box-sizing: border-box; }
+.component-import-settings { min-width: 0; overflow-y: auto; padding: 4px 10px; margin: 0; border: 0; }
+.component-import-settings > legend { font-size: 12px; }
+.component-import-asset { padding: 12px 0; border-top: 1px solid var(--border, #ded9eb); }
+.component-import-asset h3 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.component-import-preview { min-width: 0; overflow-y: auto; }
+.component-import-preview > p { font-size: 12px; line-height: 1.6; }
+.component-bundle-dialog > [role=status] { margin-block: 8px; }
+@media(max-width: 760px) { .component-import-settings, .component-import-preview { overflow-y: visible; } .component-bundle-dialog button { min-height: 44px; } }

@@ -7,8 +7,20 @@ import { readStudioWorkPosition, studioWorkPositionKey } from './studio-work-pos
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const nav = (name: string) => fireEvent.click(within(screen.getByRole('navigation', { name: '主要功能' })).getByRole('button', { name }));
 const ready = () => waitFor(() => expect(document.querySelector<HTMLButtonElement>('.local-save-button')?.disabled).toBe(false));
-const options = () => { fireEvent.click(screen.getByLabelText('同时生成制作交付包')); for (const label of ['附带校订记录', '附带试玩进度']) fireEvent.click(screen.getByLabelText(label)); fireEvent.click(screen.getByRole('radio', { name: /网页目录 ZIP/ })); };
-const checkOptions = () => { for (const label of ['同时生成制作交付包', '附带校订记录', '附带试玩进度']) expect(screen.getByLabelText(label)).toBeChecked(); expect(screen.getByRole('radio', { name: /网页目录 ZIP/ })).toBeChecked(); };
+const options = () => {
+  fireEvent.click(screen.getByLabelText('同时生成制作交付包'));
+  fireEvent.click(screen.getByRole('button', { name: '配置交付包' }));
+  for (const label of ['附带校订记录', '附带试玩进度']) fireEvent.click(screen.getByLabelText(label));
+  fireEvent.click(screen.getByRole('button', { name: '应用交付设置' }));
+  fireEvent.click(screen.getByRole('radio', { name: /网页目录 ZIP/ }));
+};
+const checkOptions = () => {
+  expect(screen.getByLabelText('同时生成制作交付包')).toBeChecked();
+  expect(screen.getByRole('radio', { name: /网页目录 ZIP/ })).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: '配置交付包' }));
+  for (const label of ['附带校订记录', '附带试玩进度']) expect(screen.getByLabelText(label)).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: '取消' }));
+};
 function setup(referenceId?: string) { return render(<App initialProject={progressProject()} {...(referenceId ? { workspaceReferenceId: referenceId } : {})} autosaveDebounceMs={60_000} />); }
 it('retains export step and all author choices across checks, story and appearance without a project reload', async () => {
   vi.stubGlobal('indexedDB', new IDBFactory()); setup(); await ready(); nav('发布'); fireEvent.click(screen.getByRole('button', { name: '继续：导出方式 →' })); options();
@@ -33,6 +45,7 @@ it('reopens a completed wizard at generation with choices intact and no expired 
 }, 15000);
 it('keeps the return-to-generation task across reopen and starts no runtime session automatically', async () => {
   vi.stubGlobal('indexedDB', new IDBFactory()); const view = setup('workspace-one'); await ready(); nav('发布'); fireEvent.click(screen.getByRole('button', { name: '继续：导出方式 →' })); options(); fireEvent.click(screen.getByRole('button', { name: '继续：生成游戏 →' }));
+  fireEvent.click(screen.getByRole('button', { name: '查看检查' }));
   fireEvent.click(within(screen.getByRole('region', { name: '结局试玩进度' })).getByRole('button', { name: '从头试玩当前版本' })); view.unmount(); setup('workspace-one'); await ready();
   expect(screen.getByRole('button', { name: '试玩完整流程' })).toBeVisible(); expect(screen.getByRole('button', { name: '返回生成游戏' })).toBeVisible(); fireEvent.click(screen.getByRole('button', { name: '返回生成游戏' }));
   expect(screen.getByRole('button', { name: '构建目录 ZIP' })).toBeVisible(); fireEvent.click(screen.getByRole('button', { name: '← 导出方式' })); checkOptions();

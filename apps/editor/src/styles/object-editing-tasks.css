@@ -1,0 +1,23 @@
+.object-editing-tasks { display: grid; gap: 6px; min-width: 0; }
+.object-editing-task-nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+.app-shell .object-editing-task-nav > button { display: flex; align-items: center; gap: 7px; justify-content: flex-start; min-width: 0; min-height: 42px; padding: 8px; text-align: left; font-size: 12px; white-space: normal; }
+.object-editing-task-nav .studio-icon { width: 19px; height: 19px; padding: 3px; box-sizing: content-box; flex: 0 0 19px; border-radius: 7px; color: #7755b3; background: #9473ca18; }
+.object-editing-task-nav [data-task='layout'] .studio-icon { color: #247f90; background: #4bacbd1c; }
+.object-editing-task-nav [data-task='style'] .studio-icon { color: #b27035; background: #dfa95320; }
+.object-editing-task-nav :is([data-task='motion'],[data-task='text']) .studio-icon { color: #b25b89; background: #d976a51b; }
+.object-editing-task-nav :is([data-task='reuse'],[data-task='conditions']) .studio-icon { color: #3f8d68; background: #5eb88b1a; }
+.app-shell .object-editing-task-nav > button[aria-pressed='true'] { border-color: var(--accent,#8567ce); background: color-mix(in srgb,var(--accent,#8567ce) 11%,var(--surface,#fff)); box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--accent,#8567ce) 25%,transparent); }
+.object-editing-task-context { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; padding: 8px 10px; background: color-mix(in srgb,var(--accent,#8567ce) 5%,transparent); border-radius: 9px; font-size: 11px; overflow-wrap: anywhere; }
+.object-editing-task-context > small { flex-basis: 100%; line-height: 1.6; opacity: .78; }
+.object-editing-task-context > span { opacity: .75; }
+.native-task-device-tools { display: grid; gap: 7px; border: 1px solid var(--border,#ded9eb); padding: 10px; border-radius: 10px; }
+.native-task-device-tools > small { font-size: 11px; line-height: 1.6; opacity: .8; }
+.native-object-task-panel[hidden] { display: none !important; }
+.native-object-task-panel { display: grid; gap: 12px; }
+@media (max-width:760px) { .app-shell .object-editing-task-nav > button { min-height: 44px; } }
+
+.object-editing-tasks { padding-block: 5px; background: var(--surface,#fff); }
+.layout-page-directory > summary { cursor: pointer; font-weight: 600; font-size: 12px; padding-block: 8px; }
+.layout-page-directory[open] { display: grid; gap: 9px; }
+.layout-workspace .layout-device-choice { display: grid; grid-template-columns: 60px minmax(0,1fr); align-items: center; gap: 8px; }
+.layout-workspace :is(.layout-library-entry,.layout-page-directory)[hidden] { display: none !important; }

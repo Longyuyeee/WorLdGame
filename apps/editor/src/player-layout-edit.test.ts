@@ -6,6 +6,12 @@ import { gestureLayoutBox, repairLayoutTarget, replaceLayoutBox, selectedLayoutB
 const area = { left: 16, top: 16, width: 1000, height: 600 };
 const box = { anchor: "top-left" as const, x: 0, y: 0, width: 24, height: 16 };
 const component: WebLayoutComponent = { id: "layout_1", kind: "button", text: "Settings", assetId: "", action: "preferences", fit: "contain", desktop: box, mobile: null };
+it("keeps locked geometry unchanged even through keyboard/repair helpers while hidden components leave the player layout", () => {
+  const page = { ...defaultWebPlayerLayout().title, enabled: true, components: [{ ...component, locked: true }] };
+  expect(replaceLayoutBox(page, "title", "desktop", component.id, { ...box, x: 10 })).toBe(page);
+  expect(repairLayoutTarget(page, "title", "desktop", component.id, area)).toBeNull();
+  expect(resolvePlayerLayout({ ...page, components: [{ ...component, hidden: true }] }, "title", area, false)?.components).toEqual([]);
+});
 it("moves from the visible boundary, crosses half the stage, and does not rewrite minimum-sized dimensions", () => {
   const next = gestureLayoutBox(box, area, [88, 44], 730, 450, false), rect = layoutBoxRect(next, area, 88, 44);
   expect(rect.left).toBeCloseTo(746); expect(rect.top).toBeCloseTo(466); expect(isWebLayoutBox(next)).toBe(true);
