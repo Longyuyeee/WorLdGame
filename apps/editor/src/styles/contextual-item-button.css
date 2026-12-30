@@ -1,0 +1,89 @@
+.writer-dialog.contextual-item-dialog[open] {
+  width: min(580px, calc(100vw - 24px));
+}
+.layout-contextual-item-button {
+  margin-block: 12px;
+}
+.contextual-item-dialog .layout-contextual-item-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 10px;
+}
+.app-shell
+  .settings-workspace
+  .skin-editor
+  .layout-workspace
+  .contextual-item-dialog
+  .layout-contextual-item-list
+  > label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 0;
+}
+.app-shell
+  .settings-workspace
+  .skin-editor
+  .layout-workspace
+  .contextual-item-dialog
+  .layout-contextual-item-list
+  input[type="checkbox"] {
+  width: 18px;
+  min-width: 18px;
+  max-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 2px 0 0;
+}
+.layout-contextual-item-list > label + label {
+  border-top: 1px solid var(--wg-color-border-subtle);
+}
+.layout-contextual-item-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.layout-contextual-item-list small {
+  display: block;
+  color: var(--wg-color-text-secondary);
+}
+.contextual-item-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--wg-color-border-subtle);
+  padding-top: 12px;
+}
+.contextual-choice-dialog .contextual-choice-binding-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 8px;
+}
+.contextual-choice-binding-row + .contextual-choice-binding-row {
+  border-top: 1px solid var(--wg-color-border-subtle);
+}
+.contextual-choice-binding-row button {
+  flex-shrink: 0;
+}
+.app-shell .settings-workspace .skin-editor .layout-workspace .contextual-choice-dialog .contextual-choice-binding-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px 6px;
+}
+.app-shell .settings-workspace .skin-editor .layout-workspace .contextual-choice-dialog .contextual-choice-binding-toggle input[type="checkbox"] {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 0;
+}

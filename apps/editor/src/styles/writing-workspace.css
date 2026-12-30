@@ -134,7 +134,18 @@
   background: transparent;
 }
 .writer-dialog-body > .inline-inspector > :is(.inspector-label-row, .field-help) { display: none; }
+.writer-dialog-body:has(.choice-inspector) { padding-bottom:0; scroll-padding-bottom:104px; }
 .writer-dialog-body .choice-inspector { padding: 0; }
+.writer-dialog.activity-board-dialog > footer {
+  display:flex;
+  flex:none;
+  align-items:center;
+  justify-content:flex-end;
+  gap:12px;
+  padding:10px 22px;
+  border-top:1px solid var(--wg-color-border-subtle);
+}
+.writer-dialog.activity-board-dialog > footer button {min-height:38px; padding-inline:16px;}
 .writer-dialog-body .branch-inspector-actions {
   position: sticky;
   bottom: 0;

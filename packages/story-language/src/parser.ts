@@ -244,6 +244,25 @@ export function parseStory(source: string): StoryDocument {
       if (command !== undefined && knownDirectives.has(command)) {
         registerId(metadata.id, range);
       }
+    } else if (/^say\s+[A-Za-z_][A-Za-z0-9_.-]*\s+"/u.test(trimmed)) {
+      const head = trimmed.match(/^say\s+([A-Za-z_][A-Za-z0-9_.-]*)\s+/u)!;
+      const quoted = parseQuoted(trimmed.slice(head[0].length));
+      let text: string | undefined;
+      if (quoted) {
+        try { text = JSON.parse(quoted.raw) as string; } catch { /* reported at the source line below */ }
+      }
+      if (!quoted || text === undefined) {
+        diagnostics.push(diagnostic("MALFORMED_DIALOGUE", "Dialogue requires a quoted string with valid escapes", range));
+        node = { kind: "opaque", raw: line, reason: "unrecognized-syntax", range };
+      } else {
+        const metadata = statementMetadata(quoted.rest);
+        if (metadata.malformed) diagnostics.push(diagnostic("MALFORMED_ID", "Dialogue contains malformed metadata", range));
+        node = { kind: "dialogue", speakerId: head[1]!, textRaw: text, trailingMetadata: metadata.content, range,
+          ...(metadata.statementId === undefined ? {} : {statementId: metadata.statementId}),
+          ...(metadata.id === undefined ? {} : {textId: metadata.id}) };
+        registerId(metadata.statementId, range);
+        registerId(metadata.id, range);
+      }
     } else if (trimmed.startsWith("narrate ")) {
       const quoted=parseQuoted(trimmed.slice(8));
       if(quoted===undefined){diagnostics.push(diagnostic("MALFORMED_NARRATION","Narration requires a closed quoted string",range));node={kind:"opaque",raw:line,reason:"unrecognized-syntax",range};}

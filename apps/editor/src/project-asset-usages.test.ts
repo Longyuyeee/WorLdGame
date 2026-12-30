@@ -52,3 +52,25 @@ it('keeps dangling skin references available for repair and ignores ambiguous so
   const rows = projectAssetUsages(story, canonical);
   expect(rows).toHaveLength(1); expect(rows[0]).toMatchObject({ assetId: 'missing_cover', target: { kind: 'appearance', location: { page: 'title', focusLabel: '标题封面' } } });
 });
+
+it('locates gameplay button art by surface, device and state for repair', () => {
+  const project = createProjectTemplate('玩法按钮', '018f08d8-71a1-7bc2-a627-2f4a843ee432');
+  const gameplayLayouts = { investigation: { buttonLooks: {
+    desktop: { panRight: { iconAssetId: 'compass', textures: { disabled: 'muted' } } },
+    mobile: { panRight: { iconAssetId: '', textures: { normal: 'phone' } } },
+  } } };
+  const skin = { ...webPlayerSkinPreset('letter'), gameplayLayouts };
+  const canonical = { ...project, ui: { ...project.ui, preservedFields: {
+    webPlayerAppearance: { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin },
+  } } };
+  const rows = projectAssetUsages(createStudioSession().project, canonical);
+  expect(rows.find(row => row.assetId === 'compass')?.target).toMatchObject({
+    location: { gameplayButton: { surface: 'investigation', action: 'panRight', device: 'desktop' } },
+  });
+  expect(rows.find(row => row.assetId === 'muted')?.target).toMatchObject({
+    location: { gameplayButton: { surface: 'investigation', action: 'panRight', device: 'desktop', state: 'disabled' } },
+  });
+  expect(rows.find(row => row.assetId === 'phone')?.target).toMatchObject({
+    location: { gameplayButton: { surface: 'investigation', action: 'panRight', device: 'mobile', state: 'normal' } },
+  });
+});

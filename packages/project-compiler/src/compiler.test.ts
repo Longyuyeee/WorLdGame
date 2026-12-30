@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadProject, migrateS0Project, type CanonicalProject, type JsonObject, type S0Project } from "@world-studio/project-domain";
+import { applyWebPlayerAppearance, DEFAULT_WEB_PLAYER_APPEARANCE, loadProject, migrateS0Project, type CanonicalProject, type JsonObject, type S0Project } from "@world-studio/project-domain";
 import { canonicalJson } from "./canonical-json";
 import { updateAdditionalContentCatalogOverride } from "./catalog-overrides";
 import { analyzeProjectIncremental, compileProject, compileProjectIncremental } from "./compiler";
@@ -27,6 +27,23 @@ function replaceScript(project: CanonicalProject, sceneId: string, statements: r
 }
 
 describe("project compiler N30-E1/E2", () => {
+  it("counts a title start as a route to its ending in compilation and incremental analysis", () => {
+    const base = replaceScript(loadFixture("branching"), "branch_start", [
+      { id: "to_left", kind: "jump", targetLabel: "branch_left" },
+    ]);
+    const previous = compileProjectIncremental(base);
+    if (!previous.ok) throw new Error("Default entry could not be compiled");
+    expect(previous.diagnostics).toContainEqual(expect.objectContaining({ code: "UNREACHABLE_SCENE", sceneId: "branch_right" }));
+    const project = applyWebPlayerAppearance(base, { ...DEFAULT_WEB_PLAYER_APPEARANCE, storyStarts: [
+      { sceneId: "branch_right", title: "Right", description: "" },
+    ] });
+    const result = compileProjectIncremental(project, { previousCache: previous.cache });
+    if (!result.ok) throw new Error("Start entry could not be compiled");
+    expect(result.artifacts.catalogs.endings).toContainEqual(expect.objectContaining({ endingId: "branch_right_end" }));
+    expect(analyzeProjectIncremental(project, { previousCache: result.cache, trustedChangedSceneIds: [] }).diagnostics)
+      .not.toContainEqual(expect.objectContaining({ code: "UNREACHABLE_SCENE", sceneId: "branch_right" }));
+  });
+
   it("preserves replay ending order and excludes unreachable scenes in full and incremental analysis", () => {
     let project = replaceScript(loadFixture("branching"), "branch_start", [
       { id: "to_left", kind: "jump", targetLabel: "branch_left" }

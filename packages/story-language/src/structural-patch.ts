@@ -21,7 +21,7 @@ import {
   directiveActionRequiresAsset,
   resolveDirectiveAction
 } from "./directive-schema";
-import { semanticSnapshot } from "./formatter";
+import { dialogueSourceHead, semanticSnapshot } from "./formatter";
 import type { DialogueNode, DirectiveNode, StoryDocument, StorySyntaxNode } from "./model";
 import { parseStory } from "./parser";
 
@@ -220,8 +220,6 @@ function verify(
 function validateText(text: string): boolean {
   return (
     text === text.trim() &&
-    !text.includes("\n") &&
-    !text.includes("\r") &&
     !/(?:^|\s)@[A-Za-z_][A-Za-z0-9_.-]*\s*\(/.test(text)
   );
 }
@@ -541,7 +539,7 @@ export function insertDialogueAfter(
       "Cannot insert across an adjacent comment until ownership rules are frozen"
     );
   }
-  const line = `${request.speakerId}: ${request.text} @sid(${request.statementId}) @id(${request.textId})`;
+  const line = `${dialogueSourceHead(request.speakerId, request.text)} @sid(${request.statementId}) @id(${request.textId})`;
   const contents = [...prepared.lines.contents];
   const separators = [...prepared.lines.separators];
   contents.splice(anchorIndex + 1, 0, line);

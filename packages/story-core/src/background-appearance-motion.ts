@@ -47,7 +47,10 @@ export function backgroundAppearanceAt(motion: BackgroundAppearanceMotion | unde
   for (const key of ["composition","color"] as const) {
     const timing = motion[key]; if (!timing.enabled) continue;
     const p = elapsed < timing.delay ? 0 : timing.duration === 0 ? 1 : backgroundMotionEasing(timing.easing,(elapsed-timing.delay)/timing.duration);
-    for (const field of key === "composition" ? BACKGROUND_COMPOSITION_FIELDS : BACKGROUND_COLOR_FIELDS) if (field !== "fit") result[field] = from[field] + (target[field]-from[field])*p;
+    for (const field of key === "composition" ? BACKGROUND_COMPOSITION_FIELDS : BACKGROUND_COLOR_FIELDS) if (field !== "fit") {
+      const start = from[field] ?? 50, end = target[field] ?? 50;
+      result[field] = start + (end - start) * p;
+    }
   }
   return result;
 }

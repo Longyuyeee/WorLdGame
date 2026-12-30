@@ -1,6 +1,7 @@
 import { packPlayerStorageRecord, unpackPlayerStorageRecord, PlayerStorageWriteQueue } from "./player-storage-packing";
 import { isReadingEventUsage, type ReadingEventUsage } from "@world-studio/project-domain";
 import { isSavedScenePlaybackPosition, type ScenePlaybackPosition } from "./scene-playback-position";
+import { isPlayerRouteBookmarks, type PlayerRouteBookmark } from "./player-route-bookmarks";
 import {
   WORLD_PLAYER_RECOVERY_STORE_NAME,
   WORLD_PLAYER_SAVE_DATABASE_NAME,
@@ -27,6 +28,7 @@ export interface WorldPlayerRecoveryRecordSourceV1 {
   readonly serializedSessionSave: string;
   readonly readingEventUsage?: ReadingEventUsage;
   readonly scenePlayback?: ScenePlaybackPosition;
+  readonly routeBookmarks?: readonly PlayerRouteBookmark[];
 }
 
 export interface WorldPlayerRecoveryRecordV1 extends WorldPlayerRecoveryRecordSourceV1 {
@@ -47,7 +49,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 function exactKeys(value: Record<string, unknown>): boolean {
-  const fields = [...recoveryKeys,...["readingEventUsage","scenePlayback"].filter(key=>Object.hasOwn(value,key))];
+  const fields = [...recoveryKeys,...["readingEventUsage","scenePlayback","routeBookmarks"].filter(key=>Object.hasOwn(value,key))];
   return Object.keys(value).sort().join("\0") === fields.sort().join("\0");
 }
 
@@ -67,6 +69,7 @@ function validRecovery(value: unknown): value is WorldPlayerRecoveryRecordV1 {
     typeof value.sessionArtifactHash === "string" && hashPattern.test(value.sessionArtifactHash) &&
     typeof value.serializedSessionSave === "string" && new TextEncoder().encode(value.serializedSessionSave).length <= MAX_SERIALIZED_SESSION_SAVE_BYTES &&
     (!Object.hasOwn(value, "readingEventUsage") || isReadingEventUsage(value.readingEventUsage)) &&
+    (!Object.hasOwn(value, "routeBookmarks") || isPlayerRouteBookmarks(value.routeBookmarks)) &&
     (!Object.hasOwn(value, "scenePlayback") || isSavedScenePlaybackPosition(value.scenePlayback)&&value.scenePlayback.sceneId===value.sceneId);
 }
 

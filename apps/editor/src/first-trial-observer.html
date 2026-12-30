@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>首次试玩 · 观察记录</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#eef2f8;color:#192d47;font:15px/1.5 "Microsoft YaHei",sans-serif}
+main {max-width:1120px;margin:auto;padding:clamp(12px,3vh,32px) 3vw;height:100dvh}
+article {display:flex;flex-direction:column;gap:16px;max-height:100%;padding:22px;border:1px solid #dde5ef;background:white;border-radius:18px;box-shadow:0 6px 22px #1b2c410e}
+header,footer,.row,.actions {display:flex;gap:12px;align-items:center;justify-content:space-between}
+header div,.row h2,section,footer div {min-width:0}
+h1,h2,p {margin:0;overflow-wrap:anywhere} h1 {font-size:21px} h2 {font-size:18px}
+small,p {color:#526885}small {font-size:13px} p {white-space:pre-wrap}
+label {display:grid;gap:4px;font-weight:600}
+button,select,input,textarea {font:inherit;font-weight:400;color:inherit;padding:9px 12px;border:1px solid #ccd7e8;background:white;border-radius:8px;min-width:0}
+select,input,textarea {background:#fafbff}
+textarea {resize:vertical;min-height:60px;width:100%}
+button {cursor:pointer;white-space:nowrap} button:disabled {opacity:.48;cursor:default}
+button:enabled:hover {border-color:#624ad3} button.primary {background:#624ad3;color:white;border-color:#624ad3}
+:focus-visible {outline:2px solid #6354dd;outline-offset:2px}
+#brief {max-height:15vh;overflow:auto} #about {display:grid;grid-template-columns:1fr 2.2fr;gap:14px}
+.layout {display:grid;grid-template-columns:minmax(158px,26%) 1fr;gap:22px;min-height:0;border-block:1px solid #e0e6f0;padding:14px 0}
+nav,section {overflow:auto;scrollbar-gutter:stable;padding:4px;overflow-wrap:anywhere;overscroll-behavior:contain}
+nav button {display:block;text-align:left;white-space:normal;width:100%;border-color:transparent}
+nav button[aria-current] {background:#eeeafe;color:#5440bc;font-weight:600}
+section {display:grid;gap:10px} #notice {color:#176451;font-size:13px;min-height:20px}
+@media(max-height:630px) {
+ main {padding:8px 2vw} article {gap:6px;padding:10px 16px}
+ .layout {padding:5px 0;gap:12px} nav button,button,select,input,textarea {padding:6px 10px}
+ textarea {min-height:40px} #brief {max-height:10vh} section {gap:5px}
+}
+@media(min-width:721px) and (max-height:550px) {
+ body {font-size:14px} h1 {font-size:18px}
+ textarea {height:48px;padding-block:3px} section {gap:3px}
+ section label {gap:1px}
+ nav button {padding:5px 7px}
+}
+@media(max-width:720px) {
+ main {height:auto;padding:6px}article {padding:14px} .layout,#about {grid-template-columns:1fr}
+ nav {max-height:145px}header,footer,.row {flex-wrap:wrap} section {overflow:visible}
+}
+</style>
+</head>
+<body>
+<main><article>
+<header><div><small>首次试玩　/　观察者留存</small><h1 id="game"></h1></div>
+<div class="actions"><button id="report">下载文字摘要</button><button id="save" class="primary">保存记录</button></div></header>
+<p id="brief" tabindex="0"></p>
+<div id="about">
+<select id="kind" aria-label="观察类型"><option value="">选择观察类型</option><option>独立首次玩家</option><option>已接触作品的玩家</option><option>开发者模拟</option></select>
+<input id="setup" aria-label="游戏环境" placeholder="游戏设备、浏览器、尺寸、输入方式与用时" maxlength="300"></div>
+<div class="layout">
+<nav aria-label="观察环节"></nav>
+<section aria-labelledby="step">
+<div class="row"><h2 id="step" tabindex="-1"></h2><select id="outcome" aria-label="本环节结果"><option>未测</option><option>自行完成</option><option>提示后完成</option><option>未完成</option></select></div>
+<label>第一反应与实际反馈<textarea id="action" rows="2" maxlength="3000" placeholder="第一次看到什么？点了哪里？发生了什么？"></textarea></label>
+<label>犹豫、误点或求助<textarea id="issue" rows="2" maxlength="3000" placeholder="在哪一步停下？当时在找什么？"></textarea></label>
+<label>提示原话与恢复经过<textarea id="recovery" rows="2" maxlength="3000" placeholder="是否自行恢复？若有人提示，记录原话与复验起点。"></textarea></label>
+</section>
+</div>
+<footer><div><small id="count"></small><p id="notice" role="status">仅在本机填写。保存会下载一份可继续填写的 HTML。</p></div>
+<div class="actions"><button id="prev">上一项</button><button id="next" class="primary">下一项</button></div></footer>
+</article></main>
+<script id="trial" type="application/json">__TRIAL_DATA__</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const data = JSON.parse(el("trial").textContent);
+const {plan, name, version, digest} = data;
+const session = data.session || Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+document.title = name + " · 试玩观察记录";
+el("game").textContent = name + "　" + version;
+el("brief").textContent = plan.goal;
+const rows = data.rows || plan.steps.map(() => ({outcome:"未测",action:"",issue:"",recovery:""}));
+const nav = document.querySelector("nav");
+const inputs = ["outcome","action","issue","recovery"];
+let index = data.index || 0;
+let dirty = false;
+el("kind").value = data.kind || "";
+el("setup").value = data.setup || "";
+if (data.saved) el("notice").textContent = "上次保存于 " + data.saved + "，可继续填写。";
+const buttons = plan.steps.map((title,i) => {
+  const button = document.createElement("button");
+  button.addEventListener("click", () => show(i,true));
+  nav.append(button);
+  return button;
+});
+function refresh(){
+  const tested = rows.filter(r => r.outcome !== "未测").length;
+  el("count").textContent = "已观察 " + tested + " / " + rows.length + "　·　仅本机";
+  buttons.forEach((b,i) => {
+    const state = rows[i].outcome;
+    b.textContent = String(i+1).padStart(2,"0") + "　" + plan.steps[i];
+    if(state!=="未测"){
+      const note=document.createElement("small");
+      note.style.display="block";
+      note.textContent=state;
+      b.append(note);
+    }
+    b.toggleAttribute("aria-current", i===index);
+    if(i===index) b.setAttribute("aria-current","step");
+  });
+}
+function show(i,focus){
+  index = i;
+  el("step").textContent = plan.steps[i];
+  for(const key of inputs) el(key).value = rows[i][key];
+  el("prev").disabled = i===0;
+  el("next").disabled = i===rows.length-1;
+  refresh();
+  document.querySelector("section").scrollTop=0;
+  buttons[i].scrollIntoView({block:"nearest"});
+  if(focus) el("step").focus({preventScroll:true});
+}
+el("prev").onclick = () => show(index-1,true);
+el("next").onclick = () => show(index+1,true);
+document.addEventListener("input", event => {
+  const field = event.target;
+  if(inputs.includes(field.id)) rows[index][field.id] = field.value;
+  if(field.id === "outcome") refresh();
+  dirty = true;
+  el("notice").textContent = "记录已修改，请在关闭前保存。";
+});
+window.addEventListener("beforeunload", event => {
+  if(dirty){event.preventDefault();event.returnValue = true;}
+});
+function download(summary){
+  const kind = el("kind").value;
+  if(!kind){el("notice").textContent="请先选择观察类型。";el("kind").focus();return;}
+  const setup = el("setup").value;
+  const saved = new Date().toLocaleString();
+  const record = {plan,name,version,digest,index,kind,setup,saved,rows,session};
+  let text;
+  if(summary){
+    text = "\ufeff" + [name + "　" + version, "工程摘要　" + digest, kind, setup || "环境未填", saved, plan.goal, el("count").textContent,
+      ...rows.flatMap((row,i)=>["", (i+1)+"　"+plan.steps[i]+"　"+row.outcome, "行动　"+row.action,"障碍　"+row.issue,"恢复　"+row.recovery])].join("\r\n");
+  }else{
+    // Rebuild only from the bundled HTML, never serialize user input as markup.
+    const copy = document.documentElement.cloneNode(true);
+    copy.querySelector("#trial").textContent = JSON.stringify(record).replaceAll("<","\\u003c");
+    copy.querySelector("nav").replaceChildren();
+    text = "<!doctype html>\n" + copy.outerHTML;
+  }
+  const href=URL.createObjectURL(new Blob([text],{type:summary?"text/plain;charset=utf-8":"text/html;charset=utf-8"}));
+  const anchor=document.createElement("a");
+  anchor.href=href;
+  anchor.download=name.replace(/[\\/:*?"<>|]/g,"-").slice(0,70)+"-"+kind+(summary?"-摘要.txt":"-记录.html");
+  anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(href),30000);
+  if(!summary) dirty=false;
+  el("notice").textContent=summary?"摘要已生成。继续填写请另存记录。":"请把刚下载的 HTML 交回作者，可双击继续填写。";
+}
+el("save").onclick=()=>download(false);
+el("report").onclick=()=>download(true);
+show(index,false);
+</script></body></html>

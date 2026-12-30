@@ -1,0 +1,20 @@
+.supply-editor .roster-main .supply-form {display:flex;flex-direction:column;gap:14px}
+.supply-editor .supply-row {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.supply-editor .supply-row strong {margin-right:auto;font-size:17px}
+.supply-editor .supply-row label {flex:1 1 122px}
+.supply-editor .supply-preview {background:#f5f7ff;border-radius:12px;padding:14px}
+.supply-editor .supply-preview .supply-row label {display:flex;align-items:center;flex:0 1 auto}
+.supply-editor .supply-preview .supply-row input[type=number] {width:78px}
+.supply-editor .supply-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}
+.supply-editor .supply-days>span {grid-column:1/-1}
+.supply-editor .supply-days>div,.supply-editor .topic {
+  background:white;border:1px solid var(--line);border-radius:8px;padding:8px 2px;text-align:center
+}
+.supply-editor .supply-days>div[data-active],.supply-editor .topic[data-active] {color:#4932bf;background:#eeebff;border-color:#9386ee}
+.supply-editor .supply-days strong {display:block;font-size:19px}
+.supply-editor .topic {text-align:left;padding:10px 14px}
+.supply-editor .topic button {margin-left:8px}
+.supply-editor .supply-form input:read-only {background:#f5f7ff}
+@media(max-width:600px) {
+  .supply-editor .supply-days {grid-template-columns:repeat(4,minmax(0,1fr))}
+}

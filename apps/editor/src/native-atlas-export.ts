@@ -1,6 +1,6 @@
 import { zlib } from "fflate";
 import { createBlobDigest, parseLosslessDicingPngDeliveryManifest } from "@world-studio/project-persistence";
-import type { CanonicalProject } from "@world-studio/project-domain";
+import { readWebPlayerAppearance, webStoryStartImageIds, type CanonicalProject } from "@world-studio/project-domain";
 import type { NativeAtlasDelivery } from "@world-studio/player-shell/native-atlas";
 import { atlasExportGroups, compatiblePng, type AtlasExportReader } from "./atlas-export";
 import type { ExportMedia } from "./export-optimization";
@@ -36,6 +36,11 @@ export function compressAtlasFallback(bytes: Uint8Array, signal?: AbortSignal): 
 export async function buildNativeAtlasDelivery(project: CanonicalProject, assets: readonly ExportMedia[], reader: AtlasExportReader, verify: NativeAtlasVerifier = compatiblePng, signal?: AbortSignal) {
   const groups: NativeAtlasDelivery[] = [], adopted = new Set<string>(), rows: {groupId:string; adopted:boolean; detail:string; payloadBytes:number; pageRgbaBytes:number; fallbackRawBytes:number}[] = [];
   let fallbackRawBytes = 0;
+  const appearance = readWebPlayerAppearance(project);
+  const publication = project.manifest.preservedFields?.webPublication as { iconAssetId?: string } | undefined;
+  const cover = (project.ui.preservedFields?.webPlayerAppearance as {coverAssetId?: string} | undefined)?.coverAssetId;
+  const standaloneImages = new Set([publication?.iconAssetId, cover, appearance?.skin?.title.logoAssetId, appearance?.skin?.title.foreground?.assetId,
+    ...webStoryStartImageIds(appearance?.storyStarts)]);
   for (const groupId of nativeAtlasEnabled(project) ? atlasExportGroups(project) : []) {
     signal?.throwIfAborted();
     try {
@@ -49,9 +54,7 @@ export async function buildNativeAtlasDelivery(project: CanonicalProject, assets
       }
       const ids = manifest.layoutManifest.images.map(image => image.assetId);
       const selected = ids.map(id => assets.find(asset => asset.assetId === id));
-      const publicationSettings = project.manifest.preservedFields?.webPublication as { iconAssetId?: string } | undefined;
-      const coverId = (project.ui.preservedFields?.webPlayerAppearance as { coverAssetId?: string } | undefined)?.coverAssetId;
-      if (ids.length > 32 || ids.some(id => adopted.has(id) || id === publicationSettings?.iconAssetId || id === coverId) || selected.some(asset => !asset)) throw Error("组成员缺失、重叠或包含发布图标/标题封面");
+      if (ids.length > 32 || ids.some(id => adopted.has(id) || standaloneImages.has(id)) || selected.some(asset => !asset)) throw Error("组成员缺失、重叠或包含发布图标、标题封面、标志或章节图片");
       const sources = selected as ExportMedia[], rawBytes = sources.reduce((sum, asset) => sum + asset.bytes.length, 0);
       if (fallbackRawBytes + rawBytes > 32 * 1024 * 1024 || manifest.pages.reduce((n,p)=>n+p.width*p.height,0)>8_388_608 || manifest.layoutManifest.images.some(image=>image.width*image.height>4_194_304)) throw Error("组/回退数据超出内存预算");
       const minimumRenderBytes = manifest.pages.reduce((n,p)=>n+p.width*p.height*12,0) + Math.max(...manifest.layoutManifest.images.map(image=>image.width*image.height*8));

@@ -1,5 +1,6 @@
+import { rosterConflicts,type ActivityWeekRule,storyGateReason,type StoryGate,quoteItemUse, validItemCost, isWebLayoutInteraction, runStoryEvents, storyOnceId, type StoryEvent } from "@world-studio/project-domain";
 import type { RuntimeInstructionV1, RuntimeSceneV1 } from "@world-studio/project-compiler";
-import { backgroundEffectError, defaultDirectionPresentationChannel, readAudioClipRange, SCENE_CAMERA_MAX_TIME, stageEffectError, validAudioClipRange } from "@world-studio/project-compiler";
+import { deliveryCount,validDelivery,validActivityDate,type DeliverySchedule,activityWeekClosure,isActivityWeekRule,activityCostShortage,isActivityCostList,quoteActivityCosts,appendItemArchiveHistory, backgroundEffectError, defaultDirectionPresentationChannel, isItemArchiveNote, itemArchiveTimeValue, itemDurabilityMax, itemDurabilityValue, itemOutcomeDurability, readAudioClipRange, isItemOutcome, isItemSourceRules, isItemSourceStatus, matchingItemOutcome, planItemSourceGrant, SCENE_CAMERA_MAX_TIME, stageEffectError, validAudioClipRange, type ItemSourceFeedbackReceipt } from "@world-studio/project-compiler";
 import {
   DEFAULT_PRNG_SEED,
   DEFAULT_INSTRUCTION_BUDGET,
@@ -18,13 +19,15 @@ import {
   type RuntimeEffectIntentV1,
   type RuntimeExpressionEvaluationV1,
   type RuntimeInputV1,
+  type RuntimeItemUseV1,
   type RuntimeProgramV1,
   type RuntimeRandomDrawRequestV1,
   type RuntimeRandomDrawResultV1,
   type RuntimeRunOptionsV1,
   type RuntimeRunResultV1,
   type RuntimeScalar,
-  type RuntimeStateV1
+  type RuntimeStateV1,
+  type RuntimeVariablesChangedInputV1,
 } from "./types";
 import { canonicalRuntimeStringify } from "./canonical";
 import { runtimeBarrierRequestIdV1, runtimeChoiceRequestIdV1, runtimeEffectIdV1 } from "./effect";
@@ -101,6 +104,65 @@ export function validateRuntimeProgramV1(program: RuntimeProgramV1): readonly Ru
       || lifecycle.variables.some((variable) => !validRecord(variable) || typeof variable.id !== "string" || !canonicalId.test(variable.id) || typeof variable.scope !== "string" || !["story", "chapter", "scene", "meta"].includes(variable.scope) || !finiteScalar(variable.defaultValue))
       || new Set(lifecycle.variables.map((variable) => variable.id)).size !== lifecycle.variables.length) {
       return [diagnostic("RUNTIME_INVALID_IR", "Variable lifecycle definitions or chapter topology are invalid")];
+    }
+    if (lifecycle.storyEvents !== undefined && (!Array.isArray(lifecycle.storyEvents) ||
+        lifecycle.storyEvents.some(row => !validRecord(row) || typeof row.id !== "string" || !isWebLayoutInteraction(row.interaction) ||
+          (row.exclusive !== undefined && typeof row.exclusive !== "string") ||
+          (row.followUp !== undefined && typeof row.followUp !== "string") ||
+          (row.once !== undefined && (typeof row.once !== "boolean" || (row.once &&
+            !lifecycle.variables.some(v=>v.id===storyOnceId({id:String(row.id)}) && v.scope==="story" && v.defaultValue===false)))) ||
+          !["arrival","line","speaker","day","hotspot","button","item"].includes(String(row.trigger))))) {
+      return [diagnostic("RUNTIME_INVALID_IR", "Invalid story events")];
+    }
+    if (lifecycle.itemRouteCarryVariables !== undefined) {
+      const storyVariables = new Set(lifecycle.variables.filter(variable => variable.scope === "story" && variable.defaultValue !== null)
+        .map(variable => variable.id));
+      const carry = lifecycle.itemRouteCarryVariables;
+      if (!Array.isArray(carry) || new Set(carry).size !== carry.length || carry.some(id => !storyVariables.has(id)))
+        return [diagnostic("RUNTIME_INVALID_IR", "Route carry requires distinct story variables")];
+    }
+    if (lifecycle.itemDiscoveries !== undefined || lifecycle.itemVerifications !== undefined || lifecycle.itemArchiveHistory !== undefined) {
+      const vars = new Map(lifecycle.variables.map(v => [v.id, v]));
+      const historyFlags = new Set<string>();
+      for (const mapping of [lifecycle.itemDiscoveries, lifecycle.itemVerifications]) {
+        if (mapping === undefined) continue;
+        if (!validRecord(mapping)) return [diagnostic("RUNTIME_INVALID_IR", "Shared item history variables are invalid")];
+        for (const [stock, flag] of Object.entries(mapping)) {
+          if (vars.get(stock)?.scope !== "story" || typeof vars.get(stock)?.defaultValue !== "number" ||
+            typeof flag !== "string" || vars.get(flag)?.scope !== "story" || typeof vars.get(flag)?.defaultValue !== "boolean" || historyFlags.has(flag))
+            return [diagnostic("RUNTIME_INVALID_IR", "Shared item history variables are invalid")];
+          historyFlags.add(flag);
+        }
+      }
+      if (lifecycle.itemArchiveHistory !== undefined) {
+        if (!validRecord(lifecycle.itemArchiveHistory)) return [diagnostic("RUNTIME_INVALID_IR", "Item archive history is invalid")];
+        for (const [stock, entry] of Object.entries(lifecycle.itemArchiveHistory)) {
+          if (!validRecord(entry) || typeof entry.variableId !== "string" || typeof entry.caseState !== "boolean" || typeof entry.keepUses !== "boolean" ||
+            vars.get(stock)?.scope !== "story" || typeof vars.get(stock)?.defaultValue !== "number" ||
+            vars.get(entry.variableId)?.scope !== "story" || vars.get(entry.variableId)?.defaultValue !== "" || historyFlags.has(entry.variableId))
+            return [diagnostic("RUNTIME_INVALID_IR", "Item archive history is invalid")];
+          historyFlags.add(entry.variableId);
+        }
+      }
+    }
+    if (lifecycle.itemArchiveClockId !== undefined) {
+      const clock = lifecycle.variables.find((variable) => variable.id === lifecycle.itemArchiveClockId);
+      if (!clock || clock.scope === "meta" || (typeof clock.defaultValue !== "string" && typeof clock.defaultValue !== "number"))
+        return [diagnostic("RUNTIME_INVALID_IR", "Item archive clock is invalid")];
+    }
+    if (lifecycle.itemDurability !== undefined) {
+      if (!validRecord(lifecycle.itemDurability)) return [diagnostic("RUNTIME_INVALID_IR", "Item durability is invalid")];
+      const vars = new Map(lifecycle.variables.map((variable) => [variable.id, variable]));
+      const used = new Set<string>();
+      for (const [stock, points] of Object.entries(lifecycle.itemDurability)) {
+        if (!validRecord(points) || typeof points.variableId !== "string" || used.has(points.variableId) ||
+          vars.get(stock)?.scope !== "story" || typeof vars.get(stock)?.defaultValue !== "number" ||
+          vars.get(points.variableId)?.scope !== "story" || vars.get(points.variableId)?.defaultValue !== -1 ||
+          typeof points.resetOnAcquire !== "boolean" || !Number.isSafeInteger(points.maximum) || points.maximum < 1 || points.maximum > itemDurabilityMax ||
+          !Number.isSafeInteger(points.initial) || points.initial < 0 || points.initial > points.maximum)
+          return [diagnostic("RUNTIME_INVALID_IR", "Item durability is invalid")];
+        used.add(points.variableId);
+      }
     }
   } else if (program.variableLifecycle !== undefined) return [diagnostic("RUNTIME_INVALID_IR", "Variable lifecycle requires IR 1.2.0")];
   return [];
@@ -181,11 +243,22 @@ export function validateRuntimeStateV1(program: RuntimeProgramV1, state: Runtime
 export function createRuntimeState(program: RuntimeProgramV1, options: CreateRuntimeOptionsV1): CreateRuntimeResultV1 {
   const diagnostics = validateRuntimeProgramV1(program);
   if (diagnostics.length > 0) return { ok: false, diagnostics };
+  const entrySceneId = options.entrySceneId ?? program.entrySceneId;
+  if (entrySceneId !== program.entrySceneId && !program.scenes.some(scene => scene.sceneId === entrySceneId)) {
+    return { ok: false, diagnostics: [diagnostic("RUNTIME_MISSING_SCENE", `Start scene does not exist: ${entrySceneId}`)] };
+  }
   const prngSeed = options.prngSeed ?? DEFAULT_PRNG_SEED;
   const progressScopeId = options.progressScopeId ?? options.executionId;
   if (options.buildId.length === 0 || options.buildId.length > 256 || !canonicalId.test(options.executionId) || !canonicalId.test(progressScopeId) || !Number.isInteger(prngSeed) || prngSeed < 1 || prngSeed > 0xffff_ffff || Object.values(options.initialVariables ?? {}).some((value) => !finiteScalar(value))) {
     return { ok: false, diagnostics: [diagnostic("RUNTIME_INVALID_STATE", "Build, execution, and initial variables must be valid")] };
   }
+  const variables = { ...Object.fromEntries((program.variableLifecycle?.variables ?? []).map(v => [v.id,v.defaultValue])), ...options.initialVariables };
+  for (const [stock, rule] of Object.entries(program.variableLifecycle?.itemDurability ?? {})) {
+    const value = options.initialVariables?.[rule.variableId];
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) initializeItemDurability(program, variables, stock, 0);
+  }
+  for (const stock of new Set([...Object.keys(program.variableLifecycle?.itemDiscoveries ?? {}), ...Object.keys(program.variableLifecycle?.itemVerifications ?? {})]))
+    markSharedItemHistory(program, variables, stock);
   return {
     ok: true,
     state: {
@@ -196,9 +269,9 @@ export function createRuntimeState(program: RuntimeProgramV1, options: CreateRun
       buildId: options.buildId,
       executionId: options.executionId,
       stateRevision: 0,
-      cursor: { sceneId: program.entrySceneId, instructionIndex: 0 },
+      cursor: { sceneId: entrySceneId, instructionIndex: 0 },
       callStack: [],
-      variables: { ...Object.fromEntries((program.variableLifecycle?.variables ?? []).map((variable) => [variable.id, variable.defaultValue])), ...(options.initialVariables ?? {}) },
+      variables,
       prng: { algorithm: "xorshift32-v1", state: prngSeed, draws: 0 },
       logicalTimeMilliseconds: 0,
       sceneState: { backgroundAssetId: null, characters: {} },
@@ -235,6 +308,143 @@ export function drawRuntimeRandom(state: RuntimeStateV1, request: RuntimeRandomD
   return { ok: true, value, state: { ...state, stateRevision: state.stateRevision + 1, prng: { ...state.prng, state: next, draws: state.prng.draws + draws } } };
 }
 
+function markSharedItemHistory(program: RuntimeProgramV1, values: Record<string, RuntimeScalar>, stock: string, quantity = values[stock]) {
+  if (typeof quantity !== "number" || quantity <= 0) return;
+  const discovery = program.variableLifecycle?.itemDiscoveries?.[stock];
+  if (typeof discovery === "string") values[discovery] = true;
+  const verification = program.variableLifecycle?.itemVerifications?.[stock];
+  if (typeof verification === "string" && Number.isSafeInteger(quantity) && quantity >= 2) values[verification] = true;
+}
+
+function itemArchiveTime(program: RuntimeProgramV1, values: RuntimeStateV1["variables"]) {
+  const clock = program.variableLifecycle?.itemArchiveClockId;
+  return clock ? itemArchiveTimeValue(values[clock]) ?? null : null;
+}
+type ArchiveTime = ReturnType<typeof itemArchiveTime>;
+
+function initializeItemDurability(program: RuntimeProgramV1, values: Record<string, RuntimeScalar>, stock: string, previous: unknown) {
+  const rule = program.variableLifecycle?.itemDurability?.[stock];
+  const held = values[stock];
+  if (!rule || typeof previous !== "number" || previous > 0 || typeof held !== "number" || held < 1) return;
+  const saved = values[rule.variableId];
+  if (rule.resetOnAcquire || typeof saved !== "number" || saved < 0) values[rule.variableId] = rule.initial;
+}
+
+function recordItemStockChange(program: RuntimeProgramV1, values: Record<string, RuntimeScalar>, stock: string,
+  previous: RuntimeScalar | undefined, time: ArchiveTime, note?: string) {
+  initializeItemDurability(program, values, stock, previous);
+  const journal = program.variableLifecycle?.itemArchiveHistory?.[stock];
+  const next = values[stock];
+  if (!journal || typeof previous !== "number" || typeof next !== "number" ||
+    !Number.isSafeInteger(previous) || !Number.isSafeInteger(next)) return;
+  const before = Math.max(0, journal.caseState ? Math.min(previous, 1) : previous);
+  const after = Math.max(0, journal.caseState ? Math.min(next, 1) : next);
+  let records = values[journal.variableId];
+  const stamp = time === null ? {} : { time };
+  if (after !== before) records = appendItemArchiveHistory(records, { kind: after > before ? "acquired" : "removed",
+    quantity: Math.abs(after - before), ...stamp, ...(note?.trim() ? { note: note.trim() } : {}) });
+  if (journal.caseState && previous < 2 && next >= 2) records = appendItemArchiveHistory(records, { kind: "verified", ...stamp });
+  if (typeof records === "string") values[journal.variableId] = records;
+}
+
+// Event actions are a single ordered transaction. Only explicit player/script actions
+// dispatch triggers. Derived variable updates never recursively fire more events.
+function settleEvents(program: RuntimeProgramV1, values: RuntimeStateV1["variables"], matches: (row: StoryEvent) => boolean) {
+  const lifecycle = program.variableLifecycle;
+  if (!lifecycle?.storyEvents?.length) return values;
+  return runStoryEvents(lifecycle.storyEvents, matches,
+    lifecycle.variables.map(v => ({...v, type: typeof v.defaultValue})), values,
+    (previous, updates)=>applyVariableChanges(program,previous,updates));
+}
+
+function optionEvent(row: StoryEvent, sceneId: string, stepId: string, optionId: string) {
+  return (row.trigger === "button" || row.trigger === "hotspot") &&
+    row.sceneId === sceneId && row.targetId === stepId && row.optionId === optionId;
+}
+
+function settleNewDay(program: RuntimeProgramV1, before: RuntimeStateV1["variables"], after: RuntimeStateV1["variables"]) {
+  return settleEvents(program, after, row => {
+    if (row.trigger !== "day") return false;
+    const from = before[row.targetId], to = after[row.targetId];
+    return typeof from === "number" && typeof to === "number" && to > from;
+  });
+}
+
+export function runtimeVariablesAfterUpdateV1(program: RuntimeProgramV1, previous: RuntimeStateV1["variables"],
+  updates: RuntimeVariablesChangedInputV1["updates"], routeCarry = false): RuntimeStateV1["variables"] {
+  const changed = applyVariableChanges(program, previous, updates, routeCarry);
+  return routeCarry ? changed : settleNewDay(program, previous, changed) ?? previous;
+}
+
+function applyVariableChanges(
+  program: RuntimeProgramV1,
+  previous: RuntimeStateV1["variables"],
+  updates: RuntimeVariablesChangedInputV1["updates"],
+  routeCarry = false,
+): RuntimeStateV1["variables"] {
+  const values = { ...previous, ...Object.fromEntries(updates.map(row => [row.variableId, row.value])) };
+  if (!routeCarry) {
+    const time = itemArchiveTime(program, previous);
+    for (const { variableId } of updates) {
+      markSharedItemHistory(program, values, variableId, previous[variableId]);
+      markSharedItemHistory(program, values, variableId);
+      recordItemStockChange(program, values, variableId, previous[variableId], time);
+    }
+  }
+  return values;
+}
+
+function recordItemUse(program: RuntimeProgramV1, values: Record<string, RuntimeScalar>, stock: string, held: number,
+  consume: boolean, time: ArchiveTime, note: string | undefined) {
+  if (consume) {
+    recordItemStockChange(program, values, stock, held, time, note);
+  } else {
+    const journal = program.variableLifecycle?.itemArchiveHistory?.[stock];
+    if (journal?.keepUses) values[journal.variableId] = appendItemArchiveHistory(values[journal.variableId], {
+      kind: "kept", ...(time === null ? {} : { time }), ...(note?.trim() ? { note: note.trim() } : {}),
+    });
+  }
+}
+
+type SourceFeedback = { latest?: ItemSourceFeedbackReceipt };
+function applyItemRewards(program: RuntimeProgramV1, variables: RuntimeStateV1["variables"], rewards: unknown, optionId: string,
+  feedback?: SourceFeedback, time = itemArchiveTime(program, variables)) {
+  if (rewards === undefined) return variables;
+  if (!Array.isArray(rewards)) return null;
+  const next = { ...variables };
+  for (const reward of rewards) {
+    if (!reward || typeof reward !== "object" || typeof reward.option !== "string") return null;
+    if (reward.option !== optionId) continue;
+    const {stock, receipt, amount, limit, caseState, rules, cycleReceipt, feedbackSource, archiveNote} = reward;
+    if (typeof stock !== "string" || typeof receipt !== "string" || typeof caseState !== "boolean"
+      || !Number.isSafeInteger(limit) || !Number.isSafeInteger(amount) || amount < 1 || amount > limit
+      || (rules !== undefined && !isItemSourceRules(rules)) || (archiveNote !== undefined && !isItemArchiveNote(archiveNote))) return null;
+    const held = next[stock];
+    if (typeof held !== "number" || !Number.isSafeInteger(held) || held < 0 || (receipt && typeof next[receipt] !== "boolean")) return null;
+    if (rules?.cycleVariableId ? (receipt || typeof cycleReceipt !== "string" || typeof next[cycleReceipt] !== "string" || cycleReceipt === rules.cycleVariableId)
+      : cycleReceipt !== undefined) return null;
+    const lastCycle = typeof cycleReceipt === "string" ? next[cycleReceipt] : undefined;
+    const plan = planItemSourceGrant({ held, amount, limit, caseState, once: !!receipt, claimed: next[receipt] === true,
+      lastCycle: typeof lastCycle === "string" ? lastCycle : undefined, rules, values: next });
+    if (feedbackSource !== undefined) {
+      if (!validRecord(feedbackSource) || typeof feedbackSource.id !== "string" || !canonicalId.test(feedbackSource.id) ||
+        !Array.isArray(feedbackSource.statuses) || feedbackSource.statuses.length > 4 || !feedbackSource.statuses.every(isItemSourceStatus)) return null;
+      if (feedback && feedbackSource.statuses.includes(plan.status)) feedback.latest = {
+        sourceId: feedbackSource.id, status: plan.status, granted: plan.grant, holding: caseState ? Math.min(1, plan.after) : plan.after,
+      };
+    }
+    if (plan.status === "condition" || plan.status === "claimed") continue;
+    next[stock] = plan.after;
+    markSharedItemHistory(program, next, stock);
+    recordItemStockChange(program, next, stock, held, time, archiveNote);
+    if (plan.recordClaim) {
+      if (receipt) next[receipt] = true;
+      else if (typeof cycleReceipt === "string" && plan.cycle !== undefined) next[cycleReceipt] = plan.cycle;
+    }
+  }
+  return next;
+}
+
 function addMonotonicId(values: readonly string[], id: string): readonly string[] {
   return values.includes(id) ? values : [...values, id].sort();
 }
@@ -248,6 +458,7 @@ function directionState(state: RuntimeStateV1, command: string, parameters: Read
     return { sceneState: { ...state.sceneState, backgroundAssetId: parameters.asset }, metaProgress: { ...state.metaProgress, unlockedGalleryAssetIds: addMonotonicId(state.metaProgress.unlockedGalleryAssetIds, parameters.asset) } };
   }
   if (command === "show") {
+    if (parameters.facing !== undefined && (action === "hide" || (parameters.facing !== "original" && parameters.facing !== "mirror"))) return undefined;
     const slotValue = parameters.slot ?? parameters.character ?? parameters.asset;
     if (typeof slotValue !== "string" || !canonicalId.test(slotValue)) return undefined;
     const bezierKeys = ["curve", "control1X", "control1Y", "control2X", "control2Y"];
@@ -518,11 +729,30 @@ function success(state: RuntimeStateV1, event: RuntimeEventV1 | null, executedIn
   return { state, event, executedInstructions, diagnostics: [], effects, barrierRequest };
 }
 
+function choiceResourceCosts(instruction: RuntimeInstructionV1 | undefined, optionId: string) {
+  const options=instruction?.operands.options;
+  const option=Array.isArray(options) ? options.find(row=>validRecord(row) && row.optionId===optionId) : undefined;
+  return validRecord(option) ? option.activityCosts : undefined;
+}
+
+function payChoiceCosts(raw: unknown, values: Readonly<Record<string, RuntimeScalar>>) {
+  if (raw===undefined) return values;
+  if (!isActivityCostList(raw)) return null;
+  const next={...values};
+  for (const row of quoteActivityCosts(raw,values)) {
+    if (!row.affordable || row.balance===null || row.required===null) return null;
+    next[row.variable]=row.balance-row.required;
+  }
+  return next;
+}
+
 function choiceOptions(instruction: RuntimeInstructionV1, variables: Readonly<Record<string, RuntimeScalar>>): readonly RuntimeChoiceOptionV1[] | undefined {
   const source = instruction.operands.options;
   if (!Array.isArray(source) || !source.length) return undefined;
   const options: RuntimeChoiceOptionV1[] = [];
-  const conditional = source.some(value => value && typeof value === "object" && (Object.hasOwn(value,"visibleWhenAst") || Object.hasOwn(value,"enabledWhenAst")));
+  const duties:{optionId:string;rule:ActivityWeekRule}[]=[];
+  const commands=instruction.operands.itemCommands;
+  const conditional = Array.isArray(commands) || source.some(value => value && typeof value === "object" && (Object.hasOwn(value,"visibleWhenAst") || Object.hasOwn(value,"enabledWhenAst")));
   for (const [index,value] of source.entries()) {
     if (value === null || Array.isArray(value) || typeof value !== "object") return undefined;
     const item = value as Record<string, unknown>;
@@ -536,9 +766,143 @@ function choiceOptions(instruction: RuntimeInstructionV1, variables: Readonly<Re
     }
     if (item.disabledReason !== undefined && (typeof item.disabledReason !== "string" || !item.disabledReason.trim() || item.disabledReason.length > 500)) return undefined;
     if (!result.visibleWhenAst) continue;
-    options.push({ optionId: item.optionId, label: item.label, targetSceneId: item.targetSceneId, ...(conditional?{sourceIndex:index}:{}), ...(!result.enabledWhenAst?{disabled:true,...(typeof item.disabledReason === "string"?{disabledReason:item.disabledReason}:{})}:{}) });
+    const command=Array.isArray(commands)?commands.find(c=>validRecord(c)&&c.optionId===item.optionId):undefined;
+    const empty=validRecord(command) && command.mode==="submit" && Array.isArray(command.routes) &&
+      !command.routes.some(r=>validRecord(r)&&typeof r.stock==="string"&&typeof variables[r.stock]==="number"&&Number(variables[r.stock])>0);
+    if(empty && command.empty==="hide")continue;
+    const stockDisabled=empty && command.empty==="disable";
+    if (item.activityCosts!==undefined && !isActivityCostList(item.activityCosts)) return undefined;
+    const shortages=isActivityCostList(item.activityCosts) ? quoteActivityCosts(item.activityCosts, variables).filter(row=>!row.affordable) : [];
+    if (item.activityWeek!==undefined && !isActivityWeekRule(item.activityWeek)) return undefined;
+    if (item.activityWeek?.duty) duties.push({optionId:item.optionId,rule:item.activityWeek});
+    if(item.storyGate!==undefined && !validRecord(item.storyGate))return undefined;
+    const gate=item.storyGate as StoryGate|undefined;
+    const lock=gate && storyGateReason(gate,variables);
+    const closure=lock ? gate!.title+" · "+lock : isActivityWeekRule(item.activityWeek) ? activityWeekClosure(item.activityWeek,variables) : undefined;
+    const reason=closure ?? (shortages.length ? shortages.map(activityCostShortage).join("、") : !result.enabledWhenAst?item.disabledReason:stockDisabled?"没有可用于这次操作的道具。":undefined);
+    options.push({optionId:item.optionId,label:item.label,targetSceneId:item.targetSceneId,...(conditional?{sourceIndex:index}:{}),
+      ...(!result.enabledWhenAst || stockDisabled || closure || shortages.length?{disabled:true,...(typeof reason==="string"?{disabledReason:reason}:{})}:{})});
   }
-  return options;
+  if (!duties.length) return options;
+  const conflicts=rosterConflicts(duties,variables);
+  return options.map(option=>{
+    const winner=conflicts.get(option.optionId);
+    return winner ? {...option,disabled:true,disabledReason:"已转岗 · "+winner.label} : option;
+  });
+}
+
+export function previewRuntimeItemUseV1(program: RuntimeProgramV1, state: RuntimeStateV1, use: RuntimeItemUseV1) {
+  const reason = {message:"本次提交不可用，请返回重新选择。"};
+  const plan = planRuntimeItemUseV1(program, state, use, reason);
+  return { plan, problem: plan ? "" : reason.message };
+}
+
+export function planRuntimeItemUseV1(program: RuntimeProgramV1, state: RuntimeStateV1, use: RuntimeItemUseV1,
+  reason?: {message:string}) {
+  function blocked(message:string) {
+    if (reason) reason.message=message;
+    return null;
+  }
+  if (state.terminal.kind !== "running" || state.pendingBarrier || state.pendingEffect) return null;
+  const pending = state.pendingChoice;
+  const scene = scenesById(program).get(state.cursor.sceneId);
+  const boundary = scene?.instructions[pending?.instructionIndex ?? state.cursor.instructionIndex - 1];
+  const option = pending?.options.find(row => row.optionId === use.optionId && !row.disabled);
+  if (pending ? !option || boundary?.opcode !== "choice" :
+    !!use.optionId || boundary?.opcode !== "dialogue" && boundary?.opcode !== "narration") return null;
+  const commands = boundary?.operands.itemCommands;
+  const command = Array.isArray(commands) ? commands.find(row => validRecord(row) && row.commandId === use.commandId &&
+    row.optionId === (use.optionId ?? "")) : undefined;
+  const route = validRecord(command) && command.mode === "submit" && Array.isArray(command.routes)
+    ? command.routes.find(row => validRecord(row) && row.itemId === use.itemId && row.targetId === use.targetId) : undefined;
+  if (!boundary || !validRecord(command) || !validRecord(route) || typeof route.stock !== "string" || typeof route.caseState !== "boolean" ||
+    (command.archiveNote !== undefined && !isItemArchiveNote(command.archiveNote)) ||
+    typeof route.consume !== "boolean" || !validItemCost(route.consume,route.consumeQuantity) ||
+    typeof route.targetSceneId !== "string") return blocked("道具或对象已失效，请返回重新选择。");
+  const paid = payChoiceCosts(pending && option ? choiceResourceCosts(boundary,option.optionId) : undefined,state.variables);
+  if (!paid) return blocked("选项所需资源不足。");
+  const held = paid[route.stock];
+  if (typeof held !== "number" || !Number.isSafeInteger(held) || held < 1) return blocked("当前没有持有这件道具。");
+  const outcomes = route.outcomes;
+  if (outcomes !== undefined && (!Array.isArray(outcomes) || !outcomes.every(isItemOutcome))) return null;
+  const durability = program.variableLifecycle?.itemDurability?.[route.stock];
+  const before = durability && itemDurabilityValue(durability, state.variables[durability.variableId]);
+  const rule = outcomes && matchingItemOutcome(outcomes, state.variables, before);
+  if (outcomes && !rule) return null;
+  const target = rule
+    ? rule.destination === "stay" ? null : rule.destination === "scene" ? rule.targetSceneId : option?.targetSceneId
+    : route.targetSceneId || option?.targetSceneId || null;
+  if (target !== null && (!target || !scenesById(program).has(target))) return blocked("回应场景已失效，请返回重新选择。");
+  const cost = quoteItemUse(rule ?? {consume:route.consume,
+    ...(typeof route.consumeQuantity === "number" ? {consumeQuantity:route.consumeQuantity} : {})},
+    route.caseState ? 1 : held, state.variables);
+  if (cost.problem) return blocked(cost.problem);
+  const consume = cost.count > 0;
+  const time = itemArchiveTime(program, state.variables);
+  const effects = rule?.effects ?? [];
+  if (!durability && effects.some((effect) => effect.kind === "durability")) return null;
+  let values = { ...paid };
+  const note = rule?.archiveNote?.trim() || command.archiveNote;
+  const after = durability && before !== undefined ? itemOutcomeDurability(rule, before, durability.maximum) : undefined;
+  const changed = durability && before !== undefined && after !== undefined && before !== after;
+  if (changed) {
+    values[durability.variableId] = after;
+    const journal = program.variableLifecycle?.itemArchiveHistory?.[route.stock];
+    if (journal) values[journal.variableId] = appendItemArchiveHistory(values[journal.variableId], {
+      kind: after < before ? "worn" : "restored", durability: { before, after },
+      ...(time === null ? {} : { time }), ...(!consume && note?.trim() ? { note: note.trim() } : {}),
+    });
+  }
+  if (consume) {
+    markSharedItemHistory(program, values, route.stock, held);
+    values[route.stock] = cost.after;
+  }
+  if (consume || !changed) recordItemUse(program, values, route.stock, held, consume, time, note);
+  for (const effect of effects) {
+    if (effect.kind === "durability") continue;
+    if (effect.kind === "grant") {
+      // A paid exchange must deliver its entire reward or leave the input untouched.
+      if (typeof effect.stock !== "string" || typeof effect.limit !== "number" || typeof effect.caseState !== "boolean") return null;
+      const previous = values[effect.stock];
+      if ((consume || rule?.onceVariableId) && (typeof previous !== "number" ||
+          previous + effect.amount > (effect.caseState ? 1 : effect.limit)))
+        return blocked("奖励放不下，请先腾出背包空间。");
+      const rewarded = applyItemRewards(program, values, [{ ...effect, option: "", receipt: "" }], "", undefined, time);
+      if (!rewarded) return null;
+      values = { ...rewarded };
+    } else {
+      const current = values[effect.variableId];
+      if (typeof current !== typeof effect.value || !Object.hasOwn(values, effect.variableId)) return null;
+      if (effect.kind === "set") values[effect.variableId] = effect.value;
+      else {
+        if (typeof current !== "number") return null;
+        const value = Math.max(effect.min ?? -Infinity, Math.min(effect.max ?? Infinity, current + effect.value));
+        if (!Number.isSafeInteger(value)) return null;
+        values[effect.variableId] = value;
+      }
+    }
+  }
+  if (rule?.onceVariableId) values[rule.onceVariableId] = true;
+  const sourceFeedback: SourceFeedback = {};
+  const grants = target && option
+    ? applyItemRewards(program, values, boundary.operands.sharedItemRewards, option.optionId, sourceFeedback, time)
+    : values;
+  if (!grants) return null;
+  const settled = settleEvents(program, grants, row => row.trigger === "item" ? row.targetId === use.itemId :
+    !!target && !!option && optionEvent(row, state.cursor.sceneId, boundary.instructionId, option.optionId));
+  if (!settled || (rule?.onceVariableId && settled[rule.onceVariableId] !== true)) return blocked("关联事件无法完成，未扣除道具。");
+  return { instructionId: boundary.instructionId, target, variables: settled, consumedQuantity: cost.count, feedback: rule?.feedback ?? "", consume, hasRules: !!rule,
+    ...(rule?.feedbackLook ? { feedbackLook: rule.feedbackLook } : {}),
+    ...(sourceFeedback.latest ? { itemSourceFeedback: sourceFeedback.latest } : {}),
+    ...(rule?.feedbackStage ? { feedbackStage: rule.feedbackStage } : {}) };
+}
+function validItemUse(input: unknown): input is RuntimeItemUseV1 {
+  return validRecord(input) && typeof input.commandId === "string" && canonicalId.test(input.commandId) &&
+    typeof input.itemId === "string" && canonicalId.test(input.itemId) &&
+    (!Object.hasOwn(input,"optionId") || typeof input.optionId === "string" && canonicalId.test(input.optionId)) &&
+    (!Object.hasOwn(input,"targetId") || typeof input.targetId === "string" && canonicalId.test(input.targetId)) &&
+    exactRecordKeys(input, ["commandId","itemId", ...(Object.hasOwn(input,"optionId") ? ["optionId"] : []),
+      ...(Object.hasOwn(input,"targetId") ? ["targetId"] : [])]);
 }
 
 function validInput(input: unknown): input is RuntimeInputV1 {
@@ -546,8 +910,21 @@ function validInput(input: unknown): input is RuntimeInputV1 {
   const candidate = input as unknown as RuntimeInputV1;
   const common = candidate.schemaVersion === 1 && typeof candidate.inputId === "string" && canonicalId.test(candidate.inputId) && typeof candidate.executionId === "string" && canonicalId.test(candidate.executionId) && Number.isSafeInteger(candidate.expectedStateRevision) && candidate.expectedStateRevision >= 0 && Number.isSafeInteger(candidate.logicalSequence) && candidate.logicalSequence >= 0;
   if (!common) return false;
-  if (candidate.kind === "variablesChanged") return exactRecordKeys(input, ["executionId", "expectedStateRevision", "inputId", "instructionId", "kind", "logicalSequence", "schemaVersion", "updates"]) && typeof candidate.instructionId === "string" && canonicalId.test(candidate.instructionId) && Array.isArray(candidate.updates) && candidate.updates.length >= 1 && candidate.updates.length <= 8 && new Set(candidate.updates.map(row => row?.variableId)).size === candidate.updates.length && candidate.updates.every(row => validRecord(row) && exactRecordKeys(row, ["value", "variableId"]) && typeof row.variableId === "string" && canonicalId.test(row.variableId) && row.value !== null && finiteScalar(row.value) && (typeof row.value !== "string" || row.value.length <= 200));
-  if (candidate.kind === "choiceSelected") return typeof candidate.requestId === "string" && canonicalId.test(candidate.requestId) && typeof candidate.instructionId === "string" && canonicalId.test(candidate.instructionId) && typeof candidate.optionId === "string" && canonicalId.test(candidate.optionId);
+  if (candidate.kind === "variablesChanged") {
+    const keys = ["executionId", "expectedStateRevision", "inputId", "instructionId",
+      ...(Object.hasOwn(input,"itemUse") ? ["itemUse"] : []), "kind", "logicalSequence",
+      ...(Object.hasOwn(input,"routeCarry") ? ["routeCarry"] : []), "schemaVersion", "updates"];
+    if (!exactRecordKeys(input, keys) || typeof candidate.instructionId !== "string" ||
+      !canonicalId.test(candidate.instructionId) || !Array.isArray(candidate.updates)) return false;
+    if (Object.hasOwn(input,"routeCarry") && candidate.routeCarry !== true) return false;
+    if (Object.hasOwn(input,"itemUse")) return !candidate.routeCarry && candidate.updates.length === 0 && validItemUse(candidate.itemUse);
+    return candidate.updates.length >= 1 && (candidate.routeCarry || candidate.updates.length <= 8) &&
+      new Set(candidate.updates.map(row => row?.variableId)).size === candidate.updates.length &&
+      candidate.updates.every(row => validRecord(row) && exactRecordKeys(row, ["value", "variableId"]) &&
+        typeof row.variableId === "string" && canonicalId.test(row.variableId) && row.value !== null &&
+        finiteScalar(row.value) && (candidate.routeCarry || typeof row.value !== "string" || row.value.length <= 200));
+  }
+  if (candidate.kind === "choiceSelected") return (candidate.itemId===undefined || typeof candidate.itemId==="string" && canonicalId.test(candidate.itemId)) && typeof candidate.requestId === "string" && canonicalId.test(candidate.requestId) && typeof candidate.instructionId === "string" && canonicalId.test(candidate.instructionId) && typeof candidate.optionId === "string" && canonicalId.test(candidate.optionId);
   if (candidate.kind === "barrierApproved") return typeof candidate.requestId === "string" && canonicalId.test(candidate.requestId) && typeof candidate.descriptorId === "string" && canonicalId.test(candidate.descriptorId);
   if (candidate.kind === "effectCompleted") return typeof candidate.effectId === "string" && canonicalId.test(candidate.effectId) && typeof candidate.replayKey === "string" && canonicalId.test(candidate.replayKey);
   return candidate.kind === "effectCancelled" && typeof candidate.effectId === "string" && canonicalId.test(candidate.effectId) && typeof candidate.cancellationScope === "string" && canonicalId.test(candidate.cancellationScope);
@@ -557,7 +934,7 @@ export function validateRuntimeInputStructureV1(input: unknown): input is Runtim
   try {
     if (!validRecord(input) || !validInput(input)) return false;
     const common = ["executionId", "expectedStateRevision", "inputId", "kind", "logicalSequence", "schemaVersion"];
-    const variant = input.kind === "variablesChanged" ? ["instructionId", "updates"] : input.kind === "choiceSelected" ? ["instructionId", "optionId", "requestId"]
+    const variant = input.kind === "variablesChanged" ? ["instructionId", "updates", ...(input.itemUse ? ["itemUse"] : []), ...(input.routeCarry ? ["routeCarry"] : [])] : input.kind === "choiceSelected" ? ["instructionId", "optionId", "requestId", ...(input.itemId===undefined?[]:["itemId"])]
       : input.kind === "barrierApproved" ? ["descriptorId", "requestId"]
         : input.kind === "effectCompleted" ? ["effectId", "replayKey"]
           : ["cancellationScope", "effectId"];
@@ -573,7 +950,7 @@ function instructionAt(program: RuntimeProgramV1, state: RuntimeStateV1): Runtim
 
 type AppliedInput = { readonly kind: "continue"; readonly state: RuntimeStateV1 } | { readonly kind: "return"; readonly result: RuntimeRunResultV1 };
 
-function applyInput(program: RuntimeProgramV1, state: RuntimeStateV1, input: RuntimeInputV1): AppliedInput {
+function applyInput(program: RuntimeProgramV1, state: RuntimeStateV1, input: RuntimeInputV1, feedback?: SourceFeedback): AppliedInput {
   if (!validInput(input)) return { kind: "return", result: failure(state, "RUNTIME_INPUT_MISMATCH", "External input schema is invalid") };
   const prior = state.inputReceipts.find((receipt) => receipt.input.inputId === input.inputId);
   if (prior !== undefined) return canonicalRuntimeStringify(prior.input) === canonicalRuntimeStringify(input)
@@ -590,11 +967,34 @@ function applyInput(program: RuntimeProgramV1, state: RuntimeStateV1, input: Run
     const boundaryId = state.pendingChoice?.instructionId ?? (previous && ["dialogue", "narration"].includes(previous.opcode) ? previous.instructionId : null);
     if (state.terminal.kind !== "running" || state.pendingEffect || state.pendingBarrier || boundaryId !== input.instructionId) return { kind: "return", result: failure(state, "RUNTIME_INPUT_UNEXPECTED", "Variable interaction requires a current reading or choice boundary") };
     if (input.logicalSequence !== state.nextInputSequence) return { kind: "return", result: failure(state, "RUNTIME_INPUT_OUT_OF_ORDER", "Variable interaction sequence does not match") };
+    if (input.itemUse) {
+      const result = planRuntimeItemUseV1(program, state, input.itemUse);
+      if (!result) return { kind: "return", result: failure(state,"RUNTIME_INPUT_MISMATCH","Item or result is unavailable at this boundary") };
+      const settled = { ...state, variables: result.variables, stateRevision: acceptedAtRevision,
+        nextInputSequence: state.nextInputSequence + 1, inputReceipts };
+      if (result.target) {
+        if (feedback && result.itemSourceFeedback) feedback.latest = result.itemSourceFeedback;
+        const cursor = { sceneId: result.target, instructionIndex: 0 };
+        return { kind: "continue", state: { ...settled, variables: variablesOnTransfer(program, settled, cursor), cursor, pendingChoice: null } };
+      }
+      const options = state.pendingChoice ? choiceOptions(instructionAt(program, state)!, result.variables) : undefined;
+      if (state.pendingChoice && !options) return { kind: "return", result: failure(state,"RUNTIME_EXPRESSION_INVALID","Choice conditions could not be evaluated") };
+      return { kind: "return", result: success({ ...settled, pendingChoice: state.pendingChoice
+        ? { ...state.pendingChoice, options: options!, expectedStateRevision: acceptedAtRevision } : null }, null, 0) };
+    }
+    const definitions = new Map(program.variableLifecycle?.variables.map(row => [row.id, row]));
+    if (input.routeCarry) {
+      const carried = new Set(program.variableLifecycle?.itemRouteCarryVariables);
+      if (input.updates.some(row => !carried.has(row.variableId)))
+        return { kind: "return", result: failure(state, "RUNTIME_INPUT_MISMATCH", "Route carry may only update configured item state") };
+    }
     for (const update of input.updates) {
-      const definition = program.variableLifecycle?.variables.find(row => row.id === update.variableId);
+      const definition = definitions.get(update.variableId);
       if (!definition || !Object.hasOwn(state.variables, update.variableId) || typeof state.variables[update.variableId] !== typeof update.value || typeof definition.defaultValue !== typeof update.value) return { kind: "return", result: failure(state, "RUNTIME_INPUT_MISMATCH", `Variable interaction type or definition mismatch: ${update.variableId}`) };
     }
-    const variables = { ...state.variables, ...Object.fromEntries(input.updates.map(row => [row.variableId, row.value])) };
+    const changed = applyVariableChanges(program, state.variables, input.updates, input.routeCarry);
+    const variables = input.routeCarry ? changed : settleNewDay(program, state.variables, changed);
+    if (!variables) return { kind: "return", result: failure(state, "RUNTIME_INVALID_IR", "New day event failed") };
     const options = state.pendingChoice ? choiceOptions(instructionAt(program,state)!,variables) : undefined;
     if (state.pendingChoice && options === undefined) return { kind: "return", result: failure(state,"RUNTIME_EXPRESSION_INVALID","Choice conditions could not be evaluated") };
     return { kind: "return", result: success({ ...state, variables, stateRevision: acceptedAtRevision, nextInputSequence: state.nextInputSequence + 1, inputReceipts, pendingChoice: state.pendingChoice ? { ...state.pendingChoice, options: options!, expectedStateRevision: acceptedAtRevision } : null }, null, 0) };
@@ -607,8 +1007,48 @@ function applyInput(program: RuntimeProgramV1, state: RuntimeStateV1, input: Run
     if (input.requestId !== pending.requestId || input.instructionId !== pending.instructionId || input.expectedStateRevision !== pending.expectedStateRevision) return { kind: "return", result: failure(state, "RUNTIME_INPUT_MISMATCH", "Choice token does not match pending request") };
     const option = pending.options.find((item) => item.optionId === input.optionId);
     if (option === undefined || option.disabled) return { kind: "return", result: failure(state, "RUNTIME_CHOICE_MISMATCH", `Unknown choice option: ${input.optionId}`) };
-    if (!scenesById(program).has(option.targetSceneId)) return { kind: "return", result: failure(state, "RUNTIME_MISSING_SCENE", `Choice target scene does not exist: ${option.targetSceneId}`) };
-    return { kind: "continue", state: { ...state, stateRevision: acceptedAtRevision, variables: variablesOnTransfer(program, state, { sceneId: option.targetSceneId, instructionIndex: 0 }), cursor: { sceneId: option.targetSceneId, instructionIndex: 0 }, pendingChoice: null, inputReceipts } };
+    const scenes = scenesById(program);
+    const choice = scenes.get(pending.sceneId)?.instructions[pending.instructionIndex];
+    const commands=choice?.operands.itemCommands;
+    const command=Array.isArray(commands)?commands.find(c=>validRecord(c)&&c.optionId===option.optionId):undefined;
+    const paid=payChoiceCosts(choiceResourceCosts(choice,option.optionId),state.variables);
+    if (!paid) return {kind:"return",result:failure(state,"RUNTIME_CHOICE_MISMATCH","Insufficient mission resources")};
+    let targetSceneId=option.targetSceneId, variables=paid;
+    if(command!==undefined || input.itemId!==undefined){
+      if(!validRecord(command)||command.mode!=="submit"||!input.itemId||!Array.isArray(command.routes))
+        return {kind:"return",result:failure(state,"RUNTIME_CHOICE_MISMATCH","This choice requires a valid item submission")};
+      const route=command.routes.find(r=>validRecord(r)&&r.itemId===input.itemId && r.targetId === undefined);
+      if(!validRecord(route)||typeof route.stock!=="string"||typeof route.targetSceneId!=="string"||typeof route.consume!=="boolean"||typeof route.caseState!=="boolean")
+        return {kind:"return",result:failure(state,"RUNTIME_CHOICE_MISMATCH","The selected item is unavailable for this choice")};
+      if (route.outcomes !== undefined || !validItemCost(route.consume, route.consumeQuantity))
+        return { kind: "return", result: failure(state,"RUNTIME_CHOICE_MISMATCH","This choice uses contextual or invalid item results") };
+      const held=variables[route.stock];
+      if(typeof held!=="number"||!Number.isSafeInteger(held)||held<1)
+        return {kind:"return",result:failure(state,"RUNTIME_CHOICE_MISMATCH","The selected item is no longer held")};
+      const cost=quoteItemUse({consume:route.consume,
+        ...(typeof route.consumeQuantity==="number" ? {consumeQuantity:route.consumeQuantity} : {})},
+        route.caseState ? 1 : held,state.variables);
+      if(cost.problem) return {kind:"return",result:failure(state,"RUNTIME_CHOICE_MISMATCH",cost.problem)};
+      targetSceneId=route.targetSceneId||targetSceneId;
+      if (command.archiveNote !== undefined && !isItemArchiveNote(command.archiveNote))
+        return { kind: "return", result: failure(state, "RUNTIME_INVALID_IR", "Invalid item archive note") };
+      if (route.consume || program.variableLifecycle?.itemArchiveHistory?.[route.stock]?.keepUses) {
+        const updated = { ...variables };
+        if (route.consume) {
+          updated[route.stock] = cost.after;
+          markSharedItemHistory(program, updated, route.stock, held);
+        }
+        recordItemUse(program, updated, route.stock, held, route.consume, itemArchiveTime(program, state.variables), command.archiveNote);
+        variables = updated;
+      }
+    }
+    if (!scenes.has(targetSceneId)) return { kind: "return", result: failure(state, "RUNTIME_MISSING_SCENE", `Choice target scene does not exist: ${targetSceneId}`) };
+    const rewards = applyItemRewards(program, variables, choice?.operands.sharedItemRewards, option.optionId, feedback);
+    const granted = rewards && settleEvents(program, rewards, row => row.trigger === "item" ? row.targetId === input.itemId :
+      optionEvent(row, pending.sceneId, pending.instructionId, option.optionId));
+    if (!granted) return {kind:"return", result:failure(state,"RUNTIME_INVALID_IR","Invalid item reward on choice")};
+    const cursor={sceneId:targetSceneId,instructionIndex:0};
+    return { kind: "continue", state: { ...state, stateRevision: acceptedAtRevision, variables: variablesOnTransfer(program, {...state,variables:granted}, cursor), cursor, pendingChoice: null, inputReceipts } };
   }
 
   if (input.kind === "barrierApproved") {
@@ -640,7 +1080,10 @@ function applyInput(program: RuntimeProgramV1, state: RuntimeStateV1, input: Run
 }
 
 export function runRuntime(program: RuntimeProgramV1, initialState: RuntimeStateV1, options: RuntimeRunOptionsV1 = {}): RuntimeRunResultV1 {
-  return executeRuntime(program, initialState, options);
+  const feedback: SourceFeedback = {};
+  const result = executeRuntime(program, initialState, options, undefined, feedback);
+  const mayContinue = result.diagnostics.length === 0 || result.diagnostics[0]?.code === "RUNTIME_BUDGET_EXCEEDED";
+  return feedback.latest && mayContinue ? { ...result, itemSourceFeedback: feedback.latest } : result;
 }
 
 /** Observe actual scene entrances using the same interpreter, without dispatching host effects. */
@@ -650,7 +1093,7 @@ export function traceRuntimeSceneEntriesV1(program: RuntimeProgramV1, initialSta
   return { ...result, sceneEntries };
 }
 
-function executeRuntime(program: RuntimeProgramV1, initialState: RuntimeStateV1, options: RuntimeRunOptionsV1, onSceneEntry?: (state: RuntimeStateV1) => void): RuntimeRunResultV1 {
+function executeRuntime(program: RuntimeProgramV1, initialState: RuntimeStateV1, options: RuntimeRunOptionsV1, onSceneEntry?: (state: RuntimeStateV1) => void, feedback?: SourceFeedback): RuntimeRunResultV1 {
   const programDiagnostics = validateRuntimeProgramV1(program);
   if (programDiagnostics.length > 0) return { state: initialState, event: null, executedInstructions: 0, diagnostics: programDiagnostics, effects: [], barrierRequest: null };
   let stateDiagnostics: readonly RuntimeDiagnosticV1[];
@@ -658,7 +1101,7 @@ function executeRuntime(program: RuntimeProgramV1, initialState: RuntimeStateV1,
   catch { stateDiagnostics = [diagnostic("RUNTIME_INVALID_STATE", "Runtime State structure is missing or malformed")]; }
   if (stateDiagnostics.length > 0) return { state: initialState, event: null, executedInstructions: 0, diagnostics: stateDiagnostics, effects: [], barrierRequest: null };
   let state = initialState;
-  if (options.input !== undefined) { const applied = applyInput(program, state, options.input); if (applied.kind === "return") return applied.result; state = applied.state; }
+  if (options.input !== undefined) { const applied = applyInput(program, state, options.input, feedback); if (applied.kind === "return") return applied.result; state = applied.state; }
   if (state.terminal.kind === "ended") return failure(state, "RUNTIME_TERMINAL", "Runtime has already ended");
   if (state.pendingChoice !== null) { const pending = state.pendingChoice; return success(state, { kind: "choice", instructionId: pending.instructionId, prompt: pending.prompt, options: pending.options }, 0); }
   if (state.pendingBarrier !== null) return success(state, null, 0, [], state.pendingBarrier);
@@ -674,22 +1117,34 @@ function executeRuntime(program: RuntimeProgramV1, initialState: RuntimeStateV1,
     const instruction = scene.instructions[state.cursor.instructionIndex];
     if (instruction === undefined) return failure(state, "RUNTIME_FALLTHROUGH", `Scene fell through without an exit: ${scene.sceneId}`, undefined, executed);
     const operands = instruction.operands;
+    if (state.cursor.instructionIndex === 0 && (operands.sharedItemEntryRewards !== undefined || program.variableLifecycle?.storyEvents?.length)) {
+      const rewards = applyItemRewards(program, state.variables, operands.sharedItemEntryRewards, "", feedback);
+      const variables = rewards && settleEvents(program, rewards, row => row.trigger === "arrival" && row.sceneId === scene.sceneId);
+      if (!variables) return failure(state, "RUNTIME_INVALID_IR", "Invalid item reward on scene entry", instruction, executed);
+      state = { ...state, variables };
+    }
     const advance = (event: RuntimeEventV1 | null = null, extra: Partial<RuntimeStateV1> = {}): RuntimeRunResultV1 | undefined => {
       state = { ...state, ...extra, stateRevision: state.stateRevision + 1, cursor: nextCursor(state.cursor) };
       return event === null ? undefined : success(state, event, executed + 1);
     };
     if (instruction.opcode === "label") { advance(); continue; }
-    if (instruction.opcode === "dialogue") {
-      const speakerId = stringOperand(instruction, "speakerId"), textId = stringOperand(instruction, "textId"), text = stringOperand(instruction, "text");
-      if (speakerId === undefined || textId === undefined || text === undefined) return failure(state, "RUNTIME_INVALID_IR", "Dialogue operands are malformed", instruction, executed);
-      if (!canonicalId.test(textId)) return failure(state, "RUNTIME_INVALID_IR", "Dialogue text ID is invalid", instruction, executed);
-      return advance({ kind: "dialogue", instructionId: instruction.instructionId, speakerId, textId, text }, { metaProgress: { ...state.metaProgress, readTextIds: addMonotonicId(state.metaProgress.readTextIds, textId) } })!;
-    }
-    if (instruction.opcode === "narration") {
+    if (instruction.opcode === "dialogue" || instruction.opcode === "narration") {
+      const kind = instruction.opcode;
       const textId = stringOperand(instruction, "textId"), text = stringOperand(instruction, "text");
-      if (textId === undefined || text === undefined) return failure(state, "RUNTIME_INVALID_IR", "Narration operands are malformed", instruction, executed);
-      if (!canonicalId.test(textId)) return failure(state, "RUNTIME_INVALID_IR", "Narration text ID is invalid", instruction, executed);
-      return advance({ kind: "narration", instructionId: instruction.instructionId, textId, text }, { metaProgress: { ...state.metaProgress, readTextIds: addMonotonicId(state.metaProgress.readTextIds, textId) } })!;
+      const speakerId = stringOperand(instruction, "speakerId");
+      if (textId === undefined || text === undefined || (kind === "dialogue" && speakerId === undefined))
+        return failure(state, "RUNTIME_INVALID_IR", "Reading operands are malformed", instruction, executed);
+      if (!canonicalId.test(textId)) return failure(state, "RUNTIME_INVALID_IR", "Reading text ID is invalid", instruction, executed);
+      const rewards = applyItemRewards(program, state.variables, operands.sharedItemRewards, "", feedback);
+      const variables = rewards && settleEvents(program, rewards, row => row.trigger === "speaker"
+        ? kind === "dialogue" && row.targetId === speakerId
+        : row.trigger === "line" &&
+        row.sceneId === scene.sceneId && row.targetId === instruction.instructionId);
+      if (!variables) return failure(state, "RUNTIME_INVALID_IR", "Invalid item reward on line", instruction, executed);
+      const event: RuntimeEventV1 = kind === "dialogue"
+        ? {kind, instructionId: instruction.instructionId, speakerId: speakerId!, textId, text}
+        : {kind, instructionId: instruction.instructionId, textId, text};
+      return advance(event, {variables, metaProgress: { ...state.metaProgress, readTextIds: addMonotonicId(state.metaProgress.readTextIds, textId) } })!;
     }
     if (instruction.opcode === "direction") {
       const command = stringOperand(instruction, "command"), parameters = operands.parameters;
@@ -752,7 +1207,24 @@ function executeRuntime(program: RuntimeProgramV1, initialState: RuntimeStateV1,
       if (instruction.opcode === "set") {
         const variableId = stringOperand(instruction, "variableId");
         if (variableId === undefined || !(variableId in state.variables)) return failure(state, "RUNTIME_VARIABLE_MISSING", `Set target is missing: ${variableId ?? "missing"}`, instruction, executed);
-        state = { ...state, stateRevision: state.stateRevision + 1, cursor: nextCursor(state.cursor), variables: { ...state.variables, [variableId]: value } };
+        const previous = state.variables[variableId], discovered = program.variableLifecycle?.itemDiscoveries?.[variableId];
+        // An adopted case's opening stock is supplied once, including for a consumed original.
+        const seed = operands.sharedItemSeed === true && typeof previous === "number" && typeof value === "number";
+        let quantity = seed ? (discovered && state.variables[discovered] ? previous : Math.max(previous,value)) : value;
+        if (operands.activityDelivery!==undefined) {
+          const rule=operands.activityDelivery as DeliverySchedule;
+          const delivered=validDelivery(rule) && typeof rule.day==="string" && typeof rule.startDate==="string" && validActivityDate(rule.startDate)
+            ? deliveryCount(rule,previous,value,state.variables[rule.day],0,state.variables) : undefined;
+          if(delivered===undefined)return failure(state,"RUNTIME_INVALID_IR","Invalid inventory delivery",instruction,executed);
+          quantity=delivered;
+        }
+        const variables = { ...state.variables, [variableId]:quantity };
+        markSharedItemHistory(program, variables, variableId, previous);
+        markSharedItemHistory(program, variables, variableId);
+        recordItemStockChange(program, variables, variableId, previous, itemArchiveTime(program, state.variables));
+        const settled = settleNewDay(program, state.variables, variables);
+        if (!settled) return failure(state, "RUNTIME_INVALID_IR", "New day event failed", instruction, executed);
+        state = { ...state, stateRevision: state.stateRevision + 1, cursor: nextCursor(state.cursor), variables: settled };
         continue;
       }
       if (typeof value !== "boolean") return failure(state, "RUNTIME_TYPE_MISMATCH", "Condition expression must produce boolean", instruction, executed);

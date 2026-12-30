@@ -1,4 +1,4 @@
-import type { RuntimeIrVersionV1, RuntimeSourceMapV1 as CompilerRuntimeSourceMapV1, RuntimeStoryIrV1 } from "@world-studio/project-compiler";
+import type { ItemSourceFeedbackReceipt, RuntimeIrVersionV1, RuntimeSourceMapV1 as CompilerRuntimeSourceMapV1, RuntimeStoryIrV1 } from "@world-studio/project-compiler";
 
 export const RUNTIME_VERSION = "0.6.0" as const;
 export const RUNTIME_STATE_SCHEMA_VERSION = 1 as const;
@@ -148,6 +148,7 @@ export interface RuntimeStateV1 {
 export interface CreateRuntimeOptionsV1 {
   readonly buildId: string;
   readonly executionId: string;
+  readonly entrySceneId?: string;
   readonly initialVariables?: Readonly<Record<string, RuntimeScalar>>;
   readonly prngSeed?: number;
   readonly progressScopeId?: string;
@@ -173,6 +174,7 @@ export interface RuntimeChoiceInputV1 {
   readonly requestId: string;
   readonly instructionId: string;
   readonly optionId: string;
+  readonly itemId?:string;
 }
 
 export interface RuntimeEffectCompletedInputV1 {
@@ -208,6 +210,12 @@ export interface RuntimeBarrierApprovedInputV1 {
   readonly descriptorId: string;
 }
 
+export interface RuntimeItemUseV1 {
+  readonly targetId?: string;
+  readonly commandId: string;
+  readonly itemId: string;
+  readonly optionId?: string;
+}
 export interface RuntimeVariablesChangedInputV1 {
   readonly schemaVersion: 1;
   readonly kind: "variablesChanged";
@@ -216,6 +224,8 @@ export interface RuntimeVariablesChangedInputV1 {
   readonly expectedStateRevision: number;
   readonly logicalSequence: number;
   readonly instructionId: string;
+  readonly itemUse?: RuntimeItemUseV1;
+  readonly routeCarry?: true;
   readonly updates: readonly { readonly variableId: string; readonly value: RuntimeScalar }[];
 }
 export type RuntimeInputV1 = RuntimeChoiceInputV1 | RuntimeEffectCompletedInputV1 | RuntimeEffectCancelledInputV1 | RuntimeBarrierApprovedInputV1 | RuntimeVariablesChangedInputV1;
@@ -280,6 +290,7 @@ export interface RuntimeRunOptionsV1 {
 }
 
 export interface RuntimeRunResultV1 {
+  readonly itemSourceFeedback?: ItemSourceFeedbackReceipt;
   readonly state: RuntimeStateV1;
   readonly event: RuntimeEventV1 | null;
   readonly executedInstructions: number;
@@ -457,6 +468,7 @@ export interface RuntimeHistoryReconciliationPlanV1 {
 }
 
 export interface RuntimeHistoryResultV1 {
+  readonly itemSourceFeedback?: ItemSourceFeedbackReceipt;
   readonly session: RuntimeHistorySessionV1;
   readonly state: RuntimeStateV1;
   readonly event: RuntimeEventV1 | null;
@@ -507,6 +519,7 @@ export interface RuntimeSchedulePolicyV1 {
 }
 
 export interface RuntimeSchedulerSessionV1 {
+  readonly pendingItemSourceFeedback?: ItemSourceFeedbackReceipt;
   readonly schemaVersion: 1;
   readonly runtimeVersion: typeof RUNTIME_VERSION;
   readonly history: RuntimeHistorySessionV1;
@@ -522,6 +535,7 @@ export type CreateRuntimeSchedulerResultV1 =
   | { readonly ok: false; readonly diagnostics: readonly RuntimeDiagnosticV1[] };
 
 export interface RuntimeScheduleResultV1 {
+  readonly itemSourceFeedback?: ItemSourceFeedbackReceipt;
   readonly session: RuntimeSchedulerSessionV1;
   readonly state: RuntimeStateV1;
   readonly events: readonly RuntimeEventV1[];

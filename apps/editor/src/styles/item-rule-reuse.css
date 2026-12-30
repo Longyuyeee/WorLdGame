@@ -1,0 +1,126 @@
+.writer-dialog.item-reuse-dialog[open] {
+  width: min(950px, calc(100vw - 24px));
+}
+.item-reuse-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.item-reuse-grid section {
+  min-width: 0;
+}
+.item-reuse-grid label {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.item-reuse-dialog :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.item-reuse-result {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  padding: 15px;
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 10px;
+  background: var(--wg-color-bg-surface-2);
+}
+.item-reuse-result h3 {
+  margin-top: 0;
+}
+.item-reuse-dialog table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+.item-reuse-dialog :is(th, td) {
+  text-align: start;
+  padding: 8px;
+  border-bottom: 1px solid var(--wg-color-border-subtle);
+  overflow-wrap: anywhere;
+}
+.item-reuse-footer {
+  flex: none;
+  padding: 12px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: end;
+  border-top: 1px solid var(--wg-color-border-subtle);
+}
+.item-portable-list {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+}
+.item-portable-list label {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.68fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.item-portable-list label span {
+  overflow-wrap: anywhere;
+}
+.item-portable-list h3 {
+  margin: 8px 0 2px;
+}
+.item-portable-dependency {
+  border: 1px solid var(--wg-color-border-subtle);
+  border-radius: 10px;
+  padding: 12px;
+  margin-block: 14px;
+}
+.item-portable-dependency h3 {
+  margin: 0 0 4px;
+}
+.item-portable-dependency p {
+  margin: 0;
+}
+.item-portable-dependency small {
+  display: block;
+  color: var(--wg-color-text-secondary);
+}
+.item-portable-source-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.item-portable-source-fields label {
+  grid-template-columns: 1fr;
+}
+.item-portable-button-fields {
+  border-top: 1px solid var(--wg-color-border-subtle);
+  padding-top: 9px;
+}
+.item-portable-button-fields > label {
+  grid-template-columns: 1fr;
+}
+.item-rule-button-preview[open] {
+  width: min(980px, calc(100vw - 24px));
+}
+.item-rule-button-preview-caption {
+  color: var(--wg-color-text-secondary);
+  margin: 0 0 10px;
+}
+.item-rule-button-preview .skin-preview {
+  height: min(610px, calc(100dvh - 165px));
+  min-height: 220px;
+}
+@media (max-width: 650px) {
+  .item-reuse-grid,
+  .item-portable-list label {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .item-reuse-result {
+    position: static;
+  }
+}
+
+.item-command-reuse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

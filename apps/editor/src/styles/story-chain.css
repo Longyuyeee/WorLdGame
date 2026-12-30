@@ -1,0 +1,33 @@
+dialog.writer-dialog.quest-editor {width:min(1020px,96vw);max-width:96vw;max-height:98dvh;}
+.quest-editor > .writer-dialog-body {padding:0;min-height:0;}
+.quest-editor .quest-columns {display:grid;grid-template-columns:23% minmax(0,1fr);height:min(610px,calc(98dvh - 150px));min-height:260px;}
+.quest-columns > :is(nav,section) {min-width:0;overflow:auto;overscroll-behavior:contain;}
+.quest-columns nav {display:flex;flex-direction:column;gap:12px;padding:20px 14px;background:#f6f7fb;border-right:1px solid #dce2ed;}
+.quest-editor nav button {text-align:left;white-space:normal;overflow-wrap:anywhere;padding:10px 13px;height:auto;flex-shrink:0;}
+.quest-editor nav button[aria-pressed=true] {background:#eeebff;color:#4933ca;border-color:#afa3fd;}
+.quest-editor nav small {display:block;margin-top:4px;color:#576884;}
+.quest-editor nav .quest-remove {margin-top:auto;font-size:13px;color:#90424b;}
+.quest-editor .quest-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:19px 24px;gap:10px 16px;align-content:start;}
+.quest-editor .quest-fields label {display:grid;gap:5px;min-width:0;color:#1d365d;font-size:14px;}
+.quest-editor .quest-fields :is(input:not([type=checkbox]),select) {width:100%;min-width:0;box-sizing:border-box;height:37px;border:1px solid #bdc9e4;background:white;color:#142442;padding:5px 9px;border-radius:7px;font:inherit;}
+.quest-editor .quest-fields label.quest-check {display:flex;align-items:center;gap:7px;grid-column:1/-1;}
+.quest-editor .quest-check input {width:16px;height:16px;accent-color:#5842d4;}
+.quest-fields .quest-stages {grid-column:1/-1;}
+.quest-fields .quest-stages {display:flex;align-items:center;gap:8px;border-top:1px solid #d9e1f0;padding-top:11px;}
+.quest-stages button {white-space:nowrap;}
+dialog.quest-editor > footer {display:flex;align-items:center;gap:12px;border-top:1px solid #dce2ed;padding:12px 22px;}
+.quest-editor > footer button {flex-shrink:0;}
+.quest-editor footer small {margin-right:auto;color:#546583;}
+.quest-editor footer small[role=alert] {color:#a12b39;}
+@media (max-height:670px){
+ .quest-editor .quest-fields {gap:7px 12px;padding:12px;}
+ .quest-editor .quest-fields :is(input:not([type=checkbox]),select) {height:32px;}
+}
+@media (max-width:750px){
+ .quest-editor .quest-columns {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);}
+ .quest-columns nav {flex-direction:row;padding:9px;}
+ .quest-columns nav strong {display:none;}
+ .quest-columns nav button {max-width:160px;}
+ .quest-editor .quest-fields {grid-template-columns:minmax(0,1fr);padding:12px;}
+ .quest-fields .quest-stages {flex-wrap:wrap;}
+}

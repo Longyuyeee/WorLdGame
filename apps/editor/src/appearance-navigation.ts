@@ -1,4 +1,4 @@
-import type { CanonicalProject, WebAdditionalLayoutSurface, WebLayoutSurface, WebPlayerScreenId, WebLayoutVisualState, WebReadingLineScope } from '@world-studio/project-domain';
+import type { CanonicalProject, GameplayButtonId, GameplayDevice, GameplaySurface, WebAdditionalLayoutSurface, WebLayoutSurface, WebPlayerScreenId, WebLayoutVisualState, WebReadingLineScope } from '@world-studio/project-domain';
 import type { SkinTask } from './PlayerSkinWorkspace';
 
 export interface AppearanceLocation {
@@ -15,6 +15,12 @@ export interface AppearanceLocation {
   readonly componentTemplateId?: string;
   readonly componentStyleState?: WebLayoutVisualState;
   readonly focusLabel?: string;
+  readonly gameplayButton?: {
+    readonly surface: GameplaySurface;
+    readonly action: GameplayButtonId;
+    readonly device: GameplayDevice;
+    readonly state?: WebLayoutVisualState;
+  };
 }
 
 export type StoryAppearanceSource =

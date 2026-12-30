@@ -1,0 +1,39 @@
+.writer-dialog.item-sequence-dialog[open] { width: min(1000px, calc(100vw - 24px)); }
+.item-sequence-dialog .writer-dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.item-sequence-steps, .item-sequence-parameters, .item-sequence-steps article {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.item-sequence-steps article, .item-sequence-parameters {
+  padding: 12px;
+  border: 1px solid var(--studio-border, #c2cbd2);
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.item-sequence-steps article > header {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.item-sequence-dialog :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
+.item-sequence-dialog label { display: grid; gap: 4px; min-width: 0; }
+.item-sequence-dialog label.item-sequence-check { display: flex; align-items: center; gap: 8px; }
+.item-sequence-dialog :is(select, input:not([type=checkbox])) { min-width: 0; width: 100%; min-height: 44px; }
+.item-sequence-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(88px, .42fr); gap: 10px; }
+.item-sequence-actions, .item-sequence-dialog footer { display: flex; gap: 6px; flex-wrap: wrap; }
+.item-sequence-dialog footer {
+  justify-content: end;
+  padding: 10px 18px;
+  border-top: 1px solid var(--studio-border, #c2cbd2);
+}
+@media (max-width: 720px) {
+  .item-sequence-dialog .writer-dialog-body { grid-template-columns: minmax(0, 1fr); }
+}

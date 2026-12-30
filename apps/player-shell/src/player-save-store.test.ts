@@ -89,6 +89,7 @@ it('round-trips the scene-bound player position alongside the verified session',
     sceneId: 'branch_right',
     camera: {elapsed:2700,recentCueId:'camera_close',active:true},
     voice: {assetId:'voice_take',effectId:'effect.voice',elapsed:2440,ended:false},
+    sfx: {assetId:'bell',owner:'42',elapsed:980,ended:true},
   };
   const store = new IndexedDbWorldPlayerSaveStoreV3(new IDBFactory());
   const slot = createWorldPlayerSaveSlotV3(sourceV3({customMetadata:{scenePlayback}}));

@@ -1,6 +1,6 @@
 import { DEFAULT_BACKGROUND_APPEARANCE, type BackgroundAppearance } from "@world-studio/story-core";
-export type BackgroundAppearanceForm = { [K in keyof BackgroundAppearance]: string };
-export const backgroundAppearanceForm = (value: BackgroundAppearance = DEFAULT_BACKGROUND_APPEARANCE): BackgroundAppearanceForm => Object.fromEntries(Object.entries(value).map(([key, v]) => [key, String(v)])) as BackgroundAppearanceForm;
+export type BackgroundAppearanceForm = { [K in keyof BackgroundAppearance]-?: string };
+export const backgroundAppearanceForm = (value: BackgroundAppearance = DEFAULT_BACKGROUND_APPEARANCE): BackgroundAppearanceForm => Object.fromEntries(Object.entries({ ...DEFAULT_BACKGROUND_APPEARANCE, ...value, focusX: value.focusX ?? 50 }).map(([key, v]) => [key, String(v)])) as BackgroundAppearanceForm;
 export const backgroundAppearanceValue = (value: BackgroundAppearanceForm): BackgroundAppearance => Object.fromEntries(Object.entries(value).map(([key, v]) => [key, key === "fit" ? v : v.trim() ? Number(v) : NaN])) as unknown as BackgroundAppearance;
 export const BACKGROUND_LOOK_STARTERS: readonly { name: string; description: string; value: Partial<BackgroundAppearance> }[] = [
   { name: "原始色彩", description: "恢复图片本来的色彩", value: { brightness: 100, contrast: 100, saturation: 100, sepia: 0, hue: 0, blur: 0 } },

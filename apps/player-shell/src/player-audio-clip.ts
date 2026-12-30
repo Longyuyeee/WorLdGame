@@ -22,11 +22,14 @@ export function disposePlayerAudioClip(element: HTMLAudioElement): void {
 }
 
 export function attachPlayerAudioClip(element: HTMLAudioElement, range: AudioClipRange, loop: boolean,
-  resume: () => void, ended: () => void): void {
+  resume: () => void, ended: () => void,
+  saved?: {readonly elapsed:number; readonly ended:boolean}): void {
   if (clips.has(element)) return;
   const start = range.from / 1000;
   const end = () => Math.min(range.to / 1000, Number.isFinite(element.duration) ? element.duration : Infinity);
-  let initialized = false, complete = false, playAfterSeek = false;
+  let initialized = false, complete = !!saved?.ended && !loop, playAfterSeek = false;
+  if (complete) element.dataset.playerPlayback = 'ended';
+  let position = saved ? Math.max(start, Math.min(range.to, saved.elapsed) / 1000) : start;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const finish = () => {
@@ -47,10 +50,14 @@ export function attachPlayerAudioClip(element: HTMLAudioElement, range: AudioCli
     if (!initialized) {
       initialized = true;
       if (end() <= start) { finish(); return false; }
-      if (Math.abs(element.currentTime - start) > .001) {
+      if (position >= end()) {
+        if (!loop) { finish(); return false; }
+        position = start;
+      }
+      if (Math.abs(element.currentTime - position) > .001) {
         // The caller starts playback after the seek commits.
         playAfterSeek = true;
-        element.currentTime = start;
+        element.currentTime = position;
         if (!element.seeking) playAfterSeek = false;
       }
     }
@@ -86,6 +93,7 @@ export function attachPlayerAudioClip(element: HTMLAudioElement, range: AudioCli
   clips.set(element, {
     prepare,
     replay: () => {
+      position = start;
       complete = false;
       if (element.readyState < 1 || end() <= start) { initialized = false; return; }
       initialized = true;

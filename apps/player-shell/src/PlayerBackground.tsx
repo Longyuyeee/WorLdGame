@@ -9,10 +9,11 @@ import "./player-background.css";
 
 export interface PlayerBackgroundCue { readonly key: string; readonly effect: BackgroundEffect; readonly mask?: Pick<PlayerStageImageV1, "assetId" | "displayName" | "url"> | undefined }
 interface Frame { readonly key: string; readonly image: PlayerStageImageV1; readonly fromAppearance?: BackgroundAppearance | undefined }
-export function PlayerBackground({ image, cue, reduced, preview, previewFrom, previewToken, projectId, onResourceState, onResourceFailure, onError }: {
+export function PlayerBackground({ image, cue, reduced, preview, previewFrom, previewToken, projectId, onResourceState, onResourceFailure, onError, onPresented }: {
   image: PlayerStageImageV1 | null; cue: PlayerBackgroundCue | null; reduced: boolean;
   preview?: BackgroundTransitionPreview | undefined; previewFrom?: PlayerStageImageV1 | null | undefined; previewToken?: string | undefined; projectId: string;
   onResourceState: (image: PlayerStageImageV1, state: "loading" | "ready" | "error" | "timeout" | "budget" | "released") => void;
+  onPresented?: (()=>void) | undefined;
   onResourceFailure: () => void; onError: (image: PlayerStageImageV1) => void;
 }) {
   const cueKey = cue?.key ?? "empty", host = useRef<HTMLDivElement>(null), animations = useRef<Animation[]>([]), played = useRef(0);
@@ -84,8 +85,13 @@ export function PlayerBackground({ image, cue, reduced, preview, previewFrom, pr
     if (play && animations.current.length) { setPlaying(true); animations.current[0]!.onfinish = finish; }
     return stop;
   }, [cueKey, frames.key, resourcesReady, maskSettled, mask?.url, effectKey, sample, replay, reduced]);
+  useLayoutEffect(()=>{
+    if (current && resourcesReady && frames.key===cueKey) onPresented?.();
+  },[current,resourcesReady,frames.key,cueKey,onPresented]);
   const loaded = (key: string) => setReady(old => old.has(key) ? old : new Set([...old, key]));
-  return <div ref={host} className="player-background-stack" data-background-cue={cueKey} data-background-kind={effect?.kind ?? "none"} data-background-playing={playing} data-background-sample={sample} data-background-motion-playing={appearancePlaying}>
+  return <div ref={host} className="player-background-stack"
+    data-background-switch={!!current && !ready.has(current.key) && !!previous && previous.image.url!==current.image.url || undefined}
+    data-background-cue={cueKey} data-background-kind={effect?.kind ?? "none"} data-background-playing={playing} data-background-sample={sample} data-background-motion-playing={appearancePlaying}>
     {mask && <BackgroundMaskDefinition key={mask.url} id={maskId} host={maskHost} url={mask.url} onLoad={() => setMaskState({ url: mask.url, failed: false })} onError={() => { setMaskState({ url: mask.url, failed: true }); callback.current.onError({ ...mask, transition: "none", durationMilliseconds: 0, easing: "linear" }); }}/>}
     {effect?.kind === "fade" && <div className="player-background-color" style={{ background: effect.color }} aria-hidden="true"/>}
     {[...(previous ? [{ ...previous, role: "previous" }] : []), ...(current ? [{ ...current, role: "current" }] : [])].map(frame => <div key={frame.key} className="player-background-layer" data-background-role={frame.role} style={{ opacity: frame.role === "current" && !resourcesReady ? 0 : 1 }} aria-hidden={frame.role === "previous" ? true : undefined}>

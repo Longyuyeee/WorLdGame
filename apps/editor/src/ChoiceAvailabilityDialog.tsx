@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CanonicalProject } from "@world-studio/project-domain";
+import { activityText, readActivityBoard, type CanonicalProject } from "@world-studio/project-domain";
 import type { StoryVariable } from "@world-studio/story-core";
 import { CHOICE_AVAILABILITY_FIELDS, parseTypedExpression } from "@world-studio/story-language";
 import type { AssetLibraryReader } from "./asset-library-card";
@@ -101,6 +101,7 @@ export function ChoiceAvailabilityDialog({ project, reader, sceneId, choiceId, d
   const results = draft.options.map(item => ({ ...choiceAvailabilityResult(item, trial, variables), option: item }));
   const available = results.filter(item => item.visible && item.enabled && !item.problem).length;
   const trialKey = JSON.stringify(trial);
+  const board = useMemo(()=>project && readActivityBoard(project,{sceneId,choiceId}),[project,sceneId,choiceId]);
   const preview = useMemo(() => project && valid && !invalidTrial ? choiceAvailabilityPreview(project, sceneId, choiceId, draft, JSON.parse(trialKey)) : null,
     [project, valid, invalidTrial, sceneId, choiceId, draft, trialKey]);
   const updateValue = (id: string, value: string) => {
@@ -161,12 +162,13 @@ export function ChoiceAvailabilityDialog({ project, reader, sceneId, choiceId, d
             setPane("preview");
             setComparing(true);
           }}>比较两组变量</button>
+          {board && <small>{{journal:"日程手记",map:"地点地图",counter:"商店货架"}[board.layout]} · 临时变量</small>}
           {activeTrial && <small>舞台当前 · 情境 {activeTrial}</small>}
         </div>}
         <ul className="choice-condition-results" aria-label="条件试看结果">{results.map(item => <li key={item.option.id}
           data-result={item.problem ? "error" : !item.visible ? "hidden" : !item.enabled ? "locked" : "ready"}>
-          <strong>{item.problem ? "条件有误" : !item.visible ? "隐藏" : !item.enabled ? "锁定" : "可选"}</strong><span>{item.option.label}</span>
-          {item.visible && !item.enabled && !item.problem && <small>{item.option.disabledReason ?? "尚未满足选择条件"}</small>}
+          <strong>{item.problem ? "条件有误" : !item.visible ? "隐藏" : !item.enabled ? "锁定" : "可选"}</strong><span>{activityText(item.option.label,trial)}</span>
+          {item.visible && !item.enabled && !item.problem && <small>{activityText(item.option.disabledReason ?? "尚未满足选择条件",trial)}</small>}
         </li>)}</ul>
         {variables.length > 0 && <details className="choice-condition-variables">
           <summary>临时变量试看 · {available} 项可选</summary>
@@ -184,7 +186,8 @@ export function ChoiceAvailabilityDialog({ project, reader, sceneId, choiceId, d
         {valid && available > 0 && options.every(item => item.visibleWhen || item.enabledWhen) &&
           <p className="choice-condition-warning">所有选项都受条件控制。可试不同的变量值，确认玩家始终有路可走。</p>}
         {preview && <PlayerSkinPreview project={project} storyPreview={preview} reader={reader} surface="choice" setSurface={() => undefined}
-          fixedSurface fitHeight readingObject={{ target: "choice", state: "normal", appearanceOnly: true }} storyPreviewLabel="当前分支 · 条件与临时变量"/>}
+          fixedSurface fitHeight {...(board ? {readOnlyStage:true, activityTrial:{sceneId,choiceId,board}} :
+            {readingObject:{target:"choice" as const,state:"normal" as const,appearanceOnly:true}})} storyPreviewLabel="当前分支 · 条件与临时变量"/>}
         {!valid && <p>修正条件后恢复真实播放器预览。</p>}
       </section>
     </div>

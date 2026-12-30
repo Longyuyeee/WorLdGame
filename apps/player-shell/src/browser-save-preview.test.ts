@@ -17,14 +17,23 @@ it("freezes source text before asynchronous encoding and excludes save/menu over
   // jsdom has indexed computed declarations; browsers additionally expose an iterator.
   let svg = "", finish!: () => void;
   vi.stubGlobal("Image", class { set src(value: string) { if (value) svg = decodeURIComponent(value.split(",").slice(1).join(",")); } decode() { return new Promise<void>(resolve => { finish = resolve; }); } });
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() } as unknown as ReturnType<HTMLCanvasElement["getContext"]>);
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(callback => callback(new Blob(["image"], { type: "image/webp" })));
   const dialogue = document.querySelector<HTMLElement>(".player-dialogue")!;
   dialogue.style.display = "flex"; dialogue.style.flexDirection = "column"; dialogue.style.gap = "12px";
+  const world = document.querySelector<HTMLElement>(".player-stage-world")!;
+  world.style.maskImage = 'url("#counter")';
+  world.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg"><defs><mask id="counter" maskContentUnits="objectBoundingBox"><polygon points="0,1 1,1 1,0"/></mask></defs></svg>';
+  const fetchAsset = vi.spyOn(globalThis, "fetch");
   Object.defineProperty(dialogue, "clientWidth", { value: 500 }); dialogue.scrollTop = 20;
   const result = captureBrowserSavePreview(document.querySelector("main"), request);
   document.querySelector(".player-dialogue")!.textContent = "Later sentence";
   await vi.waitFor(() => expect(svg).toContain("Saved sentence"));
+  expect(fetchAsset).not.toHaveBeenCalled();
+  expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
+  expect(svg).toContain('maskContentUnits="objectBoundingBox"');
+  expect(svg).toContain('points="0,1 1,1 1,0"');
+  expect(svg).toContain('id="counter"');
   expect(svg).not.toContain("Later sentence"); expect(svg).not.toContain("Do not capture menu");
   expect(svg).toContain("translate(0px, -20px)"); expect(svg).toContain("gap: 12px"); expect(svg).toContain("height: max-content");
   finish(); expect(await result).toMatchObject({ width: 512, height: 256 });
@@ -37,7 +46,7 @@ it("copies the live media canvas synchronously and refuses an oversized style re
   document.body.innerHTML = '<main data-runtime-state-hash="first"><section class="player-stage"><div class="player-stage-world"><canvas width="2000" height="1000"></canvas></div></section></main>';
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ width: 1000, height: 500 } as DOMRect);
   const draw = vi.fn();
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: draw } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: draw } as unknown as ReturnType<HTMLCanvasElement["getContext"]>);
   const data = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,YQ==");
   const original = document.querySelector("canvas")!;
   const stage = document.querySelector<HTMLElement>(".player-stage")!; stage.style.backgroundImage = 'url("https://example.invalid/texture.png")';

@@ -43,7 +43,7 @@ export function isDialogueTemplate(value: string | undefined): value is Dialogue
 
 export const DIRECTIVE_PARAMETERS: Record<DirectiveNode["command"], readonly string[]> = {
   background: ["action", "asset", "transition", "transitionAsset", "duration", "easing", "transitionDirection", "transitionColor", "transitionDistance", "transitionMaskSoftness", "transitionMaskInvert", ...Object.values(BACKGROUND_APPEARANCE_PARAMETERS), ...BACKGROUND_MOTION_PARAMETERS],
-  show: ["action", "asset", "slot", "z", "expression", "position", "x", "y", "scale", "rotation", "anchorX", "anchorY", "curve", ...STAGE_BEZIER_PARAMETERS, "transition", "transitionAsset", "duration", "easing", ...STORY_MOTION_PARAMETERS],
+  show: ["action", "asset", "slot", "z", "expression", "position", "x", "y", "scale", "rotation", "anchorX", "anchorY", "facing", "curve", ...STAGE_BEZIER_PARAMETERS, "transition", "transitionAsset", "duration", "easing", ...STORY_MOTION_PARAMETERS],
   camera: ["action", "x", "y", "zoom", "rotation", "duration", "easing", "sceneAt", ...Object.values(STAGE_EFFECT_PARAMETERS)],
   audio: ["action", "asset", "bus", "loop", "volume", "fade", "transitionAsset", "voiceFrom", "voiceThrough", "voiceMarkers", "clipFrom", "clipTo"],
   textbox: ["action", "template", ...STORY_MOTION_PARAMETERS]
@@ -87,7 +87,7 @@ export function directiveActionOptions(command: DirectiveNode["command"]): reado
 }
 
 export const STAGE_MOVE_GEOMETRY_PARAMETERS = [
-  "z", "position", "x", "y", "scale", "rotation", "anchorX", "anchorY"
+  "z", "position", "x", "y", "scale", "rotation", "anchorX", "anchorY", "facing"
 ] as const;
 
 export const STAGE_EASINGS = ["linear", "ease-in", "ease-out", "ease-in-out"] as const;
@@ -107,7 +107,7 @@ export function directiveActionParameters(
       parameter !== "easing" && parameter !== "curve" && !STAGE_BEZIER_PARAMETERS.includes(parameter as typeof STAGE_BEZIER_PARAMETERS[number])
     );
     if (action === "move") return ["action", "slot", ...STAGE_MOVE_GEOMETRY_PARAMETERS, "curve", ...STAGE_BEZIER_PARAMETERS, "transition", "duration", "easing", ...STORY_MOTION_PARAMETERS];
-    return ["action", "slot", "asset", ...STAGE_MOVE_GEOMETRY_PARAMETERS, "transition", "duration", ...STORY_MOTION_PARAMETERS];
+    return ["action", "slot", "asset", ...STAGE_MOVE_GEOMETRY_PARAMETERS.filter(key => key !== "facing"), "transition", "duration", ...STORY_MOTION_PARAMETERS];
   }
   if (command === "camera") return action === "effect" ? ["action",...Object.values(STAGE_EFFECT_PARAMETERS)] : action === "move" ? ["action","x","y","zoom","rotation","duration","easing","sceneAt"] : ["action", "duration", "easing", "sceneAt"];
   if (command === "textbox") return action === "set" ? DIRECTIVE_PARAMETERS.textbox : action === "motion" ? ["action", ...STORY_MOTION_PARAMETERS] : ["action"];

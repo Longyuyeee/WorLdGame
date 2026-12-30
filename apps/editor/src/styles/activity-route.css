@@ -1,0 +1,15 @@
+.activity-board-settings .activity-route-settings[open] {
+  border-block:1px solid color-mix(in srgb,currentColor 14%,transparent);
+  padding:14px 0;
+}
+.activity-route-settings > summary {font-weight:650;cursor:pointer;}
+.activity-route-settings > p {margin:6px 0 12px;line-height:1.5;}
+.activity-route-settings > .stage-question-settings-grid {margin-bottom:10px;}
+.activity-route-settings .activity-route-order {display:flex;align-items:end;flex-wrap:wrap;gap:6px;}
+.activity-route-settings .activity-route-order button {padding:5px 9px;}
+.activity-route-settings .activity-route-order button:disabled {opacity:.45;}
+.activity-route-settings > .layout-conditions {margin-top:10px;}
+
+.activity-board-settings .activity-summary-settings > .stage-question-settings-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));align-items:end;
+}

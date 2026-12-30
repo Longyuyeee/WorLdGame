@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createProjectTemplate } from "@world-studio/project-domain";
+import { createProjectTemplate, createVariableEntity, readItemArchiveHistory, type CanonicalProject } from "@world-studio/project-domain";
 import { createPlayerCore, startPlayerCore } from "@world-studio/player-core";
 import { executeForegroundSessionWorkerTask, foregroundSessionWorkerTask, type ForegroundSessionTask } from "./foreground-session-task";
 import { runForegroundSessionTask, ForegroundSessionError } from "./foreground-session-client";
@@ -7,10 +7,11 @@ import { encodeForegroundSessionInput, decodeForegroundSessionInput } from "./se
 import { encodeHistoryResult, decodeHistoryResult } from "./history-result-transport";
 vi.mock("virtual:world-recovery-worker", () => ({ default: "self.onmessage=()=>{}" }));
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-function task(): Extract<ForegroundSessionTask, { kind: "layout-variables" }> {
+function task(configure?: (project: CanonicalProject) => CanonicalProject): Extract<ForegroundSessionTask, { kind: "layout-variables" }> {
   const base = createProjectTemplate("动作后台", "layout-variable-worker"), id = base.manifest.entrySceneId, variables = [{ id: "score", name: "好感度", type: "number", scope: "story", defaultValue: 0 }];
   const project = { ...base, variables: { schemaVersion: 1 as const, variables }, scripts: { [id]: { ...base.scripts[id]!, statements: [{ id: "line", kind: "narration", textId: "line_text", text: "停留" }, { id: "end", kind: "end", endingName: "完成" }] } } };
-  return { kind: "layout-variables", state: startPlayerCore(createPlayerCore(project), project), variables, interaction: { then: "none", operations: [{ variableId: "score", operation: "add", value: 1 }] } };
+  const configured = configure?.(project) ?? project;
+  return { kind: "layout-variables", state: startPlayerCore(createPlayerCore(configured), configured), variables: configured.variables.variables, interaction: { then: "none", operations: [{ variableId: "score", operation: "add", value: 1 }] } };
 }
 function worker() {
   const fake = { onmessage: null as ((event: MessageEvent) => void) | null, onerror: null, onmessageerror: null, postMessage: vi.fn(), terminate: vi.fn() };
@@ -24,6 +25,32 @@ it("executes the public Core boundary in the worker and retains request and resu
 it("rejects a mismatched worker result and cancels pending work without a successful update", async () => {
   const request = task(), test = worker(), pending = runForegroundSessionTask(request, new AbortController().signal), reply = executeForegroundSessionWorkerTask(foregroundSessionWorkerTask(request)); if (reply.kind !== "layout-variables" || !reply.result.ok) throw Error("fixture"); test.reply({ ...reply, result: { ...reply.result, sourceHash: "0".repeat(64) } }); await expect(pending).rejects.toBeInstanceOf(ForegroundSessionError);
   const again = worker(), controller = new AbortController(), cancelled = runForegroundSessionTask(request, controller.signal); controller.abort(); await expect(cancelled).rejects.toMatchObject({ name: "AbortError" }); expect(again.fake.terminate).toHaveBeenCalledOnce(); expect(request.state.runtimeState!.variables.score).toBe(0);
+});
+it("accepts an inventory update with the matching item journal produced by the runtime", async () => {
+  const request = task(project => ({ ...project, variables: {
+    ...project.variables,
+    variables: [
+      createVariableEntity("score", "校准片库存", "number", 1, "story"),
+      createVariableEntity("item_journal_chip", "道具档案", "string", "", "story"),
+      createVariableEntity("inspection_complete", "已完成检查", "boolean", false, "story"),
+    ],
+    preservedFields: {
+      sharedInventory: { version: 1, menu: true, sources: [], book: { archiveMode: "released", archiveHistory: "changes" },
+        items: [{ id: "chip", stock: "score", name: "校准片", detail: "", image: "", limit: 1, archiveHistoryId: "item_journal_chip" }] },
+    },
+  } }));
+  const update = { ...request, interaction: { then: "none" as const, operations: [
+    { variableId: "inspection_complete", operation: "set" as const, value: true },
+    { variableId: "score", operation: "set" as const, value: 0 },
+  ] } };
+  const test = worker();
+  const pending = runForegroundSessionTask(update, new AbortController().signal);
+  test.reply(encodeHistoryResult(executeForegroundSessionWorkerTask(foregroundSessionWorkerTask(update))));
+  const response = await pending;
+  if (response.kind !== "layout-variables" || !response.result.ok) throw Error("update rejected");
+  const values = response.result.patch.runtimeState!.variables;
+  expect(values).toMatchObject({ score: 0, inspection_complete: true });
+  expect(readItemArchiveHistory(values.item_journal_chip)).toMatchObject([{ kind: "removed", quantity: 1 }]);
 });
 it("retains variable actions and summary through both compact history transports", () => {
   const request = task(), input = foregroundSessionWorkerTask(request), reply = executeForegroundSessionWorkerTask(input);

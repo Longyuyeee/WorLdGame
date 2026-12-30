@@ -1,0 +1,14 @@
+/* Artwork only. Motion never transforms the hit targets or dialog controls. */
+[data-shift-light="warm"] > :is(img,canvas):first-child {filter:sepia(.16) saturate(1.18) brightness(1.03);}
+[data-shift-light="cool"] > :is(img,canvas):first-child {filter:hue-rotate(9deg) saturate(.85) brightness(.91);}
+[data-shift-light="dusk"] > :is(img,canvas):first-child {filter:brightness(.69) saturate(.81) contrast(1.12);}
+@media (prefers-reduced-motion:no-preference) {
+  [data-shift-entry] {animation:shift-portrait-in var(--shift-duration,520ms) cubic-bezier(.18,.7,.3,1) var(--shift-delay,0ms) backwards;}
+  [data-shift-entry="right"] {--shift-dx:7%;}
+  [data-shift-entry="left"] {--shift-dx:-7%;}
+  [data-shift-entry="rise"] {--shift-dy:7%;}
+}
+@keyframes shift-portrait-in {
+  from {opacity:0;translate:var(--shift-dx,0) var(--shift-dy,0);}
+  to {opacity:1;translate:0 0;}
+}

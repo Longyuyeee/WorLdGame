@@ -1,10 +1,10 @@
-import {customCompositionImageReferences,customCompositionFontReferences} from '@world-studio/project-domain';
+import {customCompositionImageReferences,customCompositionFontReferences,readActivityBoard} from '@world-studio/project-domain';
 import {
-  readWebPlayerAppearance, webPlayerFontAssets, WEB_PLAYER_FONT_ROLE_LABELS, WEB_PLAYER_BUTTON_STATE_LABELS,
+  gameplayButtonCatalog, gameplaySurfaces, readBranchInvestigation, readWebPlayerAppearance, webPlayerFontAssets, WEB_PLAYER_FONT_ROLE_LABELS, WEB_PLAYER_BUTTON_STATE_LABELS,
   WEB_PLAYER_SKIN_SURFACE_LABELS, WEB_LAYOUT_SURFACE_LABELS, WEB_OPTIONAL_LAYOUT_SURFACES, webLayoutIsAdditional,
   type CanonicalProject, type WebLayoutSurface, type WebPlayerScreenId
 } from '@world-studio/project-domain';
-import { WEB_LAYOUT_VISUAL_STATES, type WebLayoutComponent } from '@world-studio/project-domain';
+import { WEB_LAYOUT_METER_ARTWORK_LABELS, WEB_LAYOUT_VISUAL_STATES, type WebLayoutComponent } from '@world-studio/project-domain';
 import { additionalContentCatalogOverrides } from '@world-studio/project-compiler';
 import type { StoryProject } from '@world-studio/story-core';
 import type { AppearanceLocation } from './appearance-navigation';
@@ -39,8 +39,39 @@ export function projectAssetUsages(story: StoryProject, project: CanonicalProjec
   });
   const appearance = readWebPlayerAppearance(project), skin = appearance?.skin;
   const add = (key: string, assetId: string | undefined, label: string, target: AssetUsageTarget) => { if (assetId) rows.push({ key, assetId, label, target }); };
+  for (const [sceneId, script] of Object.entries(project.scripts)) {
+    if (!script.preservedFields?.branchInvestigations && !script.preservedFields?.activityBoards) continue;
+    for (const statement of script.statements) {
+      if (statement.kind !== 'choice' || typeof statement.id !== 'string') continue;
+      const statementId = statement.id;
+      const investigation = readBranchInvestigation(project, { sceneId, choiceId: statementId });
+      const target = { kind: 'story' as const, sceneId, statementId };
+      const board = readActivityBoard(project,{sceneId,choiceId:statementId});
+      if (board?.layout === 'map') {
+        add(`story:${sceneId}:${statementId}:activity-map`,board.mapImage,'地点地图 · 底图',target);
+        for (const [category, image] of Object.entries(board.categoryImages ?? {})) {
+          add(`story:${sceneId}:${statementId}:category:${category}`, image, `委托分类 · ${category}`, target);
+        }
+      }
+      if (board?.layout === 'map') for (const [id,entry] of Object.entries(board.contacts ?? {}))
+        add(`story:${sceneId}:${statementId}:contact:${id}`,entry.portrait,`委托手记 · ${entry.name}头像`,target);
+      add(`story:${sceneId}:${statementId}:investigation`, investigation?.image, '分支 · 调查插画', target);
+      for (const [optionId, point] of Object.entries(investigation?.points ?? {})) {
+        const reading = point.detail?.reading;
+        if (reading) [reading, ...reading.pages].forEach((page, index) =>
+          add(`story:${sceneId}:${statementId}:inspection:${optionId}:${index}`, page.portrait?.asset, `调查对白 · 第 ${index + 1} 页立绘`, target));
+      }
+      for (const [routeId, image] of Object.entries(investigation?.routeImages ?? {})) {
+        add(`story:${sceneId}:${statementId}:route:${routeId}`, image, '分支 · 目的地预览图', target);
+      }
+    }
+  }
   const ui = (key: string, assetId: string | undefined, label: string, location: AppearanceLocation) => add(`appearance:${key}`, assetId, label, { kind: 'appearance', location });
   const componentResources = (key: string, component: WebLayoutComponent, label: string, location: AppearanceLocation) => {
+    for (const [slot, name] of Object.entries(WEB_LAYOUT_METER_ARTWORK_LABELS)) {
+      const asset = component.meter?.artwork?.[slot as keyof typeof WEB_LAYOUT_METER_ARTWORK_LABELS];
+      ui(`${key}:meter:${slot}`, asset, `${label} · ${name}`, { ...location, focusLabel: name });
+    }
     for (const state of WEB_LAYOUT_VISUAL_STATES) {
       const style = component.appearance?.[state], stateLabel = ({ normal: '普通', selected: '选中', hover: '悬停', pressed: '按下', disabled: '禁用' } as const)[state];
       if (style?.font?.startsWith('asset:')) ui(`${key}:${state}:font`, style.font.slice(6), `${label} · ${stateLabel}字体`, { ...location, componentStyleState: state, focusLabel: '组件字体' });
@@ -48,10 +79,33 @@ export function projectAssetUsages(story: StoryProject, project: CanonicalProjec
     }
   };
   ui('cover', appearance?.coverAssetId, '标题画面 · 标题封面', { page: 'title', focusLabel: '标题封面' });
+  ui('title-logo', appearance?.skin?.title.logoAssetId, '标题画面 · 标题标志图', {page:'title',focusLabel:'标题标志图'});
+  ui('title-foreground', appearance?.skin?.title.foreground?.assetId, '标题画面 · 标题前景图', {page:'title',focusLabel:'标题前景图'});
+  for (const entry of appearance?.storyStarts ?? []) {
+    ui(`story-start:${entry.sceneId}`, entry.coverAssetId, `开始位置 · ${entry.title}封面`, {page:'title',focusLabel:'设置开始位置'});
+    ui(`story-start-figure:${entry.sceneId}`, entry.figureAssetId, `开始位置 · ${entry.title}前景`, {page:'title',focusLabel:'设置开始位置'});
+  }
   if ((skin?.fonts.body ?? 'inherit') === 'inherit') for (const font of webPlayerFontAssets(project)) {
     ui(`automatic-font:${String(font.assetId ?? font.id)}`, String(font.assetId ?? font.id), '字体 · 自动字体候选', { page: 'fonts', focusLabel: '正文字体' });
   }
   if (skin) {
+    for (const surface of ["investigation", "itemBook"] as const) for (const device of ["desktop", "mobile"] as const) {
+      const looks = skin.gameplayLayouts?.[surface]?.buttonLooks?.[device];
+      if (!looks) continue;
+      for (const action of gameplayButtonCatalog(surface)) {
+        const look = looks[action.id];
+        if (!look) continue;
+        const key = `gameplay:${surface}:${device}:${action.id}`;
+        const label = `${gameplaySurfaces[surface]} · ${device === "desktop" ? "横屏" : "手机"} · ${look.label ?? action.label}`;
+        const base = { surface, action: action.id, device };
+        ui(`${key}:icon`, look.iconAssetId, `${label} · 图标`, { page: "skin", gameplayButton: base });
+        for (const state of WEB_LAYOUT_VISUAL_STATES) {
+          const status = { normal: "常态", hover: "悬停", pressed: "按下", selected: "选中", disabled: "禁用" }[state];
+          ui(`${key}:${state}`, look.textures?.[state], `${label} · ${status}贴图`,
+            { page: "skin", gameplayButton: { ...base, state } });
+        }
+      }
+    }
     for(const template of skin.listCompositions??[]){const location:AppearanceLocation={page:'custom',listCompositionId:template.id};for(const id of [...customCompositionImageReferences(template.pages),...customCompositionFontReferences(template.pages)])ui(`list-composition:${template.id}:${id}`,id,`资料组合 · ${template.name}`,location);}
 
     for (const template of skin.componentTemplates ?? []) {

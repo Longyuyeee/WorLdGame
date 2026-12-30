@@ -1,0 +1,143 @@
+/* Scene journal. The original fullscreen sheet remains the default for existing projects. */
+.activity-map dialog.activity-itinerary[data-journal] {
+  --paper:var(--activity-bg,#152b30);
+  --ink:var(--activity-ink,#fcf6e9);
+  --gold:var(--activity-accent,#ffe09c);
+  --edge:color-mix(in srgb,var(--ink) 19%,transparent);
+  --mission-accent:var(--gold);
+  width:min(86dvw,145dvh);height:min(73dvh,48dvw);max-width:none;
+  margin:auto;padding:0;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+  font:500 clamp(13px,min(1.44dvw,2.54dvh),28px)/1.38 var(--skin-font-ui,"Microsoft YaHei"),sans-serif;
+  background:var(--paper);color:var(--ink);box-shadow:0 1em 4em #041317a6;
+  border:0;border-top:.18em solid var(--gold);border-radius:.25em;
+}
+.activity-map dialog[data-journal]::backdrop {background:#061519bd;backdrop-filter:blur(4px)}
+.activity-map dialog[data-journal][open] {
+  display:grid;
+  grid-template:"top top" auto "rail title" auto "rail list" minmax(0,1fr) / 24% minmax(0,1fr);
+}
+.activity-map .activity-itinerary[data-journal] :is(.journal-bar,.journal-rail,.journal-heading,.journal-action,ul) button {
+  font:inherit;color:inherit;background:transparent;border:1px solid transparent;
+  padding:.43em .72em;border-radius:.2em;overflow-wrap:anywhere;
+}
+.activity-map .activity-itinerary[data-journal] button:focus-visible {
+  outline:2px solid var(--gold);outline-offset:-.15em;
+}
+.activity-map [data-journal] .journal-bar {
+  grid-area:top;display:flex;align-items:center;gap:1em;padding:.78em 1.3em;
+  border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums;
+}
+.activity-map [data-journal] .journal-bar time {color:var(--gold);font-weight:650;letter-spacing:0;}
+.journal-funds {display:flex;gap:1.1em;flex-wrap:wrap;align-items:center;flex:1;font-size:.93em;}
+.activity-map [data-journal] .journal-tabs {display:flex;flex-direction:row-reverse;gap:.36em;}
+.activity-map .activity-itinerary[data-journal] .journal-bar .activity-stay {margin:0;border-color:var(--edge);}
+.activity-map [data-journal] .journal-bar .activity-stay::after {content:"　×";}
+.journal-rail {
+  grid-area:rail;display:flex;flex-direction:column;min-height:0;padding:1em .76em;
+  background:color-mix(in srgb,var(--paper) 78%,black);border-right:1px solid var(--edge);
+}
+.journal-rail nav {min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:.13em;scrollbar-width:thin;}
+.activity-map .activity-itinerary[data-journal] .journal-rail nav button {
+  display:flex;align-items:center;gap:.65em;text-align:left;min-height:2.72em;
+}
+.activity-map .activity-itinerary[data-journal] .journal-rail nav button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--gold) 16%,transparent);box-shadow:inset .18em 0 var(--gold);color:var(--gold);
+}
+.journal-rail button .activity-category-image {
+  display:grid;flex:none;width:1.88em;aspect-ratio:1;overflow:hidden;border-radius:.22em;background:var(--edge);
+}
+.journal-rail button > span:last-child {margin-left:auto;font-size:.89em;font-variant-numeric:tabular-nums;}
+.activity-map [data-journal] .journal-heading {
+  grid-area:title;display:flex;align-items:center;gap:1em;padding:.92em 1.4em .75em;
+}
+.activity-map .activity-itinerary[data-journal] .journal-heading h2 {font-size:1.24em;margin:0;}
+.activity-map [data-journal] .journal-heading p {margin:0;flex:1;font-size:.88em;line-height:1.35;}
+.activity-map .activity-itinerary[data-journal] .journal-heading .activity-mission-ready {
+  flex:none;margin-left:auto;font-size:.87em;border-color:var(--edge);
+}
+.activity-map .activity-itinerary[data-journal] > ul {
+  grid-area:list;display:grid;grid-auto-rows:minmax(min-content,1fr);gap:.72em;
+  min-height:0;margin:0 1.4em 1.13em;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+}
+.activity-map .activity-itinerary[data-journal] li {
+  display:grid;align-items:center;grid-template-columns:16% minmax(0,1fr) minmax(19%,auto);
+  gap:.94em;background:color-mix(in srgb,var(--ink) 7%,transparent);
+  padding:.74em 1.1em;border:none;box-shadow:none;overflow-wrap:anywhere;
+}
+.activity-map .activity-itinerary[data-journal] li.activity-mission-empty {
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+}
+.activity-map [data-journal] .activity-mission-photo {
+  align-self:center;border-radius:.15em;background:color-mix(in srgb,var(--ink) 75%,var(--paper));
+}
+.activity-map [data-journal] li strong {display:block;font-size:1.14em;}
+.activity-map [data-journal] li small {color:inherit;font-size:.89em;}
+.activity-map [data-journal] li .mission-need {margin-top:.5em;color:var(--gold);font-size:.96em;}
+.activity-map .activity-itinerary[data-journal] li[data-featured] {
+  grid-template-columns:24% minmax(0,1fr);grid-template-rows:1fr auto;
+  padding:0;gap:0;background:none;
+}
+.activity-map [data-journal] li[data-featured] .mission-info {padding:1em 1.4em;}
+.activity-map [data-journal] li[data-featured] strong {font-size:1.42em;margin:.16em 0 .35em;}
+.activity-map [data-journal] .journal-action {
+  display:flex;gap:1em;align-items:center;grid-column:1/-1;padding-top:.87em;border-top:1px solid var(--edge);
+}
+.activity-map .activity-itinerary[data-journal] :is(.journal-bar,.journal-rail,.journal-heading,ul) button:enabled:hover:where(:not([aria-pressed=true],.activity-mission-travel)) {
+  background:color-mix(in srgb,var(--gold) 12%,transparent);
+}
+.activity-map .activity-itinerary[data-journal] :is(.journal-tabs,.journal-heading) button[aria-pressed=true],
+.activity-map .activity-itinerary[data-journal] ul .activity-mission-travel,
+.activity-map .activity-itinerary[data-journal] ul .activity-mission-travel:hover {
+  background:var(--gold);color:var(--paper);font-weight:650;border:1px solid transparent;
+}
+.activity-map .activity-itinerary[data-journal] ul .activity-mission-travel {max-width:11.5em;}
+.activity-map .activity-itinerary[data-journal] ul .activity-mission-travel small {font-size:.84em;font-weight:500;}
+.activity-map .activity-itinerary[data-journal] ul .activity-mission-travel:focus-visible,
+.activity-map .activity-itinerary[data-journal] [aria-pressed=true]:focus-visible {outline-color:currentColor;}
+.activity-map .activity-itinerary[data-journal] .journal-action .activity-mission-travel {
+  margin-left:auto;max-width:70%;display:flex;align-items:center;gap:.85em;flex-direction:row-reverse;
+}
+.activity-map .activity-itinerary[data-journal] ul .activity-mission-details {color:var(--gold);padding:.2em 0;font-size:.92em;}
+.activity-map .activity-itinerary[data-journal] .activity-pocket-stock {text-align:center;}
+.activity-map .activity-itinerary[data-journal] .activity-pocket-stock button {border-color:var(--edge);font-size:.9em;margin-top:.25em;}
+.activity-map [data-journal] .activity-mission-pages {padding-top:.45em;}
+.activity-map [data-journal] .activity-mission-pages button {border-color:var(--edge);padding:.05em .72em;}
+.activity-map [data-journal] .activity-pocket-items .activity-mission-photo :is(img,canvas) {object-fit:contain;}
+.activity-map .activity-itinerary[data-journal] ul .activity-mission-travel:hover {filter:brightness(1.08);}
+.activity-map [data-journal] dialog.mission-brief-dialog {
+  background:var(--paper);color:var(--ink);border-top-color:var(--gold);
+}
+.activity-map [data-journal] .mission-brief-dialog :is(header,footer) {
+  background:color-mix(in srgb,var(--ink) 6%,var(--paper));color:var(--ink);border-color:var(--edge);
+}
+.activity-map [data-journal] .mission-brief-body :is(p,span) {color:var(--ink);}
+.activity-map [data-journal] .mission-brief-columns h3 {border-color:var(--gold);}
+.activity-map [data-journal] .mission-brief-columns small {color:var(--gold);}
+.activity-map [data-journal] .mission-brief-dialog :is(footer,.mission-brief-requirement) button {
+  color:var(--ink);background:transparent;border:1px solid var(--edge);
+}
+.activity-map [data-journal] .mission-brief-dialog footer .mission-brief-action {
+  color:var(--paper);background:var(--gold);
+}
+.activity-map [data-journal] .mission-brief-dialog button:is(:hover,:focus-visible) {outline:2px solid var(--gold);outline-offset:1px;}
+@media (max-height:570px), (max-width:970px) {
+  .activity-map dialog.activity-itinerary[data-journal] {width:94dvw;height:88dvh;}
+  .activity-map [data-journal] .journal-bar {padding:.56em 1em;gap:.65em;}
+  .activity-map .activity-itinerary[data-journal] li {padding:.58em .72em;gap:.75em;}
+  .activity-map [data-journal] .journal-heading {padding:.65em 1em;}
+  .activity-map .activity-itinerary[data-journal] > ul {margin:0 1em .8em;}
+}
+@media (max-aspect-ratio: 11/10) {
+  .activity-map dialog.activity-itinerary[data-journal][open] {
+    width:96dvw;height:94dvh;max-height:94dvh;
+    grid-template:"top" auto "rail" auto "title" auto "list" minmax(0,1fr) / 1fr;
+  }
+  .activity-map [data-journal] .journal-bar {flex-wrap:wrap;}
+  .journal-funds {flex-basis:45%;justify-content:end;}
+  .journal-rail {padding:.5em;gap:.3em;flex-direction:row;}
+  .journal-rail nav {display:flex;flex:1;overflow:auto;}
+  .journal-rail .activity-mission-pages {margin:0;padding:0;}
+  .activity-map .activity-itinerary[data-journal] .journal-rail nav button {flex:none;}
+  .activity-map .activity-itinerary[data-journal] li:not([data-featured]) {grid-template-columns:23% 1fr;}
+  .activity-map [data-journal] li:not([data-featured]) > :last-child {grid-column:1/-1;justify-self:end;}
+}

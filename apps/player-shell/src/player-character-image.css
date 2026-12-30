@@ -1,3 +1,10 @@
+/* Fast first loads should not flash a second status over the scene. */
+.player-stage-character + .player-art-pending {
+  animation: show-portrait-status 0s 350ms backwards;
+}
+@keyframes show-portrait-status { from { visibility: hidden; } to { visibility: visible; } }
+/* The portrait is already visible while its animated layers take over. */
+.player-stage-character[data-portrait-poster] + .player-art-pending { display:none; }
 .player-character-portrait-layer { position:absolute; inset:0; pointer-events:none; }
 .player-character-portrait-layer[data-portrait-preparing="true"] { opacity:0; }
 [data-portrait-layer="main"][data-portrait-fading="true"] { animation:portrait-art-in var(--portrait-fade-duration) ease-in-out both; }

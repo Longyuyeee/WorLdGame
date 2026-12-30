@@ -1,6 +1,6 @@
 import { AssetBlobError, type AssetKind } from "./asset-blob";
 
-export type InspectedMediaClass = "image" | "audio" | "video" | "font";
+export type InspectedMediaClass = "image" | "audio" | "video" | "font" | "model";
 
 export interface MediaInspectionPolicy {
   readonly maxImageWidth: number;
@@ -452,7 +452,51 @@ function mimeMatches(declared: string, detected: string): boolean {
 
 function kindMatches(kind: AssetKind, mediaClass: InspectedMediaClass): boolean {
   if (mediaClass === "image") return kind === "background" || kind === "character" || kind === "cg" || kind === "ui";
+  if (mediaClass === "model") return kind === "other";
   return kind === mediaClass;
+}
+
+function inspectGlb(bytes: Uint8Array): Detection | null {
+  if (ascii(bytes, 0, 4) !== "glTF") return null;
+  if (bytes.byteLength > 24 * 1024 * 1024) reject("RESOURCE_LIMIT", "GLB", "GLB exceeds 24 MiB");
+  const jsonLength = u32le(bytes, 12), binOffset = 20 + jsonLength;
+  if (bytes.byteLength < 32 || u32le(bytes, 4) !== 2 || u32le(bytes, 8) !== bytes.byteLength || jsonLength > 4 * 1024 * 1024 ||
+    ascii(bytes, 16, 4) !== "JSON" || !jsonLength || jsonLength % 4 || binOffset + 8 >= bytes.byteLength ||
+    u32le(bytes, binOffset + 4) !== 0x004e4942 || u32le(bytes, binOffset) !== bytes.byteLength - binOffset - 8) {
+    reject("UNSAFE_MEDIA", "GLB", "GLB must contain a valid v2 JSON and embedded binary chunk");
+  }
+  let gltf: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(20, binOffset)));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw Error("invalid root");
+    gltf = parsed;
+  } catch { reject("UNSAFE_MEDIA", "GLB", "GLB contains invalid glTF JSON"); }
+  const buffers = gltf.buffers, images = gltf.images ?? [], required = gltf.extensionsRequired ?? [];
+  if (!Array.isArray(buffers) || buffers.length !== 1 || !buffers[0] || typeof buffers[0] !== "object" || "uri" in buffers[0] ||
+    !Number.isInteger(buffers[0].byteLength) || buffers[0].byteLength <= 0 || buffers[0].byteLength > u32le(bytes, binOffset) ||
+    !Array.isArray(images) || images.length > 16 || !images.every(image => image && typeof image === "object" && !("uri" in image) &&
+      Number.isInteger(image.bufferView) && ["image/png", "image/jpeg"].includes(image.mimeType)) ||
+    !Array.isArray(required) || required.some(extension => !["KHR_materials_unlit", "KHR_texture_transform", "KHR_mesh_quantization"].includes(extension)) ||
+    !Array.isArray(gltf.meshes) || !gltf.meshes.length || !Array.isArray(gltf.scenes) || !gltf.scenes.length) {
+    reject("UNSAFE_MEDIA", "GLB", "Use static glTF 2 geometry with embedded PNG or JPEG textures and no external resources or compressed meshes");
+  }
+  const bufferViews = gltf.bufferViews, accessors = gltf.accessors;
+  if (!Array.isArray(bufferViews) || !Array.isArray(accessors) || accessors.length > 1_000 ||
+    !accessors.every(accessor => accessor && Number.isInteger(accessor.count) && accessor.count > 0 && accessor.count <= 500_000) ||
+    accessors.reduce((sum, accessor) => sum + accessor.count, 0) > 2_000_000) reject("RESOURCE_LIMIT", "GLB", "GLB geometry exceeds the inspection budget");
+  let pixels = 0;
+  for (const image of images) {
+    const view = bufferViews[image.bufferView], offset = view?.byteOffset ?? 0, length = view?.byteLength;
+    if (view?.buffer !== 0 || !Number.isInteger(offset) || offset < 0 || !Number.isInteger(length) || length <= 0 || offset + length > buffers[0].byteLength)
+      reject("UNSAFE_MEDIA", "GLB", "An embedded GLB texture is outside buffer bounds");
+    const payload = bytes.subarray(binOffset + 8 + offset, binOffset + 8 + offset + length);
+    const texture = image.mimeType === "image/png" ? inspectPng(payload) : inspectJpeg(payload);
+    if (!texture?.width || !texture.height || texture.width > 4096 || texture.height > 4096)
+      reject("RESOURCE_LIMIT", "GLB", "Embedded GLB textures must be valid PNG or JPEG images up to 4096 × 4096");
+    pixels += texture.width * texture.height;
+    if (pixels > 32_000_000) reject("RESOURCE_LIMIT", "GLB", "Embedded GLB textures exceed the total decode budget");
+  }
+  return { mime: "model/gltf-binary", mediaClass: "model", format: "GLB" };
 }
 
 export function inspectUntrustedMedia(
@@ -465,7 +509,7 @@ export function inspectUntrustedMedia(
   if (bytes.byteLength === 0) reject("UNSAFE_MEDIA", "empty", "Empty files cannot be imported as media");
   const detection = inspectPng(bytes) ?? inspectJpeg(bytes) ?? inspectGif(bytes) ?? inspectWebp(bytes) ??
     inspectSvg(bytes) ?? inspectWav(bytes) ?? inspectFlac(bytes) ?? inspectOgg(bytes) ?? inspectMp3(bytes) ??
-    inspectMp4(bytes) ?? inspectFont(bytes, policy);
+    inspectMp4(bytes) ?? inspectFont(bytes, policy) ?? inspectGlb(bytes);
   if (detection === null) reject("UNSUPPORTED_MEDIA_TYPE", declaredMimeType || "unknown", "File signature is not supported by the S0.18 inspection gate");
   const declared = canonicalDeclaredMime(declaredMimeType);
   if (!mimeMatches(declared, detection.mime)) {

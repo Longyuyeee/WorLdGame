@@ -4,7 +4,7 @@ import { StudioIcon } from "./studio-icon";
 
 export type EntityKind = "chapter" | "scene" | "character" | "variable";
 export type EntitySection = "chapters" | "characters" | "variables";
-export interface ProjectStructureIntent { readonly create: Exclude<EntityKind, "chapter">; }
+export interface ProjectStructureIntent { readonly create: Exclude<EntityKind, "chapter"> | "testimony" | "interactive-case" | "case-link" | "shared-items" | "item-commands" | "story-events"; readonly statementId?: string; readonly optionId?: string; }
 export interface EntityTarget { readonly kind: EntityKind; readonly id?: string; readonly chapterId?: string; }
 export interface EntityValues {
   readonly name: string; readonly chapterId: string; readonly color: string;

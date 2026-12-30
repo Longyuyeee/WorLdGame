@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { applyWebPlayerAppearance, createProjectTemplate, defaultWebLayoutMotionCue, defaultWebPageLayout, defaultWebPlayerLayout, defaultWebPlayerSkin, DEFAULT_WEB_PLAYER_APPEARANCE, exportProjectBinaryZip, importProjectBinaryZip, isWebPlayerSkin, readWebPlayerAppearance, type CanonicalProject, type WebLayoutComponent } from "@world-studio/project-domain";
+import { applyWebPlayerAppearance, createProjectTemplate, defaultWebLayoutMeter, defaultWebLayoutMotionCue, defaultWebPageLayout, defaultWebPlayerLayout, defaultWebPlayerSkin, DEFAULT_WEB_PLAYER_APPEARANCE, exportProjectBinaryZip, importProjectBinaryZip, isWebPlayerSkin, readWebPlayerAppearance, type CanonicalProject, type WebLayoutComponent } from "@world-studio/project-domain";
 import { createBlobDigest, inspectUntrustedMedia, type BlobDigest } from "@world-studio/project-persistence";
 import { mediaInspectionToJson } from "./media-inspection-client";
 import { defaultComponentChoices, exportComponentBundle, prepareComponentImport, readComponentBundle } from "./layout-component-bundle";
@@ -22,6 +22,21 @@ function target() {
   return applyWebPlayerAppearance({ ...base, variables: { ...base.variables, variables: [{ id: "affection", name: "好感度", type: "number", defaultValue: 20, scope: "story" }] } }, { ...DEFAULT_WEB_PLAYER_APPEARANCE, titleTagline: "保留的简介", skin: { ...skin, colors: { ...skin.colors, accent: "#123456" }, layout: { ...defaultWebPlayerLayout(), title: { ...defaultWebPageLayout("title"), enabled: true, components: [existing] } } } });
 }
 async function bundle() { const f = fixture(); return readComponentBundle(await exportComponentBundle(f.project, row, "reading", "可复用按钮", f.reader, "所选字体许可")); }
+it("packs meter artwork by role and remaps it with the meter's numeric binding", async () => {
+  const { project, reader } = fixture();
+  const meter = { ...defaultWebLayoutMeter("affection", "attempts"),
+    artwork: { trackAssetId: "art", fillAssetId: "hover_art", lowAssetId: "", fit: "cover" as const } };
+  const component: WebLayoutComponent = { id: row.id, kind: "meter", name: "余量", text: "余量", assetId: "", action: "menu", fit: "contain",
+    desktop: row.desktop, mobile: null, meter };
+  const packed = await readComponentBundle(await exportComponentBundle(project, component, "reading", "余量", reader, ""));
+  expect(packed.assets.map(asset => asset.assetId).sort()).toEqual(["art", "hover_art"]);
+  const destination = target();
+  const imported = await prepareComponentImport(packed, destination, defaultComponentChoices(packed, destination), null,
+    { name: "余量", sameName: "copy", insert: false, surface: "reading" });
+  expect(readWebPlayerAppearance(imported.previewProject)!.skin!.componentTemplates![0]?.component.meter).toEqual({
+    ...meter, artwork: { ...meter.artwork, trackAssetId: imported.mappings.get("art"), fillAssetId: imported.mappings.get("hover_art") },
+  });
+});
 it("exports one component with explicit font/state art and motion while excluding other game settings and assets", async () => {
   const f = fixture(), bytes = await exportComponentBundle(f.project, row, "reading", "可复用按钮", f.reader, "所选字体许可"), files = importProjectBinaryZip(bytes), data = JSON.parse(new TextDecoder().decode(files["component.json"]!));
   expect(Object.keys(files)).toHaveLength(3); expect(files).not.toHaveProperty("skin.json"); expect(data.assets.map((item: { assetId: string }) => item.assetId).sort()).toEqual(["art", "font", "hover_art"]);
@@ -91,4 +106,16 @@ it("rejects forged, duplicate, extra and incomplete reference metadata", async (
     const changed = { ...files, "component.json": new TextEncoder().encode(JSON.stringify({ ...descriptor, variableReferences })) };
     await expect(readComponentBundle(exportProjectBinaryZip(changed))).rejects.toThrow("变量引用说明");
   }
+});
+
+it.each(["readingLog", "routeMap"] as const)("keeps %s when moving a menu button to another project's reading page", async action => {
+  const { project, reader } = fixture();
+  const component: WebLayoutComponent = { id: row.id, kind: "button", text: "回看", action,
+    assetId: "", fit: "contain", desktop: row.desktop, mobile: null };
+  const packed = await readComponentBundle(await exportComponentBundle(project, component, "menu", "回看", reader, ""));
+  const destination = target();
+  const imported = await prepareComponentImport(packed, destination, defaultComponentChoices(packed, destination), null,
+    { name: "回看", sameName: "copy", insert: true, surface: "reading" });
+  const reading = readWebPlayerAppearance(imported.previewProject)!.skin!.layout!.reading;
+  expect(reading.components.some(button => button.action === action && button.text === "回看")).toBe(true);
 });

@@ -13,7 +13,7 @@ export interface PortraitMouth extends JsonObject {
   readonly layerId: string;
   readonly imageAssetId: string;
   readonly speakerId: string;
-  readonly source: "voice" | "text";
+  readonly source: "voice" | "text" | "reveal";
   readonly cadenceMs: number;
   readonly sensitivity: number;
 }
@@ -52,7 +52,7 @@ export function isPortraitPerformance(value: unknown, layers: readonly PortraitL
       && whole(blink.intervalMs, 600, 12000) && whole(blink.variationMs, 0, Math.floor(blink.intervalMs / 4))
       && whole(blink.closedMs, 50, 300))
     && (mouth === undefined || object(mouth) && hasLayer(mouth.layerId, "mouth") && id(mouth.imageAssetId) && id(mouth.speakerId)
-      && (mouth.source === "voice" || mouth.source === "text") && whole(mouth.cadenceMs, 80, 320) && whole(mouth.sensitivity, 1, 100));
+      && (mouth.source === "voice" || mouth.source === "text" || mouth.source === "reveal") && whole(mouth.cadenceMs, 80, 320) && whole(mouth.sensitivity, 1, 100));
 }
 
 export function isPortraitMouthMarks(value: unknown): value is readonly PortraitMouthMark[] {

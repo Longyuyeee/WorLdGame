@@ -1,0 +1,249 @@
+.activity-map .activity-planner-launch { display:inline-flex;gap:.45em;align-items:center;border:0;background:transparent;color:inherit; }
+.activity-planner-launch > span { font-size:.8em;text-decoration:underline;text-underline-offset:.2em; }
+.player-shell .activity-week-planner {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(1120px,98vw);max-width:98vw;
+  height:min(700px,96dvh);max-height:96dvh;padding:0;border:2px solid #765338;border-radius:8px;
+  color:#352b20;background:#e5cc9f;font-family:var(--skin-font-ui,system-ui),sans-serif;
+}
+.activity-week-planner::backdrop {background:#0c171de0}
+.week-planner-sheet {height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(5px,1vh,10px);padding:clamp(8px,1.7vh,18px);font-size:clamp(14px,2.35vh,19px);color:#352b20}
+.player-shell .week-planner-sheet button {position:static;inset:auto;transform:none;border-radius:.3em;border:1px solid #9a7850;
+  width:auto;height:auto;min-width:0;min-height:0;padding:.38em .65em;background:#fff6df;color:#3d3124;font:inherit;line-height:1.25}
+.week-planner-sheet button:focus-visible {outline:3px solid #234f82;outline-offset:1px}
+.week-planner-sheet button:disabled {opacity:.68}
+.week-planner-top,.week-planner-top nav,.week-planner-current,.week-planner-options {display:flex;align-items:center;gap:.5em}
+.week-planner-top {flex-wrap:wrap}.player-shell .week-planner-top h2 {margin:0 auto 0 0;font:800 clamp(20px,4.2vh,40px)/1.1 var(--skin-font-ui,system-ui),sans-serif}
+.week-planner-top nav strong {white-space:nowrap}
+.week-planner-grid {display:grid;grid-template-columns:minmax(3.4em,.65fr) repeat(7,minmax(0,1fr));
+  grid-template-rows:auto repeat(3,minmax(0,1fr));gap:4px;flex:1.35;min-height:0}
+.week-planner-grid>strong {text-align:center;background:#f4c65f;border:1px solid #a57b37;border-radius:.27em;padding:.23em}
+.week-planner-grid>strong[data-today] {background:#f6a72c;color:#2d241b}
+.week-period {display:flex;flex-flow:column;align-items:center;justify-content:center;background:#425d69;color:white;border-radius:.2em}
+.week-period small,.week-planner-current small {display:block;font-variant-numeric:tabular-nums}
+.player-shell .week-planner-grid button {position:relative;isolation:isolate;display:grid;place-content:center;overflow:hidden;padding:.18em;font-size:1em;overflow-wrap:anywhere}
+.week-planner-grid button[data-past] {filter:saturate(.38);opacity:.72}
+.week-planner-grid button[aria-current=time] {border-bottom:3px solid #256b79}
+.player-shell .week-planner-grid button[aria-pressed=true] {outline:3px solid #9c5911;outline-offset:-3px;background-color:#ffe4a3}
+.week-planner-grid button:has(.week-activity-image)>span:not(.week-activity-image) {background:#242321c9;color:white;padding:.12em .4em;border-radius:.1em;align-self:end}
+.week-planner-grid button small {background:#98511d;color:white;font-size:.75em}
+.week-activity-image {position:absolute;inset:0;z-index:-1;overflow:hidden;display:grid;place-items:center;background:#8a7959;color:#fff6ce;font-size:1.7em}
+.week-activity-image :is(img,canvas) {width:100%;height:100%;object-fit:cover}
+.week-planner-bottom {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:.65em;flex:1;min-height:0}
+.week-planner-details,.week-planner-resources {min-height:0;overflow:auto;border:1px solid #284738;border-radius:.4em;background:#36594d;color:#fff6dd;padding:.65em 1em}
+.week-planner-details h3,.week-planner-resources h3 {margin:0 0 .4em;font-size:1.12em}
+.week-planner-current {border-block:1px solid #d8d4ac55;padding:.45em 0;margin-bottom:.45em}
+.week-planner-current>div {margin-right:auto}.week-planner-current strong{font-size:1.12em}
+.week-planner-options {flex-wrap:wrap}.week-planner-options button small{display:block}
+.player-shell .week-planner-options button[aria-pressed=true] {background:#ffe1a1;border-color:#e9af38}
+.week-planner-details p {margin:.45em 0 0;font-size:.9em;color:#fff0bc}
+.week-planner-resources {background:#225e60}
+.week-planner-resources>div {display:flex;justify-content:space-between;border-top:1px solid #c1d2bb55;padding:.4em 0}
+@media (max-width:640px) {
+  .week-planner-top nav{order:1;width:100%;justify-content:space-between}
+  .week-planner-grid {grid-template-columns:2.7em repeat(7,minmax(0,1fr));gap:2px}
+  .week-planner-bottom {grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto}
+  .week-planner-resources {display:flex;gap:.75em;align-items:center;padding:.35em .6em}
+  .week-planner-resources h3 {margin:0;font-size:.92em}.week-planner-resources>div{gap:.3em;padding:0;border:0}
+}
+
+.week-planner-bottom:not(:has(aside)){grid-template-columns:1fr}
+.player-shell .week-planner-options button {display:flex;align-items:center;gap:.45em;padding:.22em .65em .22em .22em;text-align:left}
+.week-option-image {width:clamp(2.4em,5.5vw,5em);height:clamp(2em,7.3vh,3.6em);overflow:hidden;display:grid;place-items:center;background:#867659;color:#fff;border-radius:.2em}
+.week-option-image :is(img,canvas){width:100%;height:100%;object-fit:cover}
+.player-shell .week-planner-sheet button[data-slot]>span:not(.week-activity-image),.player-shell .week-planner-options button>span {white-space:normal}
+
+.week-planner-details .week-planner-note,.week-planner-details .week-planner-costs,.week-planner-details .week-planner-personal {margin:.25em 0 .45em;line-height:1.35}
+.week-planner-details .week-planner-note {color:#fff6dd}
+
+.player-shell .week-planner-top .week-play {background:#38634b;color:white;font-weight:700;border-color:#294f40;white-space:nowrap;}
+.week-planner-top:has(.week-play) h2 {margin-right:0;}
+.week-planner-top .week-play {margin-right:auto;}
+.week-planner-resources em {margin-left:.45em;font-size:.85em;font-style:normal;color:#ffe1c6;}
+.week-planner-resources em[data-positive=true] {color:#bff7c3;}
+.week-planner-options {flex-wrap:wrap;}
+.week-planner-options button:disabled {opacity:.58;}
+@media (orientation:landscape) and (max-height:680px){
+ .week-planner-sheet:has(.week-play) .week-planner-options button {font-size:.85em;padding:.16em .38em;}
+ .week-planner-sheet:has(.week-play) .week-option-image {width:2.2em;height:2em;}
+}
+
+@media (orientation:landscape) {
+  .week-planner-sheet:has(.week-play) .week-planner-bottom {flex:0 1 auto;min-height:min(32vh,230px);max-height:49%;}
+  .week-planner-sheet:has(.week-play) .week-planner-grid {flex:1;}
+  .week-planner-sheet:has(.week-play) .week-planner-options {gap:.35em;}
+  .week-planner-sheet:has(.week-play) .week-option-image {width:2.1em;height:2.1em;}
+  .week-planner-sheet:has(.week-play) .week-planner-options button {font-size:.9em;padding:.16em .4em .16em .16em;}
+  .week-planner-grid button:has(.week-activity-image) {align-content:end;}
+}
+
+.player-shell dialog.activity-week-planner[data-appearance=fullWeek] {
+  width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;
+  background:linear-gradient(145deg,#eed7a4,#dec190);
+}
+[data-appearance=fullWeek] .week-planner-sheet {padding:clamp(8px,1.8vh,20px) clamp(9px,2.5vw,44px);}
+[data-appearance=fullWeek] .week-planner-grid>strong {
+  background:linear-gradient(#fbc23f,#ffe18a);border-color:#ae741d;color:#35240f;
+}
+.week-planner-badges {display:flex;align-items:center;flex-wrap:wrap;gap:.35em;}
+.week-planner-badges span {background:#2a677a;color:#fff;border:1px solid #194650;border-radius:.35em;padding:.25em .5em;white-space:nowrap;}
+.week-planner-badges span:nth-child(3n+1) {background:#366642;}
+.week-planner-badges span:nth-child(3n+2) {background:#914e3c;}
+@media (orientation:landscape) and (max-height:620px) {
+  [data-appearance=fullWeek] .week-planner-top {gap:.35em;}
+  [data-appearance=fullWeek] .week-planner-top h2 {font-size:1.5em;}
+  .week-planner-badges {font-size:.85em;}
+}
+
+.player-shell .week-planner-current button[data-next-action] {
+  background:#ffe3a1;color:#372710;border-color:#ecad38;font-weight:700;
+}
+.week-planner-forecast {font-variant-numeric:tabular-nums}
+.week-planner-forecast [data-gain=true] {color:#c7ffcd}
+.week-planner-forecast .week-forecast-row {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.65em;align-items:baseline}
+.week-forecast-row :is(small,b,strong) {min-width:2.5em;text-align:right}
+@media (max-width:640px) {
+  .week-planner-resources.week-planner-forecast {display:block}
+}
+
+.week-activity-accent {
+  position:absolute; inset:0 auto 0 0; width:clamp(4px,.45vw,9px); pointer-events:none;
+}
+.player-shell .week-planner-options button:has(.week-activity-accent) {position:relative; overflow:hidden; padding-left:.5em}
+.week-summary,.week-detail-heading,.week-detail-footer {display:contents}
+.activity-week-planner[data-compare] .week-play {margin-right:0}
+.week-planner-top .week-undo {margin-right:auto;white-space:nowrap}
+.activity-week-planner[data-compare] .week-planner-bottom {
+  flex:0 0 clamp(182px,35vh,340px); max-height:48%;
+  grid-template-columns:minmax(0,1.72fr) minmax(0,1fr); gap:.5em;
+}
+.activity-week-planner[data-compare] .week-planner-grid {flex:1}
+.player-shell [data-compare] .week-planner-grid button[aria-pressed=true] {
+  outline:3px solid #ffcb58; outline-offset:-4px; border-color:#5c390c;
+}
+[data-compare] .week-planner-details {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+  grid-template-rows:auto minmax(5em,1fr) auto; gap:.55em .7em;
+  background:#254a42; padding:.72em .85em; align-items:center;
+}
+[data-compare] .week-detail-heading,[data-compare] .week-detail-footer {
+  display:flex; align-items:center; justify-content:space-between; gap:.65em; grid-column:1 / -1;
+}
+[data-compare] .week-detail-heading {grid-row:1}
+[data-compare] .week-detail-footer {grid-row:3}
+[data-compare] .week-planner-details h3 {flex:none;margin:0}
+[data-compare] .week-planner-details [role=status] {margin:0 0 0 auto;text-align:right}
+[data-compare] .week-planner-details .week-option-more {flex:none;padding:.2em .45em;font-size:.82em}
+.week-original {
+  position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:space-between;
+  align-items:flex-start; align-self:stretch; border:1px solid #b3d0be; border-radius:.35em;
+  overflow:hidden; background:#1b3935; color:#fff;
+}
+.week-original>span:not(.week-current-image) {background:#193631ee;padding:.22em .65em;font-size:.83em}
+.week-original>strong {box-sizing:border-box;width:100%;padding:.35em .55em;background:#112927d9;overflow-wrap:anywhere}
+.week-current-image {position:absolute;inset:0;z-index:-1;display:grid;place-items:center;font-size:2em}
+.week-current-image :is(img,canvas) {width:100%;height:100%;object-fit:cover}
+.week-original {grid-area:2 / 1}
+[data-compare] .week-planner-options {
+  grid-area:2 / 2; align-self:stretch; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr)); align-items:stretch;
+}
+.player-shell [data-compare] .week-planner-options button {
+  gap:.65em; padding:0 .42em 0 0; overflow:hidden; font-size:1em; border:1px solid #f7e2b6;
+}
+.player-shell [data-compare] .week-planner-options button:has(.week-activity-accent) {padding-left:.35em}
+.player-shell [data-compare] .week-planner-options .week-option-image {
+  flex:0 0 30%; width:30%; height:100%; border-radius:0;
+}
+.player-shell [data-compare] .week-planner-options button[aria-pressed=true] {background:#ffcf6a;font-weight:750}
+.player-shell [data-compare] .week-planner-options button:disabled {opacity:.68}
+.player-shell [data-compare] .week-planner-options button small {color:#624b2f}
+.player-shell [data-compare] .week-planner-options button:is(:hover,:focus-visible):enabled {outline:2px solid #ffc55b;outline-offset:1px}
+[data-compare] .week-planner-current {
+  flex:none; max-width:55%; border:none; padding:0; margin:0; font-size:.94em;
+}
+[data-compare] .week-planner-current:empty {display:none}
+[data-compare] .week-planner-current [data-next-action] {order:1}
+[data-compare] .week-summary {display:block; order:-1; min-width:0}
+[data-compare] .week-summary p {margin:0}
+.week-comparison {
+  min-height:0; padding:.7em .85em; border-radius:.4em; color:#fff9e6; background:#174653;
+  font-variant-numeric:tabular-nums; overflow:auto;
+}
+.week-comparison-heading {padding:0;display:flex;align-items:center;gap:.55em}
+.week-comparison h3 {margin:0 auto 0 0;font-size:1.12em}
+.week-comparison-heading small {color:#cae4dd}
+.week-comparison-heading button {padding:.1em .4em;font-size:.8em}
+.week-comparison table {width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.4em;font-size:.94em}
+.week-comparison :is(th,td) {text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.37em 0}
+.week-comparison th:first-child {width:32%;text-align:left;font-weight:500}
+.week-comparison thead th:nth-child(2) {width:16%}
+.week-comparison thead {color:#cae4dd;font-size:.9em}
+.week-comparison tr>*:nth-child(4) {color:#ffdb85;font-weight:700}
+.week-comparison tbody tr {border-top:1px solid #b8d1c44d}
+@media (max-height:640px) {
+  .week-comparison :is(th,td) {padding:.23em 0}
+  [data-compare] .week-planner-details {gap:.35em .5em}
+}
+@media (max-width:800px), (max-height:480px) {
+  [data-compare] .week-planner-sheet {font-size:12px}
+  .activity-week-planner[data-compare] .week-planner-bottom {flex-basis:160px}
+}
+@media (max-width:640px) and (orientation:portrait) {
+  .activity-week-planner[data-compare] .week-planner-bottom {grid-template-columns:1fr;grid-template-rows:1.2fr 1fr;flex-basis:46vh;max-height:55%}
+  [data-compare] .week-planner-details {grid-template-columns:28% 1fr}
+  [data-compare] .week-planner-details [role=status] {max-width:75%}
+  [data-compare] .week-planner-details .week-summary {font-size:.94em}
+  .player-shell [data-compare] .week-planner-options button {gap:.2em}
+}
+
+.activity-map .activity-planner-launch[data-routines] > span {
+  font-size:1em;
+  padding:.24em .6em;
+  color:var(--activity-accent,#ffdf8f);
+  border:1px solid currentColor;
+  border-radius:.3em;
+  text-decoration:none;
+  font-weight:700;
+}
+.player-shell .week-planner-grid .week-routines-open {
+  background:#20575b;color:white;font-weight:700;border:1px solid #1d4346;
+}
+.player-shell dialog.planner-routine {
+  margin:auto;position:fixed;inset:0;box-sizing:border-box;
+  width:min(620px,96vw);max-width:none;max-height:96dvh;
+  padding:clamp(12px,2.5dvh,24px);overflow:auto;overscroll-behavior:contain;
+  border:2px solid #c6904e;border-radius:10px;background:#fcf1dd;color:#352b20;
+  font:clamp(14px,2.35dvh,18px)/1.4 var(--skin-font-ui,system-ui),sans-serif;
+}
+.planner-routine::backdrop {background:#09121dd1}
+.player-shell .planner-routine[open] {display:grid;gap:clamp(6px,1.4dvh,13px)}
+.player-shell .planner-routine :is(header,footer,.routine-select,.routine-options,.routine-preview div) {
+  display:flex;align-items:center;justify-content:space-between;gap:.55em;
+  position:static;color:inherit;background:none;padding:0;border:none;
+}
+.player-shell .planner-routine .routine-options {flex-wrap:wrap;justify-content:start}
+.player-shell .planner-routine h2 {font-size:1.35em;color:inherit;margin:0}
+.player-shell .planner-routine .routine-preview {background:#f3dfb8;padding:.55em .85em;border-radius:4px}
+.player-shell .planner-routine .routine-preview div {justify-content:flex-start;line-height:1.6}
+.planner-routine .routine-preview strong {margin-left:auto;overflow-wrap:anywhere}
+.player-shell .planner-routine .routine-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.32em}
+.player-shell .planner-routine button {
+  width:auto;height:auto;min-width:0;min-height:2.2em;box-shadow:none;
+  padding:.35em .72em;font:inherit;font-weight:650;color:#342917;background:#fff7e6;
+  border:1px solid #ac8c5c;border-radius:5px;overflow-wrap:anywhere;
+}
+.player-shell .planner-routine .routine-days button {
+  display:grid;padding:.35em 0;font-size:.91em;text-align:center;line-height:1.4;
+}
+.player-shell .planner-routine button:is([aria-pressed=true],footer button:last-child) {color:white;background:#20575b;border-color:#20575b}
+.player-shell .planner-routine button:disabled {opacity:.55}
+.player-shell .planner-routine button:enabled:is(:hover,:focus-visible) {outline:2px solid #175678;outline-offset:1px}
+.player-shell .planner-routine input {margin:0 .45em 0 0;accent-color:#20575b;width:1.1em;height:1.1em;vertical-align:middle}
+.player-shell .planner-routine p {margin:0;font-weight:700;color:#15545a}
+.player-shell .planner-routine footer {border-top:1px solid #c3996b;padding-top:.7em}
+@media(max-height:545px) {
+  .player-shell .planner-routine[open] {gap:5px}
+  .player-shell .planner-routine .routine-preview {display:flex;gap:10px}
+  .player-shell .planner-routine .routine-preview div {flex:1;flex-wrap:wrap;line-height:1.2;gap:4px}
+  .planner-routine .routine-preview strong {width:100%;margin:0}
+}

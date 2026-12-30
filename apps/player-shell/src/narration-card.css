@@ -1,0 +1,36 @@
+.player-shell .player-stage[data-card-backdrop=black] { background: #030407 !important; }
+.player-stage[data-card-backdrop=black]::before { display: none; }
+.player-stage[data-card-backdrop=black] .player-stage-world { visibility: hidden; }
+.player-stage[data-backdrop-advance=true] {cursor:pointer}
+.player-shell .player-stage[data-card-backdrop] > button.player-dialogue[data-narration-card] {
+  position: absolute; inset: auto 0 3.6%; display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr);
+  width: 100%; max-width: none; min-height: 22%; max-height: 76%; margin: 0; padding: 0 8%;
+  align-content: center; align-items: center; transform: none; translate: none;
+  background: #11182def !important; border: 0; border-block: 1px solid #8494a5 !important; border-radius: 0; box-shadow: none;
+}
+.player-shell .player-stage[data-card-backdrop] > button.player-dialogue[data-narration-card=center] {
+  top: 50% !important; bottom: auto !important; translate: 0 -50%; min-height: 0; width: 100%; padding-block: 1.5%;
+}
+.player-shell .player-stage button.player-dialogue[data-narration-card]::before { display: none; }
+.player-shell .player-stage[data-card-backdrop] button.player-dialogue[data-narration-card] > i {
+  position: absolute; right: 5%; top: 50%; translate: 0 -50%; margin: 0; pointer-events: none;
+}
+.player-shell .player-stage[data-card-backdrop] button.player-dialogue[data-narration-card] > .player-dialogue__text {
+  grid-area: 1 / 1; text-align: center; color: var(--narration-ink); margin: 0; padding: .45em 4%;
+  white-space: pre-line; overflow-wrap: anywhere; line-height: 1.38;
+  font-size: calc(clamp(15px,2.4vw,36px) * var(--gal-font-scale,1));
+}
+.player-shell[data-settings-high-contrast=true] .player-stage button.player-dialogue[data-narration-card] > .player-dialogue__text { color: white; }
+.player-shell .player-stage[data-card-backdrop] > button.player-dialogue[data-narration-card=headline] {
+  inset: 0 !important; width: 100%; height: 100%; min-height: 0; max-height: none; padding: 0;
+  background: transparent !important; border: 0 !important; overflow: clip; translate: none; backdrop-filter: none;
+}
+
+.player-stage .player-line-status {
+  position:absolute;inset-block-start:4.5%;inset-inline-start:3.5%;z-index:5;max-inline-size:50%;
+  box-sizing:border-box;padding:.09em .85em .15em;overflow-wrap:anywhere;pointer-events:none;
+  font:italic 800 clamp(15px,2.2vw,34px)/1.15 var(--skin-font-ui,system-ui),sans-serif;
+  color:#fff;text-shadow:0 .06em .09em #10312b;background:linear-gradient(105deg,color-mix(in srgb,var(--line-status-accent) 64%,black),var(--line-status-accent));
+  border-block:2px solid color-mix(in srgb,var(--line-status-accent) 32%,white);clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);
+}
+.player-stage .player-line-status[data-side=right] {inset-inline-start:auto;inset-inline-end:3.5%;}

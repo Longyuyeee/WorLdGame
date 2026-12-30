@@ -1,0 +1,140 @@
+/* The command bar and the visible statement stay put when a second record is added. */
+.player-item-book[data-comparable] .player-record-frame {
+  inset-inline: 7%;
+  top: 8%;
+  max-height: 61%;
+  display: flex;
+  flex-direction: column;
+}
+.player-item-book[data-comparable] .player-record-frame > :is(header,nav,.player-record-actions) { flex-shrink: 0; }
+.player-item-book[data-comparable] .player-record-frame > article {
+  min-height: 0;
+  height: 30cqh;
+  overflow: auto;
+}
+.player-item-book[data-comparable] .player-record-frame > header {min-height: 5.8cqh; box-sizing: border-box;}
+.record-comparison-controls {display: flex; align-items: center; gap: .8em;}
+.player-record-frame > header .record-comparison-controls button {
+  position: static; min-height: 28px; border: 1px solid currentColor; border-radius: .2em;
+  background: transparent; color: var(--record-rail); padding: .25em .7em;
+  font-family: inherit; font-size: clamp(13px,2.1cqh,21px); font-weight: 600; line-height: 1.3;
+}
+.player-record-frame > header .record-comparison-controls button:is(:focus-visible,:hover,[aria-pressed=true]) {
+  background: var(--record-rail); color: var(--record-paper);
+}
+.player-record-frame .record-comparison {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: minmax(0,1fr);
+  height: 30cqh; min-height: 0; box-sizing: border-box;
+  gap: 1cqw; padding: 1.2cqh 1cqw;
+  color: var(--record-text); background: var(--record-paper);
+}
+.record-comparison > section {
+  display: grid; grid-template-rows: auto minmax(0,1fr); min-width: 0;
+  border-left: 4px solid var(--record-rail); background: color-mix(in srgb,var(--record-rail) 9%,var(--record-paper));
+}
+.record-comparison > [data-current-item] {
+  border-left-color: var(--record-highlight);
+  background: color-mix(in srgb,var(--record-highlight) 20%,var(--record-paper));
+}
+.record-comparison > section > strong {padding: .4em 1cqw 0; font-size: clamp(12px,2cqh,20px);}
+.player-record-frame .record-comparison article.player-item-book__item-detail {
+  grid-area: auto; display: flex; align-items: safe center; gap: .9cqw; padding: 1cqh 1cqw;
+  overflow: auto; min-height: 0; margin: 0; color: inherit; background: transparent;
+}
+.player-record-frame .record-comparison article > :is(img,canvas) {
+  width: 30%; height: 16cqh; flex-shrink: 0; object-fit: contain; align-self: safe center;
+}
+.player-item-book[data-record-presentation=caseFile] .record-comparison .player-item-book__item-copy h3 {
+  font-size: clamp(15px,2.9cqh,30px); color: inherit; padding: 0; background: none; margin: .12em 0;
+}
+.player-item-book[data-comparable] .record-comparison .player-item-book__item-copy p {
+  background: none; font-size: clamp(14px,2.4cqh,25px); margin: 0; padding: 0;
+}
+.player-item-book[data-comparable] .player-record-strip__slots .item-book-tile-name {
+  font-size: clamp(11px,1.75cqh,18px); line-height: 1.4; color: var(--record-paper);
+  white-space: nowrap; display: block; max-width: 100%; text-overflow: ellipsis;
+}
+@container (max-width: 720px) {
+  .player-record-frame .record-comparison article > :is(img,canvas) {display: none;}
+  .player-item-book[data-comparable] .player-record-frame {inset-inline: 2%;top: 4%;max-height: 65%;}
+  .record-comparison-controls {gap: .4em;}
+}
+@container (max-aspect-ratio: 1/1) {
+  .player-record-frame .record-comparison {grid-template-columns: 1fr;grid-template-rows: repeat(2,minmax(0,1fr));height: 36cqh;}
+}
+
+/* Keep the item list and primary action in place through selection and comparison. */
+.player-item-book[data-record-presentation=caseFile][data-submit-focus] .player-record-frame {
+  inset:5% 7% auto; display:flex; flex-direction:column; max-height:65%; box-sizing:border-box;
+}
+.player-item-book[data-submit-focus] .player-record-frame > :is(header,nav,.player-record-actions) {flex-shrink:0}
+.player-item-book[data-record-presentation][data-submit-focus] .player-record-frame > header {
+  background:var(--record-rail); color:var(--record-paper); min-height:7.4cqh; box-sizing:border-box;
+}
+.player-item-book[data-submit-focus] header .player-item-book__heading {display:flex; justify-content:flex-start; align-items:center; min-width:0; gap:1em}
+.player-item-book[data-submit-focus] .player-item-book__heading h2 {flex-shrink:0}
+.player-item-book[data-submit-focus] .record-submit-line {
+  font:500 clamp(14px,2.5cqh,28px)/1.4 var(--skin-font-ui,system-ui); margin:0; color:inherit;
+  border-left:1px solid currentColor; padding-left:1em; overflow-wrap:anywhere; text-align:left;
+}
+.player-item-book[data-submit-focus] .record-comparison-controls button:not([data-gameplay-fill]) {
+  border-color:var(--record-paper); color:var(--record-paper); background:transparent;
+}
+.player-item-book[data-record-presentation][data-submit-focus] .player-record-frame > article {
+  min-height:0; height:30cqh; overflow:auto; box-sizing:border-box;
+}
+.player-item-book[data-submit-focus] .player-record-frame > article > p:only-child {
+  margin:auto; font-size:clamp(15px,2.9cqh,28px); color:var(--record-text);
+}
+/* Two or three choices have enough room for a legible horizontal caption. */
+@container (min-width:800px) {
+  .player-item-book[data-submit-focus] .player-record-strip__slots:not(:has(> :nth-child(4)))
+  button:has(.item-book-tile-art):has(.item-book-tile-name) {
+    grid-template:minmax(0,1fr) / minmax(0,9cqh) auto; gap:1em; align-items:center;
+  }
+  .player-item-book[data-submit-focus] .player-record-strip__slots:not(:has(> :nth-child(4))) .item-book-tile-name {
+    font-size:clamp(14px,2.35cqh,26px); line-height:1.35;
+  }
+}
+.player-item-book[data-record-presentation][data-submit-focus] .player-record-actions {
+  width:100%; min-height:8cqh; padding-block:.55cqh; justify-content:flex-start; font-size:clamp(13px,2.16cqh,24px);
+}
+.player-item-book[data-submit-focus] .player-record-actions .player-item-book__submit {margin-left:auto; justify-content:flex-end}
+.player-item-book[data-submit-focus] .player-item-book__selection {display:flex; align-items:baseline; gap:.5em; color:var(--record-rail)}
+.player-item-book[data-submit-focus] .player-item-book__selection :is(small,strong) {color:inherit}
+.player-item-book[data-submit-focus] .player-record-actions .player-item-book__submit button:not([data-gameplay-fill]) {
+  padding:.52em 1em; border-radius:.2em; font-size:1.1em; color:var(--record-text); background:var(--record-highlight);
+}
+.player-item-book[data-submit-focus] .player-item-book__submit button:not([data-gameplay-fill]):disabled {
+  background:color-mix(in srgb,var(--record-rail) 13%,var(--record-paper)); opacity:.65;
+}
+@container (max-width:1100px) {
+  .player-item-book[data-record-presentation][data-submit-focus] .player-record-frame {inset-inline:3%}
+  .player-item-book[data-submit-focus] .player-item-book__selection small {display:none}
+}
+@container (max-width:800px) {
+  .player-item-book[data-record-presentation][data-submit-focus] .player-record-frame {inset:2% 2% auto; max-height:94%}
+  .player-item-book[data-submit-focus] .player-record-actions .player-item-book__selection {display:none}
+}
+
+.player-item-book[data-submit-focus] .player-record-strip button[data-record-preview] {
+  outline:2px dashed var(--item-book-accent); outline-offset:-5px;
+}
+.player-item-book[data-submit-focus] .record-preview :is(small,strong) {
+  display:block; color:var(--record-rail); font-size:clamp(13px,2.1cqh,22px); line-height:1.45;
+}
+.player-item-book[data-submit-focus] .record-preview strong {margin-top:.35em; font-weight:550}
+
+/* Keep the previous scene visible during the initial, bounded decode. */
+.player-shell .player-item-book[data-waiting-for-record] {opacity:0}
+.player-shell .player-item-book[data-waiting-for-record] * {pointer-events:none}
+.player-shell .player-item-book .player-record-frame .player-art-pending {
+  animation:record-preparing .24s step-end backwards;
+}
+@keyframes record-preparing {from {opacity:0} to {opacity:1}}
+
+.record-comparison > [data-alternative] {
+  border-left-color:var(--record-highlight);
+  background:color-mix(in srgb,var(--record-highlight) 11%,var(--record-paper));
+}
+.player-record-frame .record-comparison-controls {flex-shrink:0}

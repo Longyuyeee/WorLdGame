@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { WEB_ADDITIONAL_LAYOUT_LABELS, WEB_PLAYER_SCREEN_LABELS, type WebCustomPage } from '@world-studio/project-domain';
+import { gameplaySurfaces, WEB_ADDITIONAL_LAYOUT_LABELS, WEB_PLAYER_SCREEN_LABELS, type GameplaySurface, type WebCustomPage } from '@world-studio/project-domain';
 import type { SkinPreviewSurface } from './player-skin-preview';
 import { StudioIcon, type StudioIconName } from './studio-icon';
 import { WorkspaceDialog } from './WorkspaceDialog';
 
 export type PageWorkbenchTarget = { readonly kind: 'builtin'; readonly surface: SkinPreviewSurface }
+  | { readonly kind: 'gameplay'; readonly surface: GameplaySurface }
+  | { readonly kind: 'route-map' }
   | { readonly kind: 'custom'; readonly pageId?: string };
 
 interface PageCard { readonly label: string; readonly icon: StudioIconName; readonly target: PageWorkbenchTarget }
@@ -20,12 +22,18 @@ function builtIn(surface: SkinPreviewSurface, label: string): PageCard {
 const basicGroups = [
   { name: '主流程', cards: [builtIn('title', '标题画面'), builtIn('reading', '阅读对白'), builtIn('choice', '分支选项')] },
   { name: '系统页面', cards: (Object.keys(WEB_PLAYER_SCREEN_LABELS) as (keyof typeof WEB_PLAYER_SCREEN_LABELS)[])
-    .filter(id => id !== 'additional').map(id => builtIn(id, WEB_PLAYER_SCREEN_LABELS[id])) },
+    .filter(id => id !== 'additional').map(id => builtIn(id, WEB_PLAYER_SCREEN_LABELS[id]))
+    .concat({ label: '剧情路线图', icon: 'route', target: { kind: 'route-map' } }) },
   { name: '收藏页面', cards: (Object.keys(WEB_ADDITIONAL_LAYOUT_LABELS) as (keyof typeof WEB_ADDITIONAL_LAYOUT_LABELS)[])
     .map(id => builtIn(id, WEB_ADDITIONAL_LAYOUT_LABELS[id])) },
+  { name: '玩法页面', cards: Object.entries(gameplaySurfaces).map(([surface, label]): PageCard => ({
+    label, icon: surface === 'itemBook' ? 'assets' : 'route',
+    target: { kind: 'gameplay', surface: surface as GameplaySurface },
+  })) },
 ];
 
-const targetKey = (target: PageWorkbenchTarget) => target.kind === 'builtin' ? `builtin:${target.surface}` : `custom:${target.pageId ?? ''}`;
+const targetKey = (target: PageWorkbenchTarget) => target.kind === 'custom' ? `custom:${target.pageId ?? ''}` :
+  target.kind === 'route-map' ? target.kind : `${target.kind}:${target.surface}`;
 
 export function PageWorkbenchSwitcher({ pages, current, onChoose, onClose }: {
   readonly pages: readonly WebCustomPage[];

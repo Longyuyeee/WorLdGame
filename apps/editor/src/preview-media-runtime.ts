@@ -54,6 +54,7 @@ export interface PreviewVisualLayerPlan {
   readonly y?: number;
   readonly scale?: number;
   readonly rotation?: number;
+  readonly mirrored?: boolean;
   readonly anchorX?: number;
   readonly anchorY?: number;
   readonly curve?: StageMotionCurve;
@@ -235,6 +236,11 @@ function applyDirection(statement: StoryStatement, state: MutableStageState): bo
       };
     } else if (statement.command === "show") {
       const transition = isStageTransition(inspected.parameters.transition ?? "") ? inspected.parameters.transition as StageTransition : undefined;
+      const facing = inspected.parameters.facing;
+      if (facing !== undefined && (action === "hide" || (facing !== "original" && facing !== "mirror"))) {
+        addDiagnostic(state, `${statement.id}: invalid portrait orientation`);
+        return true;
+      }
       const slot = inspected.parameters.slot ?? "primary";
       if (!SAFE_STAGE_SLOT.test(slot)) {
         addDiagnostic(state, `${statement.id}: slot must be a stable identifier`);
@@ -318,6 +324,7 @@ function applyDirection(statement: StoryStatement, state: MutableStageState): bo
           statementId: statement.id,
           z,
           movementFrom: resolvePreviewCharacterGeometry(current!),
+          ...(facing !== undefined ? { mirrored: facing === "mirror" } : {}),
           transition: transition ?? "slide",
           ...(easing === undefined ? {} : { easing: easing as StageEasing }),
           ...(optional(inspected.parameters, "duration") === undefined ? {} : { duration: inspected.parameters.duration }),
@@ -342,6 +349,7 @@ function applyDirection(statement: StoryStatement, state: MutableStageState): bo
         slot,
         z,
         ...(transition === undefined ? {} : { entering: true }),
+        ...(facing === "mirror" ? { mirrored: true } : {}),
         ...(typeof geometry.x === "number" ? { x: geometry.x } : {}),
         ...(typeof geometry.y === "number" ? { y: geometry.y } : {}),
         ...(typeof geometry.scale === "number" ? { scale: geometry.scale } : {}),

@@ -1,3 +1,4 @@
+import { isItemSourceFeedbackReceipt } from "@world-studio/project-compiler";
 import { canonicalRuntimeStringify } from "./canonical";
 import { commitValidatedRuntimeHistoryStepInternal, validateRuntimeHistorySessionV1 } from "./history";
 import { runRuntime, validateRuntimeStateStructureV1 } from "./runtime";
@@ -82,7 +83,9 @@ export function createRuntimeSchedulerSessionV1(program: RuntimeProgramV1, histo
 
 export function validateRuntimeSchedulerSessionV1(program: RuntimeProgramV1, session: RuntimeSchedulerSessionV1): readonly RuntimeDiagnosticV1[] {
   try {
-    if (!record(session) || !exactKeys(session, sessionKeys)) return [diagnostic("Scheduler Session schema members are missing or unknown")];
+    if (!record(session) || !exactKeys(session, Object.hasOwn(session, "pendingItemSourceFeedback") ? [...sessionKeys, "pendingItemSourceFeedback"].sort() : sessionKeys) ||
+      Object.hasOwn(session, "pendingItemSourceFeedback") && (!isItemSourceFeedbackReceipt(session.pendingItemSourceFeedback) || session.accumulatedInstructions === 0))
+      return [diagnostic("Scheduler Session schema members are missing or unknown")];
     const historyDiagnostics = validateRuntimeHistorySessionV1(program, session.history);
     if (historyDiagnostics.length > 0) return historyDiagnostics;
     const current = session.history.checkpoints[session.history.cursor]!;
@@ -102,6 +105,11 @@ export function scheduleRuntimeBatchV1(program: RuntimeProgramV1, initial: Runti
   if (delay === "overflow") return output(initial, "diagnostic", 0, [], [], [diagnostic("Auto timing exceeds the safe integer range", initial.workingState)]);
 
   let current = initial;
+  let latestFeedback: RuntimeScheduleResultV1["itemSourceFeedback"];
+  const finish = (...args: Parameters<typeof output>): RuntimeScheduleResultV1 => {
+    const result = output(...args);
+    return latestFeedback ? { ...result, itemSourceFeedback: latestFeedback } : result;
+  };
   const events: RuntimeEventV1[] = [];
   const effects: RuntimeScheduleResultV1["effects"][number][] = [];
   let executedInBatch = 0;
@@ -110,26 +118,28 @@ export function scheduleRuntimeBatchV1(program: RuntimeProgramV1, initial: Runti
 
   while (remaining > 0) {
     const state = current.workingState;
-    if (state.terminal.kind === "ended") return output(current, "terminal", executedInBatch, events, effects);
-    if (state.pendingChoice !== null) return output(current, "input", executedInBatch, events, effects);
-    if (state.pendingEffect !== null) return output(current, "effect", executedInBatch, events, effects);
-    if (state.pendingBarrier !== null) return output(current, "barrier", executedInBatch, events, effects);
+    if (state.terminal.kind === "ended") return finish(current, "terminal", executedInBatch, events, effects);
+    if (state.pendingChoice !== null) return finish(current, "input", executedInBatch, events, effects);
+    if (state.pendingEffect !== null) return finish(current, "effect", executedInBatch, events, effects);
+    if (state.pendingBarrier !== null) return finish(current, "barrier", executedInBatch, events, effects);
 
     const stepStart = current;
     const run = runRuntime(program, state, { instructionBudget: remaining });
     const onlyBudget = run.diagnostics.length === 1 && run.diagnostics[0]?.code === "RUNTIME_BUDGET_EXCEEDED";
     if (onlyBudget) {
-      const next: RuntimeSchedulerSessionV1 = { ...current, workingState: run.state, accumulatedInstructions: current.accumulatedInstructions + run.executedInstructions };
-      return output(next, "budget", executedInBatch + run.executedInstructions, events, effects);
+      const next: RuntimeSchedulerSessionV1 = { ...current, workingState: run.state, accumulatedInstructions: current.accumulatedInstructions + run.executedInstructions,
+        ...(run.itemSourceFeedback ? { pendingItemSourceFeedback: run.itemSourceFeedback } : {}) };
+      return finish(next, "budget", executedInBatch + run.executedInstructions, events, effects);
     }
     if (run.diagnostics.length > 0) return output(current, "diagnostic", executedInBatch, events, effects, run.diagnostics);
     const descriptorUnavailable = run.effects.some((effect) => unavailable.has(effect.descriptorId)) || (run.barrierRequest !== null && unavailable.has(run.barrierRequest.descriptorId));
-    if (descriptorUnavailable) return output(stepStart, "resourceUnavailable", executedInBatch, events, effects);
+    if (descriptorUnavailable) return finish(stepStart, "resourceUnavailable", executedInBatch, events, effects);
 
     // The chain was validated at this synchronous call's entry. Only locally
     // generated steps have extended it since; no host callback or await intervenes.
     const committed = commitValidatedRuntimeHistoryStepInternal(program, current.history, run, current.accumulatedInstructions + run.executedInstructions);
     if (committed.diagnostics.length > 0) return output(current, "history", executedInBatch, events, effects, committed.diagnostics);
+    latestFeedback = run.itemSourceFeedback ?? current.pendingItemSourceFeedback ?? latestFeedback;
     current = { schemaVersion: 1, runtimeVersion: RUNTIME_VERSION, history: committed.session, baseCheckpointId: committed.session.checkpoints[committed.session.cursor]!.checkpointId, workingState: committed.state, accumulatedInstructions: 0 };
     executedInBatch += run.executedInstructions;
     remaining -= run.executedInstructions;
@@ -137,13 +147,13 @@ export function scheduleRuntimeBatchV1(program: RuntimeProgramV1, initial: Runti
     effects.push(...run.effects);
 
     const instructionId = run.event?.instructionId ?? run.barrierRequest?.instructionId ?? null;
-    if (instructionId !== null && stopIds.has(instructionId)) return output(current, "stopPoint", executedInBatch, events, effects);
-    if (run.state.pendingChoice !== null) return output(current, "input", executedInBatch, events, effects);
-    if (run.state.pendingEffect !== null) return output(current, "effect", executedInBatch, events, effects);
-    if (run.state.pendingBarrier !== null) return output(current, "barrier", executedInBatch, events, effects);
-    if (run.state.terminal.kind === "ended") return output(current, "terminal", executedInBatch, events, effects);
-    if (policy.mode === "normal" || policy.mode === "auto") return output(current, "storyBoundary", executedInBatch, events, effects, [], delay);
-    if (policy.mode === "skipRead" && run.event !== null && (run.event.kind === "dialogue" || run.event.kind === "narration") && !state.metaProgress.readTextIds.includes(run.event.textId)) return output(current, "unreadBoundary", executedInBatch, events, effects);
+    if (instructionId !== null && stopIds.has(instructionId)) return finish(current, "stopPoint", executedInBatch, events, effects);
+    if (run.state.pendingChoice !== null) return finish(current, "input", executedInBatch, events, effects);
+    if (run.state.pendingEffect !== null) return finish(current, "effect", executedInBatch, events, effects);
+    if (run.state.pendingBarrier !== null) return finish(current, "barrier", executedInBatch, events, effects);
+    if (run.state.terminal.kind === "ended") return finish(current, "terminal", executedInBatch, events, effects);
+    if (policy.mode === "normal" || policy.mode === "auto") return finish(current, "storyBoundary", executedInBatch, events, effects, [], delay);
+    if (policy.mode === "skipRead" && run.event !== null && (run.event.kind === "dialogue" || run.event.kind === "narration") && !state.metaProgress.readTextIds.includes(run.event.textId)) return finish(current, "unreadBoundary", executedInBatch, events, effects);
   }
-  return output(current, "budget", executedInBatch, events, effects);
+  return finish(current, "budget", executedInBatch, events, effects);
 }

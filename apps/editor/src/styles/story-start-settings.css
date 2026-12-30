@@ -1,0 +1,7 @@
+.story-start-settings .writer-dialog-body { display:grid; gap:14px; }
+.story-start-settings .writer-dialog-body > p { margin:0; }
+.story-start-settings fieldset { display:grid; gap:8px; min-width:0; border:1px solid var(--line,#cad4e4); border-radius:9px; padding:12px; }
+.story-start-settings label { display:grid; gap:4px; }
+.story-start-settings :is(select,input,textarea) { width:100%; min-width:0; }
+.story-start-settings__actions { display:flex; flex-wrap:wrap; gap:6px; }
+.story-start-settings .writer-dialog-body > button { justify-self:start; }

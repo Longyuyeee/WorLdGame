@@ -1,0 +1,33 @@
+.activity-map dialog.mission-brief-dialog {
+  position:fixed;inset:0;margin:auto;padding:0;box-sizing:border-box;width:min(78vw,920px);height:fit-content;
+  max-height:88dvh;border:0;border-top:4px solid var(--mission-accent,#a9364d);
+  background:#fafafa;color:#23262a;box-shadow:0 1.2em 4em #14171966;font:inherit;
+}
+.mission-brief-dialog::backdrop {background:#191c2366}
+.mission-brief-dialog[open] {display:flex;flex-direction:column}
+.activity-map .mission-brief-dialog header {position:static;display:flex;align-items:center;gap:.9em;background:#f0f0f2;color:#303238;padding:.8em 1.2em}
+.activity-map .mission-brief-dialog header h2 {font-weight:700;line-height:1.25;font-family:inherit;font-size:1.55em;margin:.12em 0 0;color:inherit}
+.mission-brief-portrait {display:grid;place-items:center;overflow:hidden;width:3.5em;height:3.5em;background:#e0e1df}
+.mission-brief-portrait :is(img,canvas) {width:100%;height:100%;object-fit:cover;object-position:center top}
+.mission-brief-dialog .mission-brief-body {min-height:0;overflow:auto;padding:.8em 1.2em 1.1em}
+.mission-brief-body p {margin:0 0 .9em;line-height:1.5;color:#494b50}
+.mission-brief-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2em}
+.mission-brief-columns:has(>div:empty) {grid-template-columns:1fr}
+.mission-brief-columns>div:empty {display:none}
+.mission-brief-columns h3 {font-size:1em;border-top:2px solid var(--mission-accent,#a9364d);padding-top:.55em;margin:0 0 .45em}
+.mission-brief-columns section+section {margin-top:.85em}
+.mission-brief-requirement,.mission-brief-stop {display:flex;align-items:baseline;flex-wrap:wrap;gap:.16em .65em;padding:.3em 0}
+.mission-brief-columns span {color:#4d5257}.mission-brief-columns small {color:#256148}.mission-brief-columns small[data-short] {color:#922b41}
+.activity-map .mission-brief-dialog .mission-brief-requirement button {
+  margin-right:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:.28em .65em;
+  background:color-mix(in srgb,var(--mission-accent,#96354a) 9%,white);
+  color:color-mix(in srgb,var(--mission-accent,#96354a) 78%,black);
+}
+.activity-map .mission-brief-dialog .mission-brief-requirement button:is(:hover,:focus-visible) {
+  outline:2px solid currentColor;outline-offset:1px
+}
+.activity-map .mission-brief-dialog footer {position:static;display:flex;align-items:center;gap:.75em;flex-wrap:wrap;background:#f2f1f2;color:#383a3e;border-top:1px solid #d4d3d5;padding:.65em 1.2em}
+.activity-map .mission-brief-dialog footer span {margin-left:auto}
+.activity-map .mission-brief-dialog footer button {color:#292b30;background:#e3e3e6}
+.activity-map .mission-brief-dialog footer .mission-brief-action {background:var(--mission-accent,#96354a);color:white}
+@media(max-width:650px) { .activity-map dialog.mission-brief-dialog {width:94vw} .mission-brief-columns {grid-template-columns:1fr;gap:.65em} }

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { defaultWebLayoutSizingRules, defaultWebLayoutContainerSettings, isWebLayoutViewportRules, resolveWebLayoutViewport, type WebLayoutViewportRule } from "./index";
+import { defaultWebLayoutSizingRules, defaultWebLayoutContainerSettings, isWebLayoutComponent, isWebLayoutViewportRules, resolveWebLayoutViewport, WEB_LAYOUT_COMPONENT_LIMIT, type WebLayoutViewportRule } from "./index";
 import { applyWebPlayerAppearance, createProjectTemplate, DEFAULT_WEB_PLAYER_APPEARANCE, defaultWebPlayerLayout, defaultWebPlayerSkin, isWebPlayerSkin, loadProject, readWebPlayerAppearance, remapWebPlayerSkinReferences, saveProject, webLayoutViewportDevice, webPlayerSkinImageReferences } from "./index";
 it("uses the existing inclusive responsive boundaries for system surfaces and width only for custom pages", () => {
   expect(webLayoutViewportDevice(800, 481)).toBe("mobile");
@@ -9,6 +9,33 @@ it("uses the existing inclusive responsive boundaries for system surfaces and wi
   expect(webLayoutViewportDevice(800, 481, true)).toBe("mobile");
 });
 const component = { id: "layout_1", kind: "button" as const, text: "读取回信", assetId: "", fit: "contain" as const, action: "load" as const, desktop: defaultWebPlayerLayout().title.desktop.primary, mobile: null };
+it("persists contextual choices as one option per branch without changing the button's normal action", () => {
+  const target = { sceneId: "arrival", choiceId: "where_to_go", optionId: "visit_hall" };
+  const bound = { ...component, choiceBindings: [target, { ...target, sceneId: "departure" }], choiceBindingsOnly: true };
+  expect(isWebLayoutComponent(bound, "reading")).toBe(true);
+  expect(isWebLayoutComponent({ ...bound, kind: "text" }, "reading")).toBe(false);
+  expect(isWebLayoutComponent({ ...bound, choiceBindings: [target, { ...target, optionId: "visit_office" }] }, "reading")).toBe(false);
+  const layout = defaultWebPlayerLayout();
+  const skin = { ...defaultWebPlayerSkin(), layout: { ...layout, reading: { ...layout.reading, enabled: true, components: [bound] } } };
+  const project = applyWebPlayerAppearance(createProjectTemplate("新工程", "88888888-7777-4000-8000-111111111111"),
+    { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin });
+  expect(readWebPlayerAppearance(loadProject(saveProject(project)))?.skin?.layout?.reading.components).toEqual([bound]);
+});
+it("round trips location menu actions in the reading layout", () => {
+  const layout = defaultWebPlayerLayout();
+  const buttons = [
+    { ...component, action: "caseMove", text: "台区路线" },
+    { ...component, id: "layout_2", action: "caseTalk", text: "问问沈岚" },
+  ] as const;
+  for (const button of buttons) {
+    expect(isWebLayoutComponent(button, "reading")).toBe(true);
+    expect(isWebLayoutComponent(button, "title")).toBe(false);
+  }
+  const skin = { ...defaultWebPlayerSkin(), layout: { ...layout, reading: { ...layout.reading, enabled: true, components: buttons } } };
+  const project = applyWebPlayerAppearance(createProjectTemplate("调查操作", "88888888-7777-4000-8000-111111111111"),
+    { ...DEFAULT_WEB_PLAYER_APPEARANCE, skin });
+  expect(readWebPlayerAppearance(loadProject(saveProject(project)))?.skin?.layout?.reading.components).toEqual(buttons);
+});
 it("applies excerpt wrapping only within the authored viewport range", () => {
   const desktop = { ...defaultWebLayoutSizingRules(), textFlow: { wrap: "nowrap", overflow: "ellipsis", maxLines: 1 } } as const;
   const rule = {
@@ -100,7 +127,7 @@ it("rejects arbitrary code, wrong-screen actions, duplicate IDs, unknown fields 
   const base = defaultWebPlayerLayout(), skin = (componentValue: unknown) => ({ ...defaultWebPlayerSkin(), layout: { ...base, title: { ...base.title, components: [componentValue] } } });
   for (const bad of [{ ...component, action: "javascript:alert(1)" }, { ...component, action: "save" }, { ...component, onclick: "alert(1)" }, { ...component, desktop: { ...component.desktop, x: Infinity } }, { ...component, desktop: { ...component.desktop, width: 101 } }, { ...component, mobile: { ...component.desktop, height: 0 } }, { ...component, text: "" }]) expect(isWebPlayerSkin(skin(bad))).toBe(false);
   expect(isWebPlayerSkin({ ...defaultWebPlayerSkin(), layout: { ...base, title: { ...base.title, components: [component, component] } } })).toBe(false);
-  expect(isWebPlayerSkin({ ...defaultWebPlayerSkin(), layout: { ...base, title: { ...base.title, components: Array.from({ length: 25 }, (_, i) => ({ ...component, id: `layout_${i}` })) } } })).toBe(false);
+  expect(isWebPlayerSkin({ ...defaultWebPlayerSkin(), layout: { ...base, title: { ...base.title, components: Array.from({ length: WEB_LAYOUT_COMPONENT_LIMIT + 1 }, (_, i) => ({ ...component, id: `layout_${i}` })) } } })).toBe(false);
 });
 it("uses the same image-reference/remapping authority for new layout assets", () => {
   const layout = defaultWebPlayerLayout(), skin = { ...defaultWebPlayerSkin(), layout: { ...layout, title: { ...layout.title, components: [{ ...component, kind: "image" as const, assetId: "picture" }] } } };

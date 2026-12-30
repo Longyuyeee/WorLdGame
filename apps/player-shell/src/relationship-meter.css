@@ -1,0 +1,18 @@
+.relationship-meter {
+  --relation-accent:var(--phone-coat,var(--activity-accent,#175a61));
+  font-size:.92em;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+.activity-note > .relationship-meter {
+  border-block:1px solid color-mix(in srgb,currentColor 26%,transparent);
+  padding:.65em 0;margin-top:.78em;
+}
+.relationship-meter > div:not(.relationship-line) {display:flex;align-items:center;justify-content:space-between;gap:.6em}
+.relationship-meter > div > b {flex-shrink:0;max-width:65%}
+.relationship-meter strong {color:var(--relation-accent)}
+.relationship-meter > div:last-child > span {text-align:end}
+.relationship-line {height:5px;border-radius:4px;margin:.35em 0;overflow:hidden;background:color-mix(in srgb,currentColor 20%,transparent)}
+.relationship-line > span {display:block;height:100%;background:var(--relation-accent)}
+@media(max-height:640px){
+  .phone-shifts:has(.relationship-meter) {gap:.28em;padding:.55em}
+  .phone-shifts:has(.relationship-meter) .shift-times li {padding:.23em .45em}
+}

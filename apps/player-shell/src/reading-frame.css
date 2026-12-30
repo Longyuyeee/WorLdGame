@@ -1,0 +1,77 @@
+.player-stage[data-framed-reading], .rf-preview {container-type:inline-size}
+.player-stage[data-framed-reading] .player-character-portrait-layer {filter:brightness(var(--rf-light,1))}
+:is(.rf-preview,.player-shell .player-stage[data-framed-reading]) [data-rf] {
+  position:absolute!important;box-sizing:border-box;right:auto!important;bottom:auto!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  margin:0!important;border:0!important;border-radius:0!important;padding:0!important;
+  color:var(--rf-ink)!important;text-align:var(--rf-align)!important;
+  font-size:var(--rf-size)!important;line-height:1.35;box-shadow:none!important;
+}
+:is(.rf-preview,.player-shell .player-stage[data-framed-reading]) [data-rf]:is([data-rf=name],[data-rf=body],[data-rf=next]) {
+  background:var(--rf-fill)!important;
+}
+.player-shell .player-stage[data-framed-reading] [data-rf=body]::before {
+  content:none!important;
+}
+:is(.rf-preview,.player-shell .player-stage[data-framed-reading]) [data-rf="body"] {
+  z-index:3;display:flex!important;align-items:safe center;justify-content:normal;
+  border-block-start:1px solid #edcd94!important;padding:.85cqw 2.7cqw!important;overflow:auto;
+  scrollbar-width:none;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+:is(.rf-preview,.player-shell .player-stage[data-framed-reading]) [data-rf=body] .player-dialogue__text {
+  display:block;width:100%;align-self:auto;min-width:0;min-height:0;max-height:none;padding:0!important;margin:0!important;
+  font-size:calc(var(--rf-size) * var(--gal-font-scale,1))!important;
+  line-height:1.55!important;color:var(--rf-ink)!important;text-align:var(--rf-align)!important;
+}
+:is(.rf-preview,.player-shell .player-stage[data-framed-reading]) [data-rf]:is([data-rf=name],[data-rf=next],[data-rf=bar]) {
+  display:flex;align-items:center;justify-content:var(--rf-pack)!important;z-index:4;
+  font-weight:600;padding:0 .6em!important;white-space:nowrap;
+}
+:is(.rf-preview,.player-shell .player-stage[data-framed-reading]) [data-rf=name] {border-inline-start:.32cqw solid #ffdb99!important}
+.player-shell [data-framed-reading] [data-rf=name] {pointer-events:none}
+.player-shell [data-framed-reading] [data-rf] :is(.player-dialogue__identity,.player-dialogue__speaker,[data-reading-object=indicator]) {
+  position:static!important;inset:auto!important;display:flex;align-self:center!important;gap:.25em;align-items:center;
+  background:transparent!important;border:none!important;box-shadow:none!important;clip-path:none!important;
+  min-width:0!important;max-width:100%!important;width:auto!important;height:auto!important;
+  color:inherit!important;font:inherit!important;letter-spacing:0!important;white-space:nowrap;
+  padding:0!important;margin:0!important;
+}
+.player-shell [data-framed-reading] [data-rf=name] .player-dialogue__portrait {max-height:100%;max-width:1.25em}
+.player-shell [data-framed-reading] [data-rf=next] {cursor:pointer}
+.player-shell [data-framed-reading] [data-rf=next]:hover {outline:1px solid currentColor}
+:is(.rf-preview,.player-shell .player-stage[data-framed-reading]) [data-rf=bar][data-rf] {
+  flex-flow:row nowrap!important;gap:.45em!important;z-index:6;background:none!important;
+  padding:0!important;pointer-events:none;
+}
+.player-shell [data-framed-reading] [data-rf=bar] button {
+  pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;
+  border:none!important;min-height:0!important;min-width:0!important;height:100%!important;width:auto!important;
+  padding:0 .7em!important;background:var(--rf-fill)!important;color:var(--rf-ink)!important;
+  font:inherit!important;border-radius:4px!important;white-space:nowrap;box-shadow:none!important;
+}
+.player-shell [data-framed-reading] [data-rf=bar] button:is(:hover,:focus-visible) {
+  outline:2px solid currentColor;outline-offset:1px;
+}
+.player-shell[data-artwork-view=true] [data-framed-reading] [data-rf] {display:none!important}
+
+/* Keep glyph metrics and line breaks in design coordinates while a fitted
+   stage resizes. Percent offsets still anchor each panel to the live stage.
+   Browsers without a CSS length ratio use the cqw rules above. */
+@supports (scale: tan(atan2(100cqw, 1366px))) {
+  @media (orientation: landscape) {
+    .player-shell[data-landscape-frame="fit"] .player-stage[data-framed-reading] [data-rf] {
+      --rf-base: 1366px;
+      --rf-size: calc(var(--rf-type) * var(--rf-base)) !important;
+      width: calc(var(--rf-width) * var(--rf-base)) !important;
+      height: calc(var(--rf-height) * var(--rf-base) / var(--gal-stage-ratio, 1.7778)) !important;
+      transform-origin: top left;
+      scale: tan(atan2(100cqw, var(--rf-base)));
+    }
+    .player-shell[data-landscape-frame="fit"] .player-stage[data-framed-reading] [data-rf=body][data-rf] {
+      padding: calc(.0085 * var(--rf-base)) calc(.027 * var(--rf-base)) !important;
+    }
+    .player-shell[data-landscape-frame="fit"] .player-stage[data-framed-reading] [data-rf=name] {
+      border-inline-start-width: calc(.0032 * var(--rf-base)) !important;
+    }
+  }
+}

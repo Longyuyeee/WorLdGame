@@ -13,7 +13,6 @@ import "./player-character-image.css";
 type ResourceState="loading"|"ready"|"error"|"timeout"|"budget"|"released";
 type Portrait={character:PlayerStageCharacterV1;key:string};
 type Playhead={origin:string;time:number;observed:number;running:boolean};
-const sourceKey=(character:PlayerStageCharacterV1)=>`${character.visualAssetId ?? character.assetId}:${character.url}`;
 const role=(name:string)=>name.startsWith("story-combo-exit-")?"exit":name.startsWith("story-combo-enter-") || /story-(?:fade-in|rise-in|fade-out)$/u.test(name)?"enter":name.startsWith("story-combo-idle-") || /story-(?:breathe|sway|float)$/u.test(name)?"idle":"react";
 const origin=(character:PlayerStageCharacterV1,part:string)=>part === "idle"?character.motionIdleKey ?? character.motionKey:part === "react"?character.motionReactionKey ?? character.motionKey:part === "exit"?character.motionExitKey ?? character.motionKey:character.motionKey;
 
@@ -22,7 +21,9 @@ export function PlayerCharacterImage({character,generation,face,external,hasExte
   const main=useRef<HTMLDivElement>(null),outgoing=useRef<HTMLDivElement>(null),heads=useRef(new Map<string,Playhead>()),lastReady=useRef<Portrait|undefined>(undefined),applied=useRef(new WeakMap<Animation,string>());
   const ownMain=useCallback((element:HTMLDivElement|null)=>{main.current=element;return releaseAnimationsOnDetach(element);},[]);
   const ownOutgoing=useCallback((element:HTMLDivElement|null)=>{outgoing.current=element;return releaseAnimationsOnDetach(element);},[]);
-  const key=sourceKey(character),[images,setImages]=useState<{key:string;previous?:Portrait;ready:boolean}>({key,ready:false});
+  const asset = character.visualAssetId ?? character.assetId;
+  const key = useMemo(() => `${asset}:${character.url}`, [asset, character.url]);
+  const [images,setImages]=useState<{key:string;previous?:Portrait;ready:boolean}>({key,ready:false});
   const renderMotion=characterMotionRender(character.motion),customPivot=characterMotionHasPivot(character.motion),needsSpace=characterMotionNeedsSpace(character.motion);
   const reactionDefinition=JSON.stringify([renderMotion?.composition?.reaction,renderMotion?.composition?.reactionTail]);
   const reactionFrames=useMemo(()=>renderMotion?characterReactionKeyframes(renderMotion):undefined,[reactionDefinition]);
@@ -42,13 +43,18 @@ export function PlayerCharacterImage({character,generation,face,external,hasExte
     const schedule=()=>{if(!scheduled)scheduled=requestAnimationFrame(()=>{scheduled=0;update();});};
     update();const observer=typeof ResizeObserver === "undefined"?undefined:new ResizeObserver(schedule);
     for(const layer of layers){observer?.observe(layer);const art=layer.querySelector(".player-stage-character");if(art)observer?.observe(art);}
-    window.addEventListener("resize",schedule);return ()=>{observer?.disconnect();cancelAnimationFrame(scheduled);window.removeEventListener("resize",schedule);};
+    if (!observer) window.addEventListener("resize",schedule);
+    return () => {
+      observer?.disconnect();
+      cancelAnimationFrame(scheduled);
+      if (!observer) window.removeEventListener("resize",schedule);
+    };
   },[needsSpace,key,images.ready,previous?.key,character.motionKey,character.motionIdleKey,character.motionReactionKey,character.motionExitKey]);
-  const latest=useRef(character);latest.current=character;
+  const latest=useRef({character,key});latest.current={character,key};
   const resource=useRef(onResourceState);resource.current=onResourceState;
   const loaded=(state:ResourceState)=>{
     resource.current(state);
-    if(state === "ready") {lastReady.current={character:latest.current,key:sourceKey(latest.current)};setImages(value=>value.key === key?{...value,ready:true}:value);}
+    if(state === "ready") {lastReady.current=latest.current;setImages(value=>value.key === key?{...value,ready:true}:value);}
     else if(["error","timeout","budget"].includes(state))setImages(value=>value.key === key?{key,ready:true}:value);
   };
   const syncOutgoing=()=>{
@@ -86,6 +92,7 @@ export function PlayerCharacterImage({character,generation,face,external,hasExte
   },[key,!!previous,images.ready,fade,paused]);
   const art=(image:PlayerStageCharacterV1,old=false)=>{
     const Portrait = !old && hasExternal ? ExternalPortraitImage : NativeAtlasImage;
+    const placement = `translate(${-character.anchorX*100}%, ${-character.anchorY*100}%) scale(${character.scale}) rotate(${character.rotation}deg)${image.mirrored ? " scaleX(-1)" : ""}`;
     return <Portrait external={old || exitFinished ? undefined : external} atlas={image.atlas} canvasSampling={image.canvasSampling} face={old || exitFinished ? undefined : face} motionOwner={character.motion !== undefined} hideResourceError
     onMotionDetach={old?undefined:capture}
     key={old?`outgoing:${image.assetId}`:`${generation}:${character.slot}:${character.assetId}:${character.motionKey ?? ""}:${character.motionIdleKey ?? ""}:${character.motionReactionKey ?? ""}:${character.motionExitKey ?? ""}`}
@@ -93,7 +100,7 @@ export function PlayerCharacterImage({character,generation,face,external,hasExte
     className={`player-stage-character player-transition--${character.motion?"none":character.transition}`} src={image.url} alt={old?"":image.displayName}
     data-stage-rest={previewControlled && !old?JSON.stringify({scale:character.scale,rotation:character.rotation,anchorX:character.anchorX,anchorY:character.anchorY}):undefined} data-asset-id={image.assetId} data-stage-slot={old?undefined:character.slot} data-portrait-outgoing={old?"true":undefined}
     data-story-motion={character.motion?.kind} data-story-space={customPivot?"true":undefined} data-story-composite={renderMotion?.composition?"true":undefined} data-story-exit={character.motion?.composition?.exit?.kind} data-story-exit-finished={exitFinished?"true":undefined} aria-hidden={old || character.motion?.kind === "fade-out" || exitFinished?true:undefined}
-    style={{left:`${character.x}%`,top:`${character.y}%`,zIndex:character.z,transform:customPivot?characterMotionTransform(`translate(${-character.anchorX*100}%, ${-character.anchorY*100}%) scale(${character.scale}) rotate(${character.rotation}deg)`):`translate(${-character.anchorX*100}%, ${-character.anchorY*100}%) scale(${character.scale}) rotate(${character.rotation}deg)`,...(customPivot?{rotate:"none",scale:"none"}:{}),...(needsSpace?{"--story-actor-scale":character.scale,"--story-anchor-x":character.anchorX,"--story-anchor-y":character.anchorY,"--story-actor-cos":Math.cos(character.rotation*Math.PI/180),"--story-actor-sin":Math.sin(character.rotation*Math.PI/180)}:{}),animationDuration:`${character.durationMilliseconds}ms`,animationTimingFunction:character.easing,...storyMotionStyle(renderMotion,character.reactionStartDelay,character.exitStartDelay,character.idleStartDelay,character.entranceStartDelay)} as CSSProperties}
+    style={{left:`${character.x}%`,top:`${character.y}%`,zIndex:character.z,transform:customPivot?characterMotionTransform(placement):placement,...(customPivot?{rotate:"none",scale:"none"}:{}),...(needsSpace?{"--story-actor-scale":character.scale,"--story-anchor-x":character.anchorX,"--story-anchor-y":character.anchorY,"--story-actor-cos":Math.cos(character.rotation*Math.PI/180),"--story-actor-sin":Math.sin(character.rotation*Math.PI/180)}:{}),animationDuration:`${character.durationMilliseconds}ms`,animationTimingFunction:character.easing,...storyMotionStyle(renderMotion,character.reactionStartDelay,character.exitStartDelay,character.idleStartDelay,character.entranceStartDelay)} as CSSProperties}
     onAnimationEnd={old?undefined:event=>{if(!previewControlled && (event.animationName?.startsWith("story-combo-exit-") || event.animationName === "story-fade-out"))setFinishedExit(exitKey);}}
     onLoad={old?syncOutgoing:()=>loaded("ready")} onError={old?undefined:()=>{loaded("error");onResourceFailure();}}/>;
   };

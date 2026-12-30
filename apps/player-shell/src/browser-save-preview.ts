@@ -3,6 +3,8 @@ import type { WorldPlayerPreviewCaptureRequestV1, WorldPlayerPreviewCaptureResul
 export interface PreviewFont { readonly runtimeFamily: string; readonly url: string; }
 const MAX_NODES = 256, MAX_SOURCE_BYTES = 8 * 1024 * 1024;
 const XHTML = "http://www.w3.org/1999/xhtml";
+const SVG_NS = "http://www.w3.org/2000/svg";
+const svgGeometry = new Set("id viewBox preserveAspectRatio x y x1 y1 x2 y2 cx cy r rx ry width height points d transform maskUnits maskContentUnits clipPathUnits gradientUnits gradientTransform offset filterUnits primitiveUnits in in2 result type values tableValues slope intercept stdDeviation operator".split(" "));
 
 /** This is a picture of the reading surface, not of its save/menu overlays.
  * Clone computed layout and copy live media BEFORE the first await. The detached
@@ -40,19 +42,24 @@ export function captureBrowserSavePreview(
     } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
     return dataUrl(new Blob(parts, { type: response.headers.get("content-type") ?? "application/octet-stream" }));
   };
-  const inlineUrls = (value: string): string => value.replace(/url\(["']?([^"')]+)["']?\)/gu, (_match, url: string) => {
+  const documentUrl = stage.ownerDocument.URL.split("#", 1)[0]!;
+  const previewUrl = (url: string): string => {
+    if (url.startsWith("#")) return url;
+    if (url.startsWith(documentUrl + "#")) return url.slice(documentUrl.length);
     // Even data URLs are kept out of the serialized style until after the tree
     // is frozen. No network references are allowed in the final SVG image.
     if (!assets.has(url)) {
       const token = `WORLD_PREVIEW_ASSET_${assets.size}_`; assets.set(url, token);
       jobs.push(async () => { assets.set(url, await fetchAsset(url, 8 * 1024 * 1024)); });
     }
-    return `url("${assets.get(url)}")`;
-  });
-  const clone = (source: Element, shallow = false): HTMLElement => {
+    return assets.get(url)!;
+  };
+  const inlineUrls = (value: string): string => value.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)/gu,
+    (_match, double: string | undefined, single: string | undefined, bare: string) => `url("${previewUrl(double ?? single ?? bare)}")`);
+  const clone = (source: Element, shallow = false): HTMLElement | SVGElement => {
     if (++nodes > MAX_NODES) throw Error("Preview surface budget exceeded");
     const computed = getComputedStyle(source);
-    let target: HTMLElement;
+    let target: HTMLElement | SVGElement;
     if (source instanceof HTMLImageElement || source instanceof HTMLCanvasElement || source instanceof HTMLVideoElement) {
       if (source.getAttribute("aria-busy") === "true" || source instanceof HTMLImageElement && (!source.complete || !source.naturalWidth) || source instanceof HTMLVideoElement && source.readyState < 2) throw Error("Preview media not ready");
       const canvas = document.createElement("canvas");
@@ -68,7 +75,14 @@ export function captureBrowserSavePreview(
         target = document.createElementNS(XHTML, "img"); (target as HTMLImageElement).src = raster;
       } finally { canvas.width = canvas.height = 0; }
     } else {
-      target = document.createElementNS(XHTML, source.tagName.toLowerCase());
+      if (source.namespaceURI === SVG_NS) {
+        target = document.createElementNS(SVG_NS, source.localName);
+        for (const attr of Array.from(source.attributes)) {
+          if (svgGeometry.has(attr.name)) target.setAttribute(attr.name, attr.value);
+          else if (attr.localName === "href" && (source.localName === "image" || source.localName === "use"))
+            target.setAttribute("href", previewUrl(attr.value));
+        }
+      } else target = document.createElementNS(XHTML, source.tagName.toLowerCase());
       for (const child of shallow ? [] : source.childNodes) {
         if (child.nodeType === Node.TEXT_NODE) target.appendChild(document.createTextNode(child.textContent ?? ""));
         else if (child instanceof Element && !child.matches("script,style,audio,source,i,[data-layout-kind='button']")) target.appendChild(clone(child));
@@ -89,7 +103,7 @@ export function captureBrowserSavePreview(
     }
     return target;
   };
-  let frozen: HTMLElement;
+  let frozen: HTMLElement | SVGElement;
   try {
     frozen = clone(stage, true);
     // Only current story art/text/choices/ending; never capture a menu or the

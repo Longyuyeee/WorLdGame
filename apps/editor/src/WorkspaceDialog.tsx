@@ -1,9 +1,10 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 
-export function WorkspaceDialog({ title, location, children, onClose, blocked = false, blockedReason, inline = false, keepMounted = false, closeLabel = "关闭", className, initialFocusLabel }: {
+export function WorkspaceDialog({ title, location, children, footer, onClose, blocked = false, blockedReason, inline = false, keepMounted = false, closeLabel = "关闭", className, initialFocusLabel }: {
   readonly title: string;
   readonly location?: string;
   readonly children: ReactNode;
+  readonly footer?: ReactNode;
   readonly onClose: () => void;
   readonly blocked?: boolean;
   readonly blockedReason?: string;
@@ -26,7 +27,7 @@ export function WorkspaceDialog({ title, location, children, onClose, blocked = 
     return () => { if (panel.open) panel.close(); };
   }, [inline, initialFocusLabel]);
 
-  if (inline && !keepMounted) return <>{children}</>;
+  if (inline && !keepMounted) return <>{children}{footer}</>;
   return <dialog ref={dialog} className={["writer-dialog", className, inline && "writer-dialog--inline"].filter(Boolean).join(" ")}
     style={inline ? { display: "contents" } : undefined}
     role={inline ? "presentation" : undefined} aria-labelledby={inline ? undefined : heading}
@@ -40,5 +41,6 @@ export function WorkspaceDialog({ title, location, children, onClose, blocked = 
       <button type="button" disabled={blocked} title={blocked ? blockedReason ?? "请先应用或放弃当前修改" : undefined} onClick={onClose}>{closeLabel}</button>
     </header>}
     <div className="writer-dialog-body">{children}</div>
+    {footer}
   </dialog>;
 }

@@ -1,8 +1,23 @@
+import { StoryEventDialog } from "./StoryEventDialog";
+import { ItemCommandDialog } from "./ItemCommandDialog";
+import { SharedInventoryDialog, sharedInventoryCommands } from "./SharedInventoryDialog";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { analyzeProjectEntityReferences, createCharacterEntity, createProjectService, createVariableEntity, executeProjectBatch, markProjectDirty, redoProject, saveLifecycleProject, searchProjectEntities, undoProject, type ProjectCommand, type ProjectLifecycleSession, type ProjectServiceState, type ProjectWorkspace } from "@world-studio/project-domain";
+import { analyzeProjectEntityReferences, caseLocationPresentationOrigin, createCharacterEntity, createProjectService, createVariableEntity, executeProjectBatch, markProjectDirty, redoProject, saveLifecycleProject, searchProjectEntities, undoProject, type ProjectCommand, type ProjectLifecycleSession, type ProjectServiceState, type ProjectWorkspace } from "@world-studio/project-domain";
 import { ENTITY_LABELS, ProjectEntityDialog, SCOPE_LABELS, TYPE_LABELS, type EntityKind, type EntitySection, type EntityTarget, type EntityValues } from "./project-entity-dialog";
 import { StudioIcon } from "./studio-icon";
 import { WorkspaceDialog } from "./WorkspaceDialog";
+import { TestimonyChapterDialog } from "./TestimonyChapterDialog";
+import { GameplayStoryLinkDialog } from "./GameplayStoryLinkDialog";
+import { storyLinkCommands } from "./gameplay-story-links";
+import { InteractiveCaseDialog } from "./InteractiveCaseDialog";
+import { readCase, recipeField, type CaseRecipe } from "./interactive-case";
+import { caseCommands } from "./interactive-case-update";
+import { canMigrateCaseCommands } from "./case-command-migration";
+import { buildTestimonyChapter, type TestimonyDraft } from "./testimony-chapter";
+import { IndexedDbAssetRepository } from "./indexeddb-asset-repository";
+import { IndexedDbProjectFileStore } from "./indexeddb-project-store";
+import { ruleArtEntity, type RuleArtResource } from "./item-command-portability";
+import type { ItemCommandOrigin, JsonObject, SharedInventory, WebPlayerAppearance } from "@world-studio/project-domain";
 
 interface PendingDelete { readonly kind: EntityKind; readonly id: string; readonly name: string; readonly references: ReturnType<typeof analyzeProjectEntityReferences>; }
 interface EntityActionTarget { readonly kind: EntityKind; readonly id: string; readonly name: string; }
@@ -15,20 +30,32 @@ const sectionTabs = [
   { id: "variables", label: "变量", color: "teal", icon: "variables" },
 ] as const;
 
-export function ProjectEntityManager({ session, workspace, onSession, onOpenEditor, initialSceneId, initialCreate, returnAfterCreate = false, returnLabel = "进入内容编辑器", idFactory = defaultId }: {
+export function ProjectEntityManager({ session, workspace, onSession, onOpenEditor, initialSceneId, initialStatementId, initialOptionId, initialCreate, returnAfterCreate = false, returnLabel = "进入内容编辑器", idFactory = defaultId }: {
   readonly session: ProjectLifecycleSession; readonly workspace: ProjectWorkspace;
   readonly onSession: (session: ProjectLifecycleSession) => void | Promise<void>;
   readonly onOpenEditor: (project: NonNullable<ProjectLifecycleSession["project"]>, sceneId?: string) => void;
-  readonly initialSceneId?: string; readonly initialCreate?: EntityKind; readonly returnAfterCreate?: boolean;
+  readonly initialSceneId?: string; readonly initialStatementId?: string | undefined; readonly initialOptionId?: string | undefined; readonly initialCreate?: EntityKind | "testimony" | "interactive-case" | "case-link" | "shared-items" | "item-commands" | "story-events"; readonly returnAfterCreate?: boolean;
   readonly returnLabel?: string; readonly idFactory?: () => string;
 }) {
   const [service, setService] = useState(() => createProjectService(session.project!));
-  const [section, setSection] = useState<EntitySection>(initialCreate ? entitySection(initialCreate) : "chapters");
+  const [commandEditor,setCommandEditor]=useState(initialCreate==="item-commands");
+  const [presentOrigin, setPresentOrigin] = useState<ItemCommandOrigin>();
+  const [migrationChapterId,setMigrationChapterId]=useState<string>();
+  const [eventEditor,setEventEditor]=useState(initialCreate==="story-events");
+  const [itemEditor,setItemEditor]=useState(initialCreate==='shared-items');
+  const [pointReward,setPointReward]=useState<{scene:string;step:string;option:string}|null>(null);
+  const initialEntity = initialCreate === "story-events" || initialCreate === 'item-commands' || initialCreate === 'shared-items' || initialCreate === 'testimony' || initialCreate === 'interactive-case' || initialCreate === 'case-link' ? undefined : initialCreate;
+  const [section, setSection] = useState<EntitySection>(initialEntity ? entitySection(initialEntity) : "chapters");
+  const [testimonyOpen, setTestimonyOpen] = useState(initialCreate === 'testimony');
+  const [caseEditor,setCaseEditor] = useState<{key:string;recipe:CaseRecipe|null}|null>(()=>initialCreate==='interactive-case'?{key:idFactory(),recipe:null}:null);
+  const [linkChapter, setLinkChapter] = useState<string | null>(initialCreate === "case-link" ? "" : null);
+  const [expandedCases,setExpandedCases] = useState<ReadonlySet<string>>(()=>new Set());
+  const [createdEntry, setCreatedEntry] = useState('');
   const [tool, setTool] = useState<StructureTool | null>(null);
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("已同步");
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<EntityTarget | null>(initialCreate ? { kind: initialCreate, ...(initialCreate === "scene" ? { chapterId: session.project!.chapters.find(chapter => chapter.scenePaths.includes(`scenes/${initialSceneId ?? session.project!.manifest.entrySceneId}.json`))!.id } : {}) } : null);
+  const [editing, setEditing] = useState<EntityTarget | null>(initialEntity ? { kind: initialEntity, ...(initialEntity === "scene" ? { chapterId: session.project!.chapters.find(chapter => chapter.scenePaths.includes(`scenes/${initialSceneId ?? session.project!.manifest.entrySceneId}.json`))!.id } : {}) } : null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [replacement, setReplacement] = useState("");
   const [saving, setSaving] = useState(false);
@@ -39,6 +66,7 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
   const returnFocus = useRef<HTMLButtonElement | null>(null);
   const [savedRevision, setSavedRevision] = useState(0);
   const project = service.project;
+  const ruleAssets = useMemo(() => globalThis.indexedDB ? new IndexedDbAssetRepository(indexedDB, session.projectId) : null, [session.projectId]);
   const chapterSceneCount = pendingDelete?.kind === "chapter" ? project.chapters.find(chapter => chapter.id === pendingDelete.id)?.scenePaths.length ?? 0 : 0;
   const currentSceneId = project.scenes.some(scene => scene.id === initialSceneId) ? initialSceneId : project.manifest.entrySceneId;
   const results = useMemo(() => tool === "search" && query.trim() ? searchProjectEntities(project, query) : [], [project, query, tool]);
@@ -62,11 +90,11 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
     return () => { if (panel?.open) panel.close(); };
   }, [pendingDelete]);
   useLayoutEffect(() => {
-    if (tool || editing || pendingDelete || !returnFocus.current) return;
+    if (eventEditor || commandEditor || itemEditor || tool || editing || pendingDelete || testimonyOpen || caseEditor || linkChapter !== null || !returnFocus.current) return;
     const button = returnFocus.current;
     returnFocus.current = null;
     (button.isConnected ? button : searchButton.current)?.focus({ preventScroll: true });
-  }, [tool, editing, pendingDelete]);
+  }, [tool, editing, pendingDelete, testimonyOpen, caseEditor, linkChapter, itemEditor,commandEditor,eventEditor]);
 
   const apply = (commands: readonly Record<string, unknown>[]): ProjectServiceState | null => {
     if (saveInFlight.current) return null;
@@ -76,6 +104,53 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
     return result.state;
   };
   const run = (command: Record<string, unknown>) => apply([command]);
+  const adoptItemCommand = async (config: SharedInventory, variables: readonly JsonObject[], resources: readonly RuleArtResource[], appearance?: WebPlayerAppearance) => {
+    if (saveInFlight.current) return;
+    setError(null);
+    const commands: Record<string, unknown>[] = [
+      ...variables.map(variable => ({kind:"variable.create", variable})),
+    ];
+    if (appearance || resources.length)
+      commands.push({kind:"project.item-command-presentation", appearance, assets:resources.map(ruleArtEntity), records:resources.map(resource => resource.record)});
+    commands.push(...sharedInventoryCommands(project, config));
+    const next = executeProjectBatch(service, commands.map(command => ({
+      ...command, commandId:`command_${idFactory()}`, expectedRevision:service.revision,
+    })) as ProjectCommand[]);
+    if (!next.ok) { setError(next.error.message); return; }
+    try {
+      if (resources.length) {
+        if (!ruleAssets) throw Error("当前工程的素材库不可用，请稍后重试。");
+        const files = new IndexedDbProjectFileStore(indexedDB, session.projectId);
+        const access = await files.acquire("rule-art-" + crypto.randomUUID(), Date.now(), 30_000);
+        if (access.status !== "acquired") throw Error("素材库正在被另一个窗口使用，请稍后重试。");
+        ruleAssets.activateWriterLease(access.lease);
+        try {
+          const index = await ruleAssets.loadIndex();
+          await ruleAssets.importNewAssets(resources.map(row => row.input), {
+            expectedIndexRevision:index.indexRevision, maxBytes:32 * 1024 * 1024,
+          });
+        } finally {
+          ruleAssets.activateWriterLease(null);
+          await files.release(access.lease).catch(() => false);
+        }
+      }
+      setService(next.state);
+      setCommandEditor(false);
+      setPresentOrigin(undefined);
+      setMigrationChapterId(undefined);
+      setMessage("道具命令已采用，请保存工程。");
+      if (returnAfterCreate) onOpenEditor(next.state.project, currentSceneId);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+  };
+  const addTestimony = (draft: TestimonyDraft) => {
+    try {
+      const chapter = buildTestimonyChapter(draft, project.scenes.map(scene => scene.id), idFactory());
+      if (!apply(chapter.commands)) return;
+      setCreatedEntry(chapter.entry);
+      setTestimonyOpen(false);
+      setMessage('已加入盘问章节。可在修改记录中整章撤销，请保存工程。');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+  };
   const open = (target: EntityTarget, trigger?: HTMLButtonElement) => {
     if (saving) return;
     if (trigger) returnFocus.current = trigger;
@@ -183,6 +258,9 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
           </div>
         </div>
         <div className="entity-topbar__actions">
+          <button type="button" disabled={saving} aria-haspopup="dialog" onClick={e=>{returnFocus.current=e.currentTarget;setError(null);setItemEditor(true);}}>共享道具</button>
+          <button type="button" disabled={saving} aria-haspopup="dialog" onClick={e=>{returnFocus.current=e.currentTarget;setError(null);setEventEditor(true);}}>玩法事件</button>
+          <button type="button" aria-haspopup="dialog" disabled={saving} onClick={e=>{returnFocus.current=e.currentTarget;setError(null);setCommandEditor(true)}}>道具命令</button>
           <button ref={searchButton} type="button" className="entity-icon-button" aria-label="搜索作品内容" title="搜索作品内容" aria-haspopup="dialog" disabled={saving}
             onClick={event => openTool("search", event.currentTarget)}><StudioIcon name="search" /></button>
           <button type="button" className="entity-icon-button" aria-label="修改记录" title="修改记录" aria-haspopup="dialog" disabled={saving}
@@ -191,7 +269,52 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
         </div>
       </header>
       <p className={`entity-save-status${service.revision !== savedRevision ? " is-dirty" : ""}`} role="status">{message}</p>
-      {error && !tool && !editing && !pendingDelete && <p role="alert" className="entity-form-error">{error}</p>}
+      {createdEntry && project.scripts[createdEntry] && <button type="button" disabled={saving} onClick={() => onOpenEditor(project, createdEntry)}>{createdEntry.startsWith('scene_play_')?'进入玩法写作':'进入盘问写作'}</button>}
+      {error && !eventEditor && !commandEditor && !itemEditor && !tool && !editing && !pendingDelete && !testimonyOpen && !caseEditor && linkChapter === null && <p role="alert" className="entity-form-error">{error}</p>}
+      {commandEditor && <ItemCommandDialog project={project} sceneId={presentOrigin?.sceneId ?? currentSceneId} stepId={presentOrigin?.stepId ?? initialStatementId} optionId={presentOrigin?.optionId ?? initialOptionId} migrationChapterId={migrationChapterId} error={error} reader={ruleAssets}
+        onClose={()=>{setCommandEditor(false);setPresentOrigin(undefined);setMigrationChapterId(undefined);setError(null);if(returnAfterCreate)onOpenEditor(project,currentSceneId)}}
+        onApply={adoptItemCommand}/>}
+      {eventEditor && <StoryEventDialog project={project} sceneId={currentSceneId} stepId={initialStatementId} idFactory={idFactory} error={error}
+        onClose={()=>{setEventEditor(false);setError(null);if(returnAfterCreate)onOpenEditor(project,currentSceneId);}}
+        onApply={events=>{
+          const next=run({kind:"project.story-events",events});
+          if (!next) return;
+          setEventEditor(false); setMessage("玩法事件已应用，请保存工程。");
+          if(returnAfterCreate)onOpenEditor(next.project,currentSceneId);
+        }}/>}
+      {itemEditor && <SharedInventoryDialog project={project} reader={ruleAssets} sceneId={pointReward?.scene??currentSceneId??project.manifest.entrySceneId} stepId={pointReward?.step??initialStatementId} initialOption={pointReward?.option} error={error}
+        onClose={()=>{setItemEditor(false);setPointReward(null);setError(null);if(returnAfterCreate&&!pointReward)onOpenEditor(project,currentSceneId);}}
+        onApply={config=>{const next=apply(sharedInventoryCommands(project,config));if(!next)return;setItemEditor(false);setPointReward(null);setMessage("共享道具已应用，请保存工程。");if(returnAfterCreate&&!pointReward)onOpenEditor(next.project,currentSceneId);}}/>}
+      {linkChapter !== null && <GameplayStoryLinkDialog project={project} initialChapterId={linkChapter} initialSceneId={currentSceneId ?? project.manifest.entrySceneId} initialStepId={initialStatementId} error={error}
+        onClose={() => {
+          setLinkChapter(null); setError(null);
+          if (initialCreate === "case-link" && returnAfterCreate) onOpenEditor(project, currentSceneId);
+        }}
+        onUndo={() => { setService(undoProject(service)); setError(null); setMessage("已撤销剧情接入修改，请保存工程。"); }}
+        onCommit={(chapterId, change) => {
+          try {
+            if (!apply(storyLinkCommands(project, chapterId, change))) return false;
+            setMessage("剧情接入已更新，可在修改记录中撤销。请保存工程。");
+            return true;
+          } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); return false; }
+        }} />}
+      {caseEditor && <InteractiveCaseDialog onPointReward={(scene,step,option)=>{setError(null);setPointReward({scene,step,option});setItemEditor(true)}} project={project} existing={caseEditor.recipe} entry={'scene_play_'+caseEditor.key+'_entry'} error={error}
+        onClose={()=>{setCaseEditor(null);setError(null);if(returnAfterCreate&&!service.revision)onOpenEditor(project,currentSceneId);}}
+        onApply={(recipe,makeEntry,presentPlaceId)=>{
+          try {
+            const batch=caseCommands(project,caseEditor.key,recipe,makeEntry);
+            if(!apply(batch.commands))return;
+            setCreatedEntry(batch.entry);setCaseEditor(null);setMessage('玩法已应用，可从章节标题旁重新编辑。请保存工程。');
+            if (presentPlaceId) {
+              setPresentOrigin(caseLocationPresentationOrigin('scene_play_' + caseEditor.key + '_place_' + presentPlaceId));
+              setCommandEditor(true);
+            }
+          } catch(e){setError(e instanceof Error?e.message:String(e));}
+        }}/>}
+      {testimonyOpen && <TestimonyChapterDialog project={project} error={error} onApply={addTestimony} onClose={() => {
+        setTestimonyOpen(false); setError(null);
+        if (returnAfterCreate && !service.revision) onOpenEditor(project, currentSceneId);
+      }} />}
 
       <nav className="workspace-section-tabs entity-section-tabs" aria-label="项目结构分区">
         {sectionTabs.map(({ id, label, color, icon }) => (
@@ -205,6 +328,12 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
         <div className="entity-section-heading">
           <div><h2 id="chapters-heading">章节与场景</h2><p>选择场景继续写作。</p></div>
           <div className="entity-controls">
+            <button type="button" disabled={saving} aria-haspopup="dialog" onClick={event=>{
+              returnFocus.current=event.currentTarget;setError(null);setCaseEditor({key:idFactory(),recipe:null});
+            }}>调查与推理玩法</button>
+            <button type="button" disabled={saving} aria-haspopup="dialog" onClick={event => {
+              returnFocus.current = event.currentTarget; setError(null); setTestimonyOpen(true);
+            }}>添加证词盘问</button>
             <button type="button" disabled={saving} aria-haspopup="dialog" onClick={event => open({ kind: "chapter" }, event.currentTarget)}><StudioIcon name="plus" />新增章节</button>
             <button type="button" className="studio-primary" disabled={saving} aria-haspopup="dialog" onClick={event => open({ kind: "scene" }, event.currentTarget)}><StudioIcon name="plus" />新增场景</button>
           </div>
@@ -215,9 +344,25 @@ export function ProjectEntityManager({ session, workspace, onSession, onOpenEdit
               <header>
                 <span className="entity-symbol"><StudioIcon name="story" /></span>
                 <div className="entity-row-title"><h3>{chapter.title}</h3><small>{chapter.scenePaths.length} 个场景</small></div>
+                {chapter.preservedFields?.[recipeField] && <div className="case-chapter-actions"><button type="button" aria-haspopup="dialog" disabled={saving} onClick={event=>{
+                  returnFocus.current=event.currentTarget;
+                  try { const recipe=readCase(chapter.preservedFields?.[recipeField]);setError(null);setCaseEditor({key:chapter.id.slice('chapter_play_'.length),recipe}); }
+                  catch(e){setError(e instanceof Error?e.message:String(e));}
+                }}>编辑玩法</button><button type="button" aria-haspopup="dialog" disabled={saving} onClick={event => {
+                  returnFocus.current = event.currentTarget; setError(null); setLinkChapter(chapter.id);
+                }}>接入剧情</button><button type="button" aria-expanded={expandedCases.has(chapter.id)} aria-controls={'chapter-scenes-'+chapter.id}
+                  onClick={()=>setExpandedCases(previous=>{
+                    const next=new Set(previous);
+                    if(next.has(chapter.id))next.delete(chapter.id);else next.add(chapter.id);
+                    return next;
+                  })}>{expandedCases.has(chapter.id)?'收起场景':'展开场景'}</button></div>}
+                {canMigrateCaseCommands(chapter) && <button type="button" aria-haspopup="dialog" disabled={saving}
+                  onClick={event=>{returnFocus.current=event.currentTarget;setError(null);setMigrationChapterId(chapter.id);setCommandEditor(true);}}>
+                  迁移道具命令
+                </button>}
                 {more({ kind: "chapter", id: chapter.id, name: chapter.title })}
               </header>
-              <ol>
+              <ol id={'chapter-scenes-'+chapter.id} hidden={Boolean(chapter.preservedFields?.[recipeField])&&!expandedCases.has(chapter.id)}>
                 {chapter.scenePaths.map((path, index) => {
                   const scene = scenesByPath.get(path);
                   if (!scene) return null;

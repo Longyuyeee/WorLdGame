@@ -79,7 +79,7 @@ export async function createFormalWebDirectoryArtifact(
   files["optimization-report.json"] = encode(JSON.stringify(delivery.report, null, 2));
   const mediaAssets = assets.map(({ bytes, digest, ...asset }) => {
     if (delivery.nativeAssetIds.has(asset.assetId)) return { ...asset, url: "" };
-    const url = `media/${digest.slice(7)}.${extensions[asset.mimeType] ?? "bin"}`;
+    const url = `media/${digest.slice(7)}.${asset.mimeType === "model/gltf-binary" ? "glb" : extensions[asset.mimeType] ?? "bin"}`;
     files[url] = bytes;
     return { ...asset, url };
   });

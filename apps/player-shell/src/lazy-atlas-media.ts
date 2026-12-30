@@ -8,9 +8,10 @@ export const ATLAS_IDLE_BYTES = 8 * 1024 * 1024;
 export const ATLAS_IDLE_MILLISECONDS = 1000;
 
 /** Validate compressed delivery eagerly, but inflate and own URLs only for visible groups. */
-export async function prepareNativeAtlasMediaAsync<T extends { assetId: string; url: string }>(media: readonly T[], groups: readonly NativeAtlasDelivery[] = [], signal?: AbortSignal, progress?: (completed: number, total: number) => void) {
+export async function prepareNativeAtlasMediaAsync<T extends { assetId: string; url: string }>(media: readonly T[], groups: readonly NativeAtlasDelivery[] = [], signal?: AbortSignal, progress?: (completed: number, total: number) => void, styleImages?: ReadonlySet<string>) {
   const budget = 32 * 1024 * 1024;
   const sources = new Map<string, NativeAtlasSource>();
+  const styleUrls = new Map<string, string>();
   const pending = new Map<NativeAtlasDelivery, PendingGroup>();
   let closed = false, tail: Promise<unknown> = Promise.resolve(), preparedGroups = 0, active = 0, peakActive = 0, cacheHits = 0;
   let frozen = false;
@@ -52,6 +53,8 @@ export async function prepareNativeAtlasMediaAsync<T extends { assetId: string; 
       document.removeEventListener("freeze",onFreeze);
       document.removeEventListener("resume",onResume);
     }
+    for (const url of styleUrls.values()) URL.revokeObjectURL(url);
+    styleUrls.clear();
     pending.forEach(clear); pending.clear(); publish();
   };
   const acquire = async (group: NativeAtlasDelivery, consumer?: AbortSignal): Promise<GroupLease> => {
@@ -125,6 +128,18 @@ export async function prepareNativeAtlasMediaAsync<T extends { assetId: string; 
       progress?.(index + 1, groups.length);
       await new Promise<void>(resolve => setTimeout(resolve, 0));
     }
+    // Browsers can discard oversized custom properties. Keep full-size artwork
+    // in the standalone file, but hand CSS a short, session-owned URL.
+    for (const asset of media) {
+      const mime = styleImages?.has(asset.assetId) && /^data:(image\/(?:png|jpeg|webp));base64,/i.exec(asset.url);
+      if (!mime || asset.url.length < 128 * 1024 || styleUrls.has(asset.url)) continue;
+      signal?.throwIfAborted();
+      const binary = atob(asset.url.slice(mime[0].length));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i);
+      styleUrls.set(asset.url, URL.createObjectURL(new Blob([bytes], {type: mime[1]!})));
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+    }
     signal?.throwIfAborted(); signal?.addEventListener("abort", dispose, { once: true });
     if(typeof document!=="undefined"){
       document.addEventListener("visibilitychange",onVisibility);
@@ -132,6 +147,6 @@ export async function prepareNativeAtlasMediaAsync<T extends { assetId: string; 
       document.addEventListener("resume",onResume);
     }
     publish();
-    return { media: media.map(asset => ({ ...asset, ...(sources.has(asset.assetId) ? { atlas: sources.get(asset.assetId)! } : {}) })), dispose, trimIdle };
+    return { media: media.map(asset => ({ ...asset, url: styleUrls.get(asset.url) ?? asset.url, ...(sources.has(asset.assetId) ? { atlas: sources.get(asset.assetId)! } : {}) })), dispose, trimIdle };
   } catch (error) { dispose(); throw error; }
 }

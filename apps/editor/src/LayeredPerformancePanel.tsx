@@ -80,7 +80,7 @@ export function LayeredPerformancePanel({ performance, layers, sources, characte
         </>;
       })()}
     </details>
-    <details open><summary>口型 <small>{value.mouth ? value.mouth.source === "voice" ? "配音优先" : "文字节奏" : "关闭"}</small></summary>
+    <details open><summary>口型 <small>{value.mouth ? value.mouth.source === "voice" ? "配音优先" : value.mouth.source === "reveal" ? "随台词显示" : "文字节奏" : "关闭"}</small></summary>
       <label className="portrait-rig-check">
         <input type="checkbox" aria-label="启用角色口型" checked={!!value.mouth} disabled={!mouths.length && !value.mouth} onChange={event => changeMouth(event.target.checked ?
           { ...PORTRAIT_MOUTH_DEFAULTS, layerId: mouths[0]?.layerId ?? "", imageAssetId: "", speakerId: lineSpeaker ?? "", source: "voice" } : undefined)}/>对白时切换张嘴图片
@@ -101,6 +101,7 @@ export function LayeredPerformancePanel({ performance, layers, sources, characte
             </select></label>
             <label>节奏来源<select aria-label="口型节奏来源" value={mouth.source} onChange={event => changeMouth({ ...mouth, source: event.target.value as PortraitMouth["source"] })}>
               <option value="voice">跟随配音，无配音时跟随文字</option><option value="text">跟随文字</option>
+              <option value="reveal">随台词显示，整句出现即闭口</option>
             </select></label>
           </div>
           <button type="button" onClick={() => chooseFile("mouth")}>导入张嘴图</button>
@@ -114,6 +115,7 @@ export function LayeredPerformancePanel({ performance, layers, sources, characte
     <section className="portrait-mouth-entry" aria-label="本句口型">
       <div className="portrait-rig-row"><strong>本句口型</strong><small>{marks === undefined ? "沿用自动" : marks.length ? `手动 · ${marks.length} 段` : "保持闭嘴"}</small></div>
       <button type="button" aria-haspopup="dialog" disabled={!manualAvailable || !canPreviewMarks} onClick={onEditMarks}>编辑本句口型时间轴</button>
+      {marks?.length && value.mouth?.source==="reveal" ? <p>台词显示期间按本句时间轴开口，整句出现后收口。</p> : null}
       {!manualAvailable && <p>为当前对白的说话角色启用口型并选择张嘴图后，即可编排这句的口型。</p>}
       {marks && !manualAvailable && <button type="button" onClick={onClearMarks}>清除本句口型覆盖</button>}
     </section>

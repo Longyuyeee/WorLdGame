@@ -1,0 +1,32 @@
+.app-shell .publication-dialog.first-trial-dialog[open] {
+  width:min(594px,calc(100vw - 26px));
+  height:min(531px,calc(100dvh - 24px));
+  display:flex;
+  flex-direction:column;
+}
+.first-trial-dialog > .writer-dialog-body {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 24px}
+.first-trial-dialog .trial-fields, .first-trial-dialog .trial-fields label {display:grid;gap:8px;min-width:0}
+.first-trial-dialog .trial-fields {gap:16px}
+.trial-fields label {font-size:14px;font-weight:650}
+.trial-fields small {font-size:12px;font-weight:400;color:var(--wg-color-text-secondary)}
+.trial-announcement {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.first-trial-dialog .trial-fields textarea {display:block;box-sizing:border-box;width:100%;resize:vertical;padding:9px 11px;border:1px solid var(--wg-color-border,#c9d4e1);border-radius:8px;font-family:inherit;font-size:14px;font-weight:400;line-height:1.5}
+.trial-fields textarea:focus-visible {outline:2px solid #7162da;outline-offset:1px}
+.app-shell .first-trial-dialog footer.trial-actions,.trial-actions > div,.trial-files > div {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.app-shell .first-trial-dialog footer.trial-actions {flex:none;justify-content:space-between;padding:12px 22px;border-top:1px solid var(--wg-color-border,#dee4f0)}
+.trial-actions button,.trial-files button {min-height:38px;padding-inline:12px}
+.trial-files {display:grid;gap:5px;font-size:13px}
+.trial-files > div {justify-content:space-between;padding:6px 12px;border-radius:9px}
+.trial-files > div:first-child {background:var(--wg-color-surface-subtle,#f2f0ff)}
+.trial-files span {color:var(--wg-color-text-secondary)}
+.app-shell .publication-dialog--result[open]:has(.trial-files) {height:min(574px,calc(100dvh - 28px))}
+@media(max-height:600px){
+  .first-trial-dialog > .writer-dialog-body {padding:12px 16px}
+  .publication-dialog--result:has(.trial-files) .publication-result-content {padding:10px 16px}
+  .publication-dialog--result .publication-downloads:has(.trial-files) {gap:6px;grid-template-columns:minmax(0, 2fr) minmax(0, 3fr)}
+  .publication-dialog--result .publication-downloads:has(.trial-files) > :not(.publication-result-report) {grid-column:1/-1}
+  .first-trial-dialog .trial-fields {gap:10px}
+  .first-trial-dialog .trial-fields textarea {padding-block:6px;line-height:1.4}
+  .first-trial-dialog .trial-fields label {gap:4px}
+  .app-shell .first-trial-dialog footer.trial-actions {padding:8px 16px}
+}

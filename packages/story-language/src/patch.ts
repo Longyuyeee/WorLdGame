@@ -1,5 +1,5 @@
 import type { EntityId } from "@world-studio/story-core";
-import { semanticSnapshot } from "./formatter";
+import { dialogueSourceHead, semanticSnapshot } from "./formatter";
 import type { DialogueNode, StoryDocument } from "./model";
 import { parseStory } from "./parser";
 
@@ -85,12 +85,6 @@ export function patchDialogueText(
       "Source changed after the supplied document was parsed"
     );
   }
-  if (text.includes("\n") || text.includes("\r")) {
-    return fail(
-      "PATCH_MULTILINE_TEXT_UNSUPPORTED",
-      "Line-based dialogue cannot contain a raw newline in S0.5"
-    );
-  }
   if (text !== text.trim()) {
     return fail(
       "PATCH_SURROUNDING_WHITESPACE_UNSUPPORTED",
@@ -158,14 +152,18 @@ export function patchDialogueText(
   const metadata = line.content.match(
     /(\s+@[A-Za-z_][A-Za-z0-9_.-]*\([^\r\n)]*\))+\s*$/
   );
-  if (prefix === undefined || metadata === null || metadata.index === undefined) {
+  const quoted = /^\s*say\s+/u.test(line.content);
+  if ((!quoted && prefix === undefined) || metadata === null || metadata.index === undefined) {
     return fail(
       "PATCH_SOURCE_MISMATCH",
       "Parsed dialogue no longer matches its source line structure"
     );
   }
   const suffix = line.content.slice(metadata.index);
-  const nextLine = `${prefix}${text}${suffix}`;
+  const head = quoted || /[\r\n]/u.test(text)
+    ? line.content.match(/^\s*/u)![0] + dialogueSourceHead(target.speakerId, text)
+    : prefix + text;
+  const nextLine = head + suffix;
   const nextSource = `${source.slice(0, line.start)}${nextLine}${source.slice(line.end)}`;
   const nextDocument = parseStory(nextSource);
   if (nextDocument.diagnostics.some((item) => item.severity === "error")) {

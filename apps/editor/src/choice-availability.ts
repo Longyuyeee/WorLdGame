@@ -1,4 +1,4 @@
-import type { CanonicalProject } from "@world-studio/project-domain";
+import { readActivityBoard, type CanonicalProject } from "@world-studio/project-domain";
 import { choiceAvailabilityProblem, parseTypedExpression, type ChoiceAvailability } from "@world-studio/story-language";
 import { evaluateRuntimeExpressionV1 } from "@world-studio/runtime";
 import type { StoryVariable } from "@world-studio/story-core";
@@ -45,5 +45,19 @@ export function choiceAvailabilityPreview(project:CanonicalProject,sceneId:strin
   const script=preview.scripts[sceneId];if(!script)return null;
   const sample=script.statements.find(statement=>statement.kind === "choice" && statement.id===choiceId), first=Array.isArray(sample?.options)?sample.options[0]:undefined;
   const exit=first && typeof first === "object" && !Array.isArray(first)?first.targetSceneId:undefined;if(typeof exit!=="string")return null;
-  return {...preview,variables:{...preview.variables,variables:preview.variables.variables.map(variable=>({...variable,...(Object.hasOwn(values,String(variable.id))?{defaultValue:values[String(variable.id)]!}:{})}))},scripts:{...preview.scripts,[sceneId]:{...script,statements:script.statements.map(statement=>statement.id===choiceId?{...statement,prompt:draft.prompt,options:draft.options.map(option=>({...option,targetSceneId:exit}))}:statement)}}};
+  const choice={...sample,prompt:draft.prompt,options:draft.options.map(option=>({...option,targetSceneId:exit}))};
+  let statements=script.statements.map(statement=>statement.id===choiceId ? choice : statement);
+  if(readActivityBoard(project,{sceneId,choiceId})){
+    // A board owns its cast and scenery. Do not borrow a portrait or background from another scene.
+    const source=project.scripts[sceneId]!.statements;
+    const before=source.slice(0,source.findIndex(row=>row.id===choiceId));
+    const backdrop=before.reverse().find(row=>row.kind==="direction" && row.command==="background");
+    statements=backdrop ? [backdrop,choice] : [choice];
+  }
+  return {
+    ...preview,
+    variables:{...preview.variables,variables:preview.variables.variables.map(variable=>
+      Object.hasOwn(values,String(variable.id)) ? {...variable,defaultValue:values[String(variable.id)]!} : variable)},
+    scripts:{...preview.scripts,[sceneId]:{...script,statements}},
+  };
 }

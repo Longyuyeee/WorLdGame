@@ -28,8 +28,9 @@ function ValueField({ label, value, onChange, min }: {
     onChange={event => onChange(typeof value === "number" ? event.currentTarget.valueAsNumber : event.currentTarget.value)}/>;
 }
 
-export function ButtonGameplayEventDialog({ project, component, origin, onClose, onApply }: {
-  project: CanonicalProject; component: WebLayoutComponent; origin?: string | undefined;
+export function ButtonGameplayEventDialog({ project, component, origin, story, onClose, onApply }: {
+  project: CanonicalProject; component: Pick<WebLayoutComponent, "name" | "text" | "interaction" | "navigation"> & Partial<Pick<WebLayoutComponent,"action">>;
+  story?: { trigger: string; destination: string }; origin?: string | undefined;
   onClose: () => void; onApply: (interaction: WebLayoutInteraction | undefined) => void;
 }) {
   const variables = project.variables.variables;
@@ -37,17 +38,17 @@ export function ButtonGameplayEventDialog({ project, component, origin, onClose,
   const labels = variableOptionLabels(variables);
   const names = Object.fromEntries(variables.map(variable => [String(variable.id), String(variable.name ?? variable.id)]));
   const availableIds = Object.keys(defaults);
-  const initialRule = (id = availableIds[0] ?? ""): WebLayoutConditionRule => ({ variableId: id, operator: "eq", value: defaults[id] ?? false });
+  const initialRule = (id = availableIds[0] ?? ""): WebLayoutConditionRule => ({ variableId: id, operator: "eq", value: story && typeof defaults[id] === "boolean" ? true : defaults[id] ?? false });
   const pages = readWebPlayerAppearance(project)?.skin?.layout?.pages ?? [];
   const navigation = component.navigation;
-  const destination = navigation?.kind === "page" ? "打开「" + (pages.find(page => page.id === navigation.pageId)?.name ?? "目标页面") + "」"
-    : navigation?.kind === "back" ? "返回上一页" : WEB_LAYOUT_ACTION_LABELS[component.action];
+  const destination = story?.destination ?? (navigation?.kind === "page" ? "打开「" + (pages.find(page => page.id === navigation.pageId)?.name ?? "目标页面") + "」"
+    : navigation?.kind === "back" ? "返回上一页" : component.action ? WEB_LAYOUT_ACTION_LABELS[component.action] : "按原剧情继续");
   const existing = component.interaction;
   const [groups, setGroups] = useState<readonly WebLayoutConditionGroup[]>(() =>
-    existing?.event?.groups ?? (availableIds.length ? [{ match: "all", rules: [initialRule()] }] : []));
+    existing?.event?.groups ?? (story ? [] : availableIds.length ? [{ match: "all", rules: [initialRule()] }] : []));
   const [match, setMatch] = useState<WebLayoutConditionGroup["match"]>(existing?.event?.match ?? "all");
   const [matched, setMatched] = useState<WebLayoutActionSequence>(() => existing
-    ? { then: existing.then, operations: existing.operations } : { operations: [], then: "action" });
+    ? { then: existing.then, operations: existing.operations } : { operations: [], then: story ? "none" : "action" });
   const [otherwise, setOtherwise] = useState<WebLayoutActionSequence>(existing?.event?.otherwise ?? idle);
   const [branch, setBranch] = useState<Branch>("matched");
   const [selected, setSelected] = useState<number | null>(null);
@@ -55,13 +56,14 @@ export function ButtonGameplayEventDialog({ project, component, origin, onClose,
   const [temporary, setTemporary] = useState<Record<string, WebLayoutVariableValue>>({});
   const [trial, setTrial] = useState<WebLayoutInteractionPlan | null>(null);
   const settingsId = useId(), testId = useId();
-  const draft: WebLayoutInteraction = { ...matched, event: { match, groups, otherwise } };
+  const draft: WebLayoutInteraction = story && !groups.length ? matched : { ...matched, event: { match, groups, otherwise } };
   const usedIds = new Set([...webLayoutInteractionConditions(draft), ...webLayoutInteractionOperations(draft)].map(row => row.variableId));
   const branchValue = branch === "matched" ? matched : otherwise;
   const selectedAction = selected === null ? undefined : branchValue.operations[selected];
   let problem = "";
   try {
-    if (!isWebLayoutInteraction(draft)) throw Error(groups.length ? "请填写有效的条件和动作参数。" : "请添加至少一组判断条件。");
+    if (story && !groups.length && otherwise.operations.length) throw Error("未满足分支仍有动作，请恢复条件组或先移除该分支的动作。");
+    if (!isWebLayoutInteraction(draft)) throw Error(groups.length ? "请填写有效的条件和动作参数。" : story ? "请添加变量动作或条件组。" : "请添加至少一组判断条件。");
     if (!matched.operations.length && matched.then === "none" && !otherwise.operations.length && otherwise.then === "none") {
       throw Error("请给至少一条分支添加动作。");
     }
@@ -69,7 +71,11 @@ export function ButtonGameplayEventDialog({ project, component, origin, onClose,
     if (invalid) throw Error("请重新选择变量「" + invalid.name + "」，它已缺失或类型已改变。");
   } catch (error) { problem = (error as Error).message; }
 
-  const updateGroups = (value: readonly WebLayoutConditionGroup[]) => { setGroups(value); setTrial(null); };
+  const updateGroups = (value: readonly WebLayoutConditionGroup[]) => {
+    setGroups(value);
+    setTrial(null);
+    if (story && !value.length) { setBranch("matched"); setSelected(null); }
+  };
   const editGroup = (index: number, next: WebLayoutConditionGroup) =>
     updateGroups(next.rules.length ? groups.map((group, i) => i === index ? next : group) : groups.filter((_, i) => i !== index));
   const editRule = (groupAt: number, ruleAt: number, next: WebLayoutConditionRule) => {
@@ -96,11 +102,11 @@ export function ButtonGameplayEventDialog({ project, component, origin, onClose,
   </select>;
   const branchSummary = (value: WebLayoutActionSequence) => [
     ...(value.operations.length ? [value.operations.length + " 项变量动作"] : []),
-    value.then === "action" ? destination : "停留当前画面",
+    story || value.then === "action" ? destination : "停留当前画面",
   ].join(" · ");
   const primary = labels[availableIds[0] ?? ""];
 
-  return <WorkspaceDialog title="按钮事件" location={[origin, component.name ?? component.text].filter(Boolean).join(" › ")}
+  return <WorkspaceDialog title={story ? "编辑条件与试算" : "按钮事件"} location={[origin, component.name ?? component.text].filter(Boolean).join(" › ")}
     className="button-gameplay-dialog" onClose={onClose}>
     <nav className="button-gameplay-narrow" aria-label="按钮事件面板">
       <button type="button" aria-pressed={pane === "settings"} aria-controls={settingsId} onClick={() => setPane("settings")}>规则设置</button>
@@ -108,12 +114,13 @@ export function ButtonGameplayEventDialog({ project, component, origin, onClose,
     </nav>
     <div className="button-gameplay-body" data-pane={pane}>
       <section id={settingsId} className="button-gameplay-settings" aria-label="按钮事件规则">
-        <div className="button-gameplay-source"><div><small>触发来源</small><h3>{component.text}</h3></div><span>玩家点击</span></div>
+        <div className="button-gameplay-source"><div><small>触发来源</small><h3>{component.text}</h3></div><span>{story?.trigger ?? "玩家点击"}</span></div>
         <section className="button-gameplay-card" aria-label="判断条件">
           <div className="button-gameplay-row"><h3>判断条件</h3><select aria-label="条件组之间的关系" value={match}
             onChange={event => { setMatch(event.target.value as typeof match); setTrial(null); }}>
             <option value="all">全部条件组满足</option><option value="any">任一条件组满足</option>
           </select></div>
+          {story && !groups.length && <p>每次触发都执行。添加条件组后，可分别设置满足和未满足时的动作。</p>}
           {!availableIds.length && <p>先在「章节与角色 → 变量」创建一个剧情变量。</p>}
           {groups.map((group, gi) => <fieldset className="button-gameplay-condition-group" key={gi}>
             <legend>条件组 {gi + 1}</legend>
@@ -142,13 +149,13 @@ export function ButtonGameplayEventDialog({ project, component, origin, onClose,
             onClick={() => updateGroups([...groups, { match: "all", rules: [initialRule()] }])}>添加条件组</button>
         </section>
         <nav className="button-gameplay-branches" aria-label="按钮事件分支">
-          {(["matched", "otherwise"] as const).map(key => <button type="button" key={key} aria-pressed={branch === key}
+          {(["matched", "otherwise"] as const).map(key => <button type="button" key={key} disabled={!!story && !groups.length && key === "otherwise"} aria-pressed={branch === key}
             onClick={() => { setBranch(key); setSelected(null); }}>
-            <strong>{branchLabels[key]}</strong><small>{branchSummary(key === "matched" ? matched : otherwise)}</small>
+            <strong>{story && !groups.length && key === "matched" ? "每次触发" : branchLabels[key]}</strong><small>{branchSummary(key === "matched" ? matched : otherwise)}</small>
           </button>)}
         </nav>
         <section className="button-gameplay-card" aria-label={branchLabels[branch] + "时"}>
-          <div className="button-gameplay-row"><h3>{branchLabels[branch]}时</h3><button type="button"
+          <div className="button-gameplay-row"><h3>{story && !groups.length ? "每次触发" : branchLabels[branch] + "时"}</h3><button type="button"
             disabled={!primary || branchValue.operations.length >= WEB_LAYOUT_ACTION_LIMIT} onClick={() => addAction()}>添加变量动作</button></div>
           {branchValue.operations.map((action, index) => <button type="button" className="button-gameplay-step" key={index}
             aria-pressed={selected === index} onClick={() => setSelected(selected === index ? null : index)}>
@@ -179,10 +186,10 @@ export function ButtonGameplayEventDialog({ project, component, origin, onClose,
               <button type="button" onClick={() => { updateActions(branchValue.operations.filter((_, i) => i !== selected)); setSelected(null); }}>移除动作</button>
             </div>
           </fieldset>}
-          <label>分支结束后<select aria-label="分支结束后的动作" value={branchValue.then}
+          {story ? <p>去向 · {destination}</p> : <label>分支结束后<select aria-label="分支结束后的动作" value={branchValue.then}
             onChange={event => updateBranch({ ...branchValue, then: event.target.value as WebLayoutActionSequence["then"] })}>
             <option value="none">停留当前画面</option><option value="action">执行按钮原动作 · {destination}</option>
-          </select></label>
+          </select></label>}
         </section>
       </section>
 
@@ -198,23 +205,24 @@ export function ButtonGameplayEventDialog({ project, component, origin, onClose,
           <button type="button" onClick={() => { setTemporary({}); setTrial(null); }}>恢复初始值</button>
         </div>
         {trial ? trial.ok ? <>
-          <div className="button-gameplay-result" role="status"><strong>走「{branchLabels[trial.branch]}」分支</strong>
-            <p>{trial.updates.length ? `执行 ${trial.actions.length} 项变量动作。` : "本分支没有变量动作。"}{trial.sequence.then === "action" ? destination + "。" : "停留当前画面。"}</p></div>
+          <div className="button-gameplay-result" role="status"><strong>{story && !groups.length ? "每次触发" : "走「" + branchLabels[trial.branch] + "」分支"}</strong>
+            {story && trial.updates.length > 0 && <strong>{trial.summary}</strong>}
+            <p>{trial.updates.length ? `执行 ${trial.actions.length} 项变量动作。` : "本分支没有变量动作。"}{story || trial.sequence.then === "action" ? destination + "。" : "停留当前画面。"}</p></div>
           <ol className="button-gameplay-trace">
             {trial.conditions.map((group, index) => <li key={`group-${index}`}><div><strong>条件组 {index + 1} · {group.result ? "满足" : "未满足"}</strong>
-              {group.checks.map(({ rule, actual }, i) => <small key={i}>{names[rule.variableId]} · {displayValue(actual)} {WEB_LAYOUT_CONDITION_OPERATORS[rule.operator]} {displayValue(rule.value)}</small>)}</div></li>)}
+              {group.checks.map(({ rule, actual, result }, i) => <small key={i}>{result ? "✓ " : "× "}{names[rule.variableId]} · {displayValue(actual)} {WEB_LAYOUT_CONDITION_OPERATORS[rule.operator]} {displayValue(rule.value)}</small>)}</div></li>)}
             {trial.actions.map((step, index) => <li key={`action-${index}`}><div><strong>{actionText(step.operation)}</strong><small>{displayValue(step.before)} → {displayValue(step.after)}</small></div></li>)}
-            <li><div><strong>{trial.sequence.then === "action" ? destination : "停留当前画面"}</strong></div></li>
+            <li><div><strong>{story || trial.sequence.then === "action" ? destination : "停留当前画面"}</strong></div></li>
           </ol>
         </> : <p role="alert">{trial.message}</p> : <p>改一个临时值，运行试算就能看见条件、变量变化和去向。</p>}
       </section>
     </div>
     <footer className="button-gameplay-footer">
-      <small role={problem ? "alert" : undefined}>{problem || "规则随外观草稿保存"}</small>
+      <small role={problem ? "alert" : undefined}>{problem || (story ? "采用后返回事件草稿，试算值不会保存" : "规则随外观草稿保存")}</small>
       <div className="button-gameplay-actions">
-        {existing?.event && <button type="button" onClick={() => onApply(existing.operations.length ? { operations: existing.operations, then: existing.then } : undefined)}>移除事件</button>}
+        {!story && existing?.event && <button type="button" onClick={() => onApply(existing.operations.length ? { operations: existing.operations, then: existing.then } : undefined)}>移除事件</button>}
         <button type="button" onClick={onClose}>取消</button>
-        <button type="button" className="button-gameplay-primary" disabled={!!problem} onClick={() => onApply(draft)}>采用按钮事件</button>
+        <button type="button" className="button-gameplay-primary" disabled={!!problem} onClick={() => onApply(draft)}>{story ? "采用条件与结果" : "采用按钮事件"}</button>
       </div>
     </footer>
   </WorkspaceDialog>;

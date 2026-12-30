@@ -13,7 +13,7 @@
 --reading-duration:var(--skin-motion-duration,450ms); --reading-distance:24px; border-style:solid;
 }
 .player-shell[data-player-skin] [data-reading-object][data-reading-object][data-reading-object="name"] { --reading-base-background:transparent; --reading-base-color:var(--skin-speaker); --reading-base-font:var(--skin-font-name); --reading-base-font-size:var(--skin-name-size); --reading-base-padding:0px; --reading-base-radius:0px; --reading-base-border-width:0px; }
-.player-shell[data-player-skin] [data-name-mode="badge"] [data-reading-object="name"] { --reading-base-background:var(--skin-window); --reading-base-padding:var(--skin-name-padding); --reading-base-radius:var(--skin-name-radius); --reading-base-border-width:1px; background-image:var(--skin-name-image); background-size:100% 100%; }
+.player-shell[data-player-skin] :is([data-name-mode="badge"],[data-name-mode="plate"]) [data-reading-object][data-reading-object="name"] { --reading-base-background:var(--skin-window); --reading-base-padding:var(--skin-name-padding); --reading-base-radius:var(--skin-name-radius); --reading-base-border-width:1px; background-image:var(--skin-name-image); background-size:100% 100%; }
 .player-shell[data-player-skin] [data-reading-object][data-reading-object][data-reading-object="choice"] { --reading-base-font-size:1em; --reading-base-font:var(--skin-font-ui); --reading-base-padding:14px 18px; --reading-base-radius:var(--skin-choice-radius); }
 .player-shell[data-player-skin] [data-reading-object="dialogue"] .player-dialogue__text { color:var(--reading-color,var(--skin-text)); font-family:var(--reading-font,var(--player-font-family)); font-size:calc(var(--reading-font-size,var(--skin-font-size)) * var(--gal-font-scale,1)); font-weight:var(--reading-font-weight,normal); text-align:var(--reading-align,left); }
 .player-shell[data-player-skin] [data-reading-object="choice"] > .player-typography-text {font-family:inherit;font-size:inherit;color:inherit;}
@@ -34,7 +34,7 @@
 .player-shell[data-player-skin] [data-reading-edit-selected] {outline:2px dashed var(--player-accent);outline-offset:4px;}
 .player-shell[data-player-skin][data-effective-reduce-motion="true"] [data-reading-object][data-reading-object] {animation:none !important;transition:none !important;}
 @media (prefers-reduced-motion:reduce) {.player-shell[data-player-skin] [data-reading-object][data-reading-object] {animation:none !important;transition:none !important;}}
-.player-shell[data-player-skin][data-settings-high-contrast="true"] [data-reading-object][data-reading-object], .player-shell[data-player-skin][data-settings-high-contrast="true"] [data-reading-object="dialogue"] .player-dialogue__text {background-color:#000 !important;color:#fff !important;border-color:#fff !important;background-image:none !important;border-image-source:none !important;}
+.player-shell[data-player-skin][data-settings-high-contrast="true"] [data-reading-object][data-reading-object]:not([data-dialogue-nameplate]), .player-shell[data-player-skin][data-settings-high-contrast="true"] [data-reading-object="dialogue"] .player-dialogue__text {background-color:#000 !important;color:#fff !important;border-color:#fff !important;background-image:none !important;border-image-source:none !important;}
 
 .player-shell[data-player-skin] [data-reading-object="choice"] {color:var(--reading-current-color,var(--reading-color,var(--reading-base-color))) !important;}
 .player-shell[data-player-skin][data-skin-button-images="true"] [data-reading-object="choice"] {--reading-base-color:var(--skin-button-text);}

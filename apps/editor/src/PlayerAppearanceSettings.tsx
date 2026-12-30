@@ -2,8 +2,13 @@ import { ButtonLookPackageDialog } from "./ButtonLookPackageDialog";
 import { ButtonLookBatchDialog } from "./ButtonLookBatchDialog";
 import { ButtonLookShelf } from "./ButtonLookShelf";
 import { SaveButtonLookDialog } from "./SaveButtonLookDialog";
+import { StoryStartSettings } from "./StoryStartSettings";
 import { WorkspaceDialog } from "./WorkspaceDialog";
+import { WEB_LAYOUT_METER_ARTWORK_LABELS } from "@world-studio/project-domain";
 import { PageWorkbenchSwitcher, type PageWorkbenchTarget } from './PageWorkbenchSwitcher';
+import { RouteMapSettingsDialog } from './RouteMapSettingsDialog';
+import { GameplayLayoutDialog } from './GameplayLayoutDialog';
+import type { GameplaySurface } from '@world-studio/project-domain';
 import type { PageObjectRequest } from './page-object-workbench';
 import { StudioIcon } from "./studio-icon";
 import { WEB_SAVE_BUTTON_DEFAULT_SCOPE, WEB_SAVE_BUTTON_SAMPLES, WEB_SAVE_BUTTON_KINDS, WEB_SAVE_BUTTON_ACTIONS, webSaveButtonScopeKey, type WebSaveButtonScope } from "@world-studio/project-domain";
@@ -18,6 +23,9 @@ import { AppearanceFlowLayoutDialog } from "./AppearanceFlowLayoutDialog";
 import { buttonTargetTakeKey, choiceButtonBatchTargets, choiceButtonTakeKey, customButtonBatchTargets, type BatchButtonTarget } from "./button-look-batch";
 import { choiceEffectBranches } from "./choice-option-effects";
 import { webLayoutViewportDevice } from "@world-studio/project-domain";
+import { SystemMenuDialog } from "./SystemMenuDialog";
+import { VariableListsDialog } from "./VariableListsDialog";
+import { ReadingFrameDialog } from "./ReadingFrameDialog";
 import { ReadingToolbarDialog } from './ReadingToolbarDialog';
 import {canCompareNativeObjectPresets} from './native-object-reuse';
 import type {WebLayoutViewportSize} from "@world-studio/project-domain";
@@ -84,7 +92,7 @@ interface AppearanceHistoryFeedback {action:"采用"|"撤销"|"重做";changes:r
 const normalized = (value: WebPlayerAppearance): WebPlayerAppearance & { skin: WebPlayerSkin } => ({ ...value, skin: value.skin ?? defaultWebPlayerSkin(value.theme, value.accent) });
 const withoutLibraries = (appearance: WebPlayerAppearance & { skin: WebPlayerSkin }) => {
   const { conversationFragments:_conversationFragments,conversationStyles:_conversationStyles,richFragments:_richFragments,listCompositions:_listCompositions,listStyles:_listStyles,componentGroups:_componentGroups,componentTemplates: _components, motionPresets: _motions, motionBundles: _bundles, keyframeFragments: _keyframes, interactionPresets: _interactions, readingObjectPresets: _reading, readingGroupPresets: _readingGroups, readingEffectPresets: _readingEffects, libraryOnly: _library, ...skin } = appearance.skin;
-  const { readingEvents: _readingEvents, readingToolbar: _readingToolbar, buttonLooks:_buttonLooks, screens, ...visualSkin } = skin;
+  const { readingEvents: _readingEvents, readingToolbar: _readingToolbar, buttonLooks:_buttonLooks, gameplayLayouts: _gameplayLayouts, screens, ...visualSkin } = skin;
   const {objectGroups:_nativeGroups,objectStyles:_nativeStyles,pinnedObjectPresets:_nativePins,nativeGroupTakeProfiles:_nativeProfiles,nativeObjectCustomization,...nativeVisual}=screens??defaultWebPlayerScreens();
   return JSON.stringify({ ...appearance, skin: {...visualSkin,screens:{
    ...nativeVisual,...(nativeObjectCustomization?.defaultLayoutSurfaces.length?{nativeObjectCustomization}:{}),
@@ -149,6 +157,9 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
   const restore=(state:DraftSnapshot)=>{setDraft(state.appearance);setDraftVariables(state.variables);};
   const [page, setPage] = useState<Page>("title"), [surface, setSurface] = useState<SkinPreviewSurface>("title");
   const [pageWorkbenchOpen, setPageWorkbenchOpen] = useState(false);
+  const [routeMapOpen, setRouteMapOpen] = useState(false);
+  const [gameplayLayout, setGameplayLayout] = useState<GameplaySurface>();
+  const [gameplayButtonTarget, setGameplayButtonTarget] = useState<AppearanceLocation["gameplayButton"]>();
   const [layoutOnly, setLayoutOnly] = useState(false);
   const [objectWorkbenchRequest, setObjectWorkbenchRequest] = useState<PageObjectRequest>();
   const [customWorkbenchPage, setCustomWorkbenchPage] = useState<string>();
@@ -171,6 +182,9 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
   const [nativeStylePreview,setNativeStylePreview]=useState<{screens:WebPlayerScreens;label:string;basis:typeof draft;surface:WebLayoutSurface;selection:string}|null>(null);
   const [readingMotionPreview, setReadingMotionPreview] = useState<LayoutMotionPreview | undefined>();
   const [readingEventOpen,setReadingEventOpen]=useState(false),[readingEventSource,setReadingEventSource]=useState<WebReadingEventSource>(),readingEventOrigin=useRef<HTMLButtonElement>(null);
+  const [systemOpen,setSystemOpen]=useState(false);
+  const [listsOpen,setListsOpen]=useState(false);
+  const [frameOpen,setFrameOpen]=useState(false);
   const [readingPageToolsOpen, setReadingPageToolsOpen] = useState(false);
   const [readingTarget, setReadingTarget] = useState<WebReadingObjectTarget>("dialogue"), [readingState, setReadingState] = useState<WebLayoutVisualState>("normal"), [readingReplay, setReadingReplay] = useState(0);
   const [skinName, setSkinName] = useState("我的游戏皮肤");
@@ -264,6 +278,10 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
   useEffect(() => { setLayoutState(activeFlowLayout?.state ?? (location?.surface === layoutSurface && (!location.componentId || location.componentId === layoutSelection) ? location.componentStyleState ?? "normal" : "normal")); }, [layoutSurface, layoutSelection, location, activeFlowLayout]);
   useEffect(() => {
     if (!location) return;
+    if (location.gameplayButton) {
+      setGameplayButtonTarget(location.gameplayButton);
+      setGameplayLayout(location.gameplayButton.surface);
+    }
     setLayoutOnly(false);
     setPage(location.page);
     if (location.page === "pages") {
@@ -305,6 +323,15 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
   };
   const openPageTarget = (target: PageWorkbenchTarget) => {
     setPageWorkbenchOpen(false);
+    if (target.kind === 'route-map') {
+      setRouteMapOpen(true);
+      return;
+    }
+    if (target.kind === 'gameplay') {
+      setGameplayButtonTarget(undefined);
+      setGameplayLayout(target.surface);
+      return;
+    }
     setLayoutCanvasEditing(false);
     inspector.current?.scrollTo?.({ top: 0 });
     if (target.kind === 'builtin') {
@@ -618,14 +645,14 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
   const before=snapshot();
   const originalObjects=draft.skin.screens?.objects;
   const next=await onImportSkin(plan,signal);
-  if((plan.contentKind==='native-group'||plan.contentKind==='layout-group')&&'purpose' in plan&&plan.purpose==='update'){
+  if('purpose' in plan&&((plan.contentKind==='native-group'||plan.contentKind==='layout-group')&&plan.purpose==='update'||plan.contentKind==='layout-group'&&plan.purpose==='apply')){
    rememberApplied(next);
    setDraft(normalized(readWebPlayerAppearance(next)??DEFAULT_WEB_PLAYER_APPEARANCE));
    setDraftVariables(next.variables);
    setUndo([...undo.slice(-39),before]);
    setRedo([]);
    setAppearanceHistoryFeedback(undefined);
-   setMessage('库内配方已局部更新，可整步撤销。请保存工程。');
+   setMessage(plan.purpose==='apply'?'组合已取用到本页，可整步撤销。请保存工程。':'库内配方已局部更新，可整步撤销。请保存工程。');
    return next;
   }
   setUndo([]);
@@ -811,7 +838,7 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
   });
  };
   const previewPage = layoutSurface ? skin.layout?.[layoutSurface] ?? (layoutSurface==="title"?defaultTitleLayout:layoutOnly?defaultWebPageLayout(layoutSurface):undefined) : undefined;
-  const layoutControls = layoutSurface ? <PlayerLayoutSettings onRespondToButton={layoutSurface==='reading'?(id,trigger)=>{readingEventOrigin.current=trigger;setReadingEventSource({kind:'button',pageId:'reading',componentId:id});setReadingEventOpen(true);}:undefined} embedded={page === "pages" || layoutOnly} objectWorkbench={layoutOnly?{request:objectWorkbenchRequest,onHandled:()=>setObjectWorkbenchRequest(undefined),onRegionPreset:layoutSurface==="title"||layoutSurface==="reading"?takeLayoutPreset:undefined}:undefined} {...(activeFlowLayout?{initialTask:"style" as const}:{})} onTitleRegionPreset={layoutSurface==="title"&&validation.project?openTitlePreset:undefined} presetHistory={presetHistory} presetPreviewSurface={surface === "choice" && layoutSurface === "reading" ? "choice" : undefined} containerPresets={skin.containerPresets??[]} presetRequest={layoutPresetRequest} onPresetRequestHandled={()=>setLayoutPresetRequest(undefined)} previewViewport={activeFlowLayout?.viewport??previewViewport} nativeContentScope={nativeContentScope} onNativeContentScope={setNativeContentScope} onPreviewNativeStyle={(screens,label)=>{if(!screens){setNativeStylePreview(null);return;}if(!layoutSurface)return;setLayoutCanvasEditing(false);setLayoutState(layoutState);setNativeStylePreview({screens,label,basis:draft,surface:layoutSurface,selection:layoutSelection});if(isCompactAppearancePreview())setPreviewRequest(value=>value+1);}} nativeObjects={activeFlowLayout?.object&&!nativeObjects.some(row=>row.id===activeFlowLayout.object?.id)?[activeFlowLayout.object,...nativeObjects]:nativeObjects} screens={skin.screens??defaultWebPlayerScreens()} onScreensChange={(screens,reportAdoption)=>edit({...draft,skin:{...skin,screens}},draftVariables,reportAdoption)} canvasEditing={layoutCanvasEditing} onCanvasEditingChange={setLayoutCanvasEditing} key={layoutSurface+":"+(activeFlowLayout?.serial??"")} project={authorProject} previewContext={validation.project} value={skin.layout ?? defaultWebPlayerLayout()} surface={layoutSurface} reader={reader} onImportComponent={importLayoutBundle} importBlocked={dirty || configurationLoading} onTransferBlockingChange={setBundleBlocking} selection={layoutSelection} setSelection={setLayoutSelection} batchSelection={layoutBatchSelection} onBatchSelection={setLayoutBatchSelection} layoutArea={layoutArea} device={layoutDevice} setDevice={setLayoutDevice} visualState={layoutState} onVisualStateChange={setLayoutState} onPreviewMotion={previewMotion} onPreviewExit={previewExit} onPreviewEmphasis={previewEmphasis} emphasisPreviewMode={triggerTest ? "triggers" : emphasisPreview !== undefined ? "effect" : "normal"} motionPresets={skin.motionPresets ?? []} onMotionPresetsChange={motionPresets => edit({ ...draft, skin: { ...skin, motionPresets } })} interactionPresets={skin.interactionPresets ?? []} onInteractionPresetsChange={interactionPresets => edit({ ...draft, skin: { ...skin, interactionPresets } })} requestedInteraction={interactionLocation?.surface === layoutSurface ? interactionLocation : undefined} onInteractionLocate={usage => { if (!usage.componentId) return; setInteractionLocation(usage); setLayoutSelections(values => ({ ...values, [usage.surface]: usage.componentId! })); setLayoutBatchSelections(current => { const next = { ...current }; delete next[usage.surface]; return next; }); selectPreviewSurface(usage.surface); }} componentGroups={skin.componentGroups??[]} onComponentGroupsChange={componentGroups=>edit({...draft,skin:{...skin,componentGroups}})} templates={skin.componentTemplates ?? []} onTemplatesChange={componentTemplates => edit({ ...draft, skin: { ...skin, componentTemplates } })} requestedTemplateId={location?.surface === layoutSurface ? location.componentTemplateId : undefined} requestedStyleState={location?.surface === layoutSurface ? location.componentStyleState : undefined} requestedContent={location?.surface === layoutSurface && location.focusLabel === "组件图片"} onOpenAssets={onOpenAssets} onChange={(layout,containerPresets,reportAdoption) => edit({ ...draft, skin: { ...skin, layout,...(containerPresets?{containerPresets}:{}) } },draftVariables,reportAdoption)} /> : null;
+  const layoutControls = layoutSurface ? <PlayerLayoutSettings onRespondToButton={layoutSurface==='reading'?(id,trigger)=>{readingEventOrigin.current=trigger;setReadingEventSource({kind:'button',pageId:'reading',componentId:id});setReadingEventOpen(true);}:undefined} embedded={page === "pages" || layoutOnly} objectWorkbench={layoutOnly?{request:objectWorkbenchRequest,onHandled:()=>setObjectWorkbenchRequest(undefined),onRegionPreset:layoutSurface==="title"||layoutSurface==="reading"?takeLayoutPreset:undefined}:undefined} {...(activeFlowLayout?{initialTask:"style" as const}:{})} onTitleRegionPreset={layoutSurface==="title"&&validation.project?openTitlePreset:undefined} presetHistory={presetHistory} presetPreviewSurface={surface === "choice" && layoutSurface === "reading" ? "choice" : undefined} containerPresets={skin.containerPresets??[]} presetRequest={layoutPresetRequest} onPresetRequestHandled={()=>setLayoutPresetRequest(undefined)} previewViewport={activeFlowLayout?.viewport??previewViewport} nativeContentScope={nativeContentScope} onNativeContentScope={setNativeContentScope} onPreviewNativeStyle={(screens,label)=>{if(!screens){setNativeStylePreview(null);return;}if(!layoutSurface)return;setLayoutCanvasEditing(false);setLayoutState(layoutState);setNativeStylePreview({screens,label,basis:draft,surface:layoutSurface,selection:layoutSelection});if(isCompactAppearancePreview())setPreviewRequest(value=>value+1);}} nativeObjects={activeFlowLayout?.object&&!nativeObjects.some(row=>row.id===activeFlowLayout.object?.id)?[activeFlowLayout.object,...nativeObjects]:nativeObjects} screens={skin.screens??defaultWebPlayerScreens()} onScreensChange={(screens,reportAdoption)=>edit({...draft,skin:{...skin,screens}},draftVariables,reportAdoption)} canvasEditing={layoutCanvasEditing} onCanvasEditingChange={setLayoutCanvasEditing} key={layoutSurface+":"+(activeFlowLayout?.serial??"")} project={authorProject} previewContext={validation.project} value={skin.layout ?? defaultWebPlayerLayout()} surface={layoutSurface} reader={reader} onImportComponent={importLayoutBundle} importBlocked={dirty || configurationLoading} onTransferBlockingChange={setBundleBlocking} selection={layoutSelection} setSelection={setLayoutSelection} batchSelection={layoutBatchSelection} onBatchSelection={setLayoutBatchSelection} layoutArea={layoutArea} device={layoutDevice} setDevice={setLayoutDevice} visualState={layoutState} onVisualStateChange={setLayoutState} onPreviewMotion={previewMotion} onPreviewExit={previewExit} onPreviewEmphasis={previewEmphasis} emphasisPreviewMode={triggerTest ? "triggers" : emphasisPreview !== undefined ? "effect" : "normal"} motionPresets={skin.motionPresets ?? []} onMotionPresetsChange={motionPresets => edit({ ...draft, skin: { ...skin, motionPresets } })} interactionPresets={skin.interactionPresets ?? []} onInteractionPresetsChange={interactionPresets => edit({ ...draft, skin: { ...skin, interactionPresets } })} requestedInteraction={interactionLocation?.surface === layoutSurface ? interactionLocation : undefined} onInteractionLocate={usage => { if (!usage.componentId) return; setInteractionLocation(usage); setLayoutSelections(values => ({ ...values, [usage.surface]: usage.componentId! })); setLayoutBatchSelections(current => { const next = { ...current }; delete next[usage.surface]; return next; }); selectPreviewSurface(usage.surface); }} componentGroups={skin.componentGroups??[]} onComponentGroupsChange={componentGroups=>edit({...draft,skin:{...skin,componentGroups}})} templates={skin.componentTemplates ?? []} onTemplatesChange={componentTemplates => edit({ ...draft, skin: { ...skin, componentTemplates } })} requestedTemplateId={location?.surface === layoutSurface ? location.componentTemplateId : undefined} requestedStyleState={location?.surface === layoutSurface ? location.componentStyleState : undefined} requestedContent={location?.surface === layoutSurface && (location.focusLabel === "组件图片" || Object.values(WEB_LAYOUT_METER_ARTWORK_LABELS).some(label => label === location.focusLabel))} onOpenAssets={onOpenAssets} onChange={(layout,containerPresets,reportAdoption) => edit({ ...draft, skin: { ...skin, layout,...(containerPresets?{containerPresets}:{}) } },draftVariables,reportAdoption)} /> : null;
   const pageStyleImport = (id: string) => onImportSkin && <PlayerSkinBundleTools key={id} project={authorProject} appearance={draft}
     name={skinName} reader={reader} initialPageId={id} initialViewport={previewViewport}
     importBlocked={dirty||configurationLoading} onCommit={onImportSkin} onBlockingChange={setBundleBlocking} />;
@@ -845,6 +872,10 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
           <button ref={layoutOnlyEntry} type="button" aria-pressed={layoutOnly} onClick={()=>{setLayoutOnly(true);inspector.current?.scrollTo?.({top:0});}}>布局与图层</button>
         </nav>}
         {layoutOnly && layoutSurface ? <div className="skin-page-workbench-layout" role="region" aria-label="布局与图层">{layoutControls}</div> : <>
+        {page === "pages" && <button className="rf-open" type="button" aria-haspopup="dialog" onClick={()=>setSystemOpen(true)}>
+          {skin.systemMenu?"编辑系统菜单":"布置系统菜单"}</button>}
+        {page === "pages" && <button className="rf-open" type="button" aria-haspopup="dialog" onClick={()=>setListsOpen(true)}>
+          {skin.variableLists?"编辑可变列表":"布置可变列表"}</button>}
         {page === "pages" && <PlayerOtherScreenSettings
           screens={skin.screens ?? defaultWebPlayerScreens()} selected={selectedScreen}
           onSelect={id => { setSelectedScreen(id); setSurface(id === "additional" ? additionalLayoutSurface : id); }}
@@ -866,13 +897,47 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
             {buttonLookShelf("saveAction")}
           </>}
         />}
-        {page === "reading" && <><PlayerReadingObjectSettings pageTools={<div className="reading-bundle-header-actions"><button ref={readingPageToolsEntry} type="button" aria-haspopup="dialog" onClick={() => setReadingPageToolsOpen(true)}><StudioIcon name="settings" />阅读页面工具</button><ReadingTextPresetBundleTools project={authorProject} skin={skin} reader={reader} blocked={dirty || configurationLoading} onCommit={onImportSkin} onImported={acceptTextPresetBundle} onBlockingChange={setTextPresetBundleBlocking} /></div>} onEditRecipe={validation.project?openReadingRecipe:undefined} onCompareGroups={validation.project?(group,trigger)=>openReadingSelection(trigger,undefined,group):undefined} onSelectionPreset={validation.project?openReadingSelection:undefined} presetRequest={readingPresetRequest} onPresetRequestHandled={()=>setReadingPresetRequest(undefined)} onQuickBarPreset={validation.project?trigger=>openReadingViewport(trigger,"secondary"):undefined} onCustomizeChoice={(target,trigger,startAtPresets)=>{choiceCustomizationReturn.current=trigger;setChoiceCustomization({target,...(startAtPresets?{startAtPresets}:{})});}} reader={reader} onObjectPreview={previewReadingObject} projectForReadingPreview={projectForReadingPreview} device={layoutDevice} onDevice={setLayoutDevice} onEditLayout={() => { setSurface("reading"); setLayoutSelection("primary"); if (readingExtras.current) { readingExtras.current.scrollIntoView?.({ block: "nearest" }); } }} project={authorProject} skin={skin} target={readingTarget} state={readingState} onSelect={selectReadingObject} onState={state => { setReadingMotionPreview(undefined); setReadingState(state); }} onMotionPreview={setReadingMotionPreview} onReplay={() => setReadingReplay(value => value + 1)} onAdoptPreset={next=>edit({...draft,skin:next},draftVariables,true)} onChange={next => edit({ ...draft, skin: next })} onOpenAssets={onOpenAssets} /><ReadingGroupBundleTools project={authorProject} skin={skin} reader={reader} blocked={dirty||configurationLoading} initialViewport={previewViewport} onCommit={onImportSkin} onImported={acceptReadingBundle} onBlockingChange={setReadingBundleBlocking} /><div ref={readingExtras} className="skin-reading-extras"><h4>自由布局与附加组件</h4>{layoutControls}</div></>}
+        {page === "reading" && <>
+        <button className="rf-open" type="button" aria-haspopup="dialog" onClick={()=>setFrameOpen(true)}>
+          {skin.readingFrame?"编辑阅读构图":"布置阅读画面"}</button>
+        <PlayerReadingObjectSettings pageTools={<div className="reading-bundle-header-actions"><button ref={readingPageToolsEntry} type="button" aria-haspopup="dialog" onClick={() => setReadingPageToolsOpen(true)}><StudioIcon name="settings" />阅读页面工具</button><ReadingTextPresetBundleTools project={authorProject} skin={skin} reader={reader} blocked={dirty || configurationLoading} onCommit={onImportSkin} onImported={acceptTextPresetBundle} onBlockingChange={setTextPresetBundleBlocking} /></div>} onEditRecipe={validation.project?openReadingRecipe:undefined} onCompareGroups={validation.project?(group,trigger)=>openReadingSelection(trigger,undefined,group):undefined} onSelectionPreset={validation.project?openReadingSelection:undefined} presetRequest={readingPresetRequest} onPresetRequestHandled={()=>setReadingPresetRequest(undefined)} onQuickBarPreset={validation.project?trigger=>openReadingViewport(trigger,"secondary"):undefined} onCustomizeChoice={(target,trigger,startAtPresets)=>{choiceCustomizationReturn.current=trigger;setChoiceCustomization({target,...(startAtPresets?{startAtPresets}:{})});}} reader={reader} onObjectPreview={previewReadingObject} projectForReadingPreview={projectForReadingPreview} device={layoutDevice} onDevice={setLayoutDevice} onEditLayout={() => { setSurface("reading"); setLayoutSelection("primary"); if (readingExtras.current) { readingExtras.current.scrollIntoView?.({ block: "nearest" }); } }} project={authorProject} skin={skin} target={readingTarget} state={readingState} onSelect={selectReadingObject} onState={state => { setReadingMotionPreview(undefined); setReadingState(state); }} onMotionPreview={setReadingMotionPreview} onReplay={() => setReadingReplay(value => value + 1)} onAdoptPreset={next=>edit({...draft,skin:next},draftVariables,true)} onChange={next => edit({ ...draft, skin: next })} onOpenAssets={onOpenAssets} /><ReadingGroupBundleTools project={authorProject} skin={skin} reader={reader} blocked={dirty||configurationLoading} initialViewport={previewViewport} onCommit={onImportSkin} onImported={acceptReadingBundle} onBlockingChange={setReadingBundleBlocking} /><div ref={readingExtras} className="skin-reading-extras"><h4>自由布局与附加组件</h4>{layoutControls}</div></>}
         {page === "reading" && <button type="button" className="skin-panel-command"
           aria-haspopup="dialog" onClick={() => setBackgroundEditor("reading")}>编辑页面背景</button>}
         {page === "title" && <><div className="skin-title-overview">
           <div className="skin-section-heading"><h4>标题画面</h4></div>
+          <label>全作横屏画幅<select aria-label="全作横屏画幅" value={draft.landscapeFrame ?? "card"} onChange={event => {
+            const { landscapeFrame: _previous, ...appearance } = draft;
+            edit(event.currentTarget.value === "fit" ? { ...appearance, landscapeFrame: "fit" } : appearance);
+          }}><option value="card">带边框的舞台</option><option value="fit">等比铺满窗口，余边留黑</option></select></label>
           <button type="button" className="skin-panel-command" aria-haspopup="dialog" onClick={() => setBackgroundEditor("title")}>编辑页面背景</button>
           <label>开始按钮文字<input aria-label="开始按钮文字" maxLength={24} value={skin.title.startLabel} onChange={event => group("title", { startLabel: event.target.value })} /></label>
+          <label>标题与选章构图<select aria-label="标题与选章构图" value={skin.title.composition ?? "window"} onChange={event => {
+            const {composition: _old, ...title} = skin.title;
+            const value = event.currentTarget.value;
+            edit({...draft,skin:{...skin,title:value === "poster" || value === "sidebar" || value === "stack" ? {...title,composition:value} : title}});
+          }}><option value="window">标题卡片与段落列表</option><option value="poster">横排菜单与章节海报</option><option value="sidebar">左侧纵排菜单与段落列表</option><option value="stack">全景封面与左侧按钮组</option></select></label>
+          {skin.title.composition && <label>标题标志图<select aria-label="标题标志图" value={skin.title.logoAssetId ?? ""} onChange={event => {
+            const {logoAssetId: _previous, ...title} = skin.title;
+            const image = event.currentTarget.value;
+            edit({...draft, skin:{...skin, title:image ? {...title, logoAssetId:image} : title}});
+          }}>{imageOptions(skin.title.logoAssetId ?? "")}</select></label>}
+          {skin.title.composition && <label>标题前景图<select aria-label="标题前景图" value={skin.title.foreground?.assetId ?? ""} onChange={event => {
+            const id = event.currentTarget.value;
+            const {foreground, ...title} = skin.title;
+            edit({...draft, skin:{...skin, title:id ? {...title, foreground:{align:"right", width:55, ...foreground, assetId:id}} : title}});
+          }}>{imageOptions(skin.title.foreground?.assetId ?? "")}</select></label>}
+          {skin.title.composition && skin.title.foreground && <div className="skin-title-fields">
+            <label>前景位置<select aria-label="标题前景位置" value={skin.title.foreground.align}
+              onChange={event => group("title", {foreground:{...skin.title.foreground!, align:event.currentTarget.value as "left" | "center" | "right"}})}>
+              <option value="left">靠左</option><option value="center">居中</option><option value="right">靠右</option>
+            </select></label>
+            <label>前景最大宽度 · {skin.title.foreground.width}%<input type="range" aria-label="标题前景最大宽度" min="10" max="100" value={skin.title.foreground.width}
+              onChange={event => group("title", {foreground:{...skin.title.foreground!, width:event.currentTarget.valueAsNumber}})}/></label>
+          </div>}
+          <StoryStartSettings project={authorProject} entries={draft.storyStarts ?? []} posters={skin.title.composition === "poster"} direct={draft.newGameEntry === "first"} directory={draft.storyStartLayout === "directory"} onChange={(storyStarts, direct, directory) => {
+            const { storyStarts: _previous, newGameEntry: _mode, storyStartLayout: _directory, ...appearance } = draft;
+            edit(storyStarts.length ? { ...appearance, storyStarts, ...(directory ? {storyStartLayout:"directory" as const} : {}), ...(direct ? {newGameEntry:"first" as const} : {}) } : appearance);
+          }} />
           <label>标题简介<textarea aria-label="标题简介" maxLength={200} rows={2} value={draft.titleTagline} onChange={event => edit({ ...draft, titleTagline: event.target.value })} /></label>
           <label>标题封面<select aria-label="标题封面" value={draft.coverAssetId} onChange={event => edit({ ...draft, coverAssetId: event.target.value })}>{imageOptions(draft.coverAssetId)}</select></label>
           <div className="skin-title-fields">
@@ -898,6 +963,32 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
       current={page === 'custom' ? {kind:'custom',...(customWorkbenchPage?{pageId:customWorkbenchPage}:{})}
         : page === 'title' || page === 'reading' || page === 'pages' ? {kind:'builtin',surface} : undefined}
       onChoose={openPageTarget} onClose={closePageWorkbench}/>}
+    {routeMapOpen && <RouteMapSettingsDialog project={authorProject} initial={skin.routeMap}
+      onClose={() => {
+        setRouteMapOpen(false);
+        requestAnimationFrame(() => pageWorkbenchEntry.current?.focus({ preventScroll: true }));
+      }}
+      onApply={routeMap => {
+        edit({ ...draft, skin: { ...skin, routeMap } });
+        setMessage('已采用路线图，应用玩家外观后可保存到工程。');
+        setRouteMapOpen(false);
+        requestAnimationFrame(() => pageWorkbenchEntry.current?.focus({ preventScroll: true }));
+      }}/>}
+    {gameplayLayout && <GameplayLayoutDialog key={gameplayButtonTarget ? JSON.stringify(gameplayButtonTarget) : gameplayLayout}
+      surface={gameplayLayout} project={authorProject} reader={reader} initialButton={gameplayButtonTarget}
+      initial={skin.gameplayLayouts?.[gameplayLayout]} onClose={() => {
+        setGameplayLayout(undefined);
+        requestAnimationFrame(() => pageWorkbenchEntry.current?.focus({ preventScroll: true }));
+      }} onApply={profiles => {
+        const { gameplayLayouts, ...rest } = skin;
+        const layouts = { ...gameplayLayouts };
+        if (profiles) layouts[gameplayLayout] = profiles;
+        else delete layouts[gameplayLayout];
+        edit({ ...draft, skin: { ...rest, ...(Object.keys(layouts).length ? { gameplayLayouts: layouts } : {}) } });
+        setMessage('已采用布局，应用玩家外观后可保存到工程。');
+        setGameplayLayout(undefined);
+        requestAnimationFrame(() => pageWorkbenchEntry.current?.focus({ preventScroll: true }));
+      }}/>}
     {backgroundEditor && <PageBackgroundDialog key={backgroundEditor} project={authorProject} appearance={draft} surface={backgroundEditor}
       reader={reader} viewport={previewViewport} onOpenAssets={onOpenAssets} onDraftChange={setBackgroundDirty} onClose={() => setBackgroundEditor(undefined)}
       onApply={images => {
@@ -1090,6 +1181,24 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
     {readingEventOpen && <ReadingEventDialog project={authorProject} skin={skin} reader={reader} initialEvent={readingEventSource}
       onClose={() => { setReadingEventOpen(false);setReadingEventSource(undefined);const trigger=readingEventOrigin.current;readingEventOrigin.current=null;requestAnimationFrame(() => (trigger?.isConnected?trigger:readingPageToolsEntry.current)?.focus({ preventScroll: true })); }}
       onApply={plan => edit({ ...draft, skin: plan.skin }, plan.variables)} />}
+    {systemOpen && <SystemMenuDialog initial={skin.systemMenu} project={authorProject} reader={reader ?? null}
+      onClose={()=>setSystemOpen(false)} onApply={config=>{
+        const {systemMenu:_previous,...rest}=skin;
+        edit({...draft,skin:config ? {...rest,systemMenu:config} : rest});
+        setSystemOpen(false);
+      }}/>}
+    {listsOpen && <VariableListsDialog initial={skin.variableLists} project={authorProject} reader={reader ?? null}
+      onClose={()=>setListsOpen(false)} onApply={config=>{
+        const {variableLists:_previous,...rest}=skin;
+        edit({...draft,skin:config ? {...rest,variableLists:config} : rest});
+        setListsOpen(false);
+      }}/>}
+    {frameOpen && <ReadingFrameDialog skin={skin} project={authorProject} reader={reader ?? null}
+      onClose={()=>setFrameOpen(false)} onApply={frame=>{
+        const {readingFrame:_previous,...rest}=skin;
+        edit({...draft,skin:frame ? {...rest,readingFrame:frame} : rest});
+        setFrameOpen(false);
+      }}/>}
     {readingToolbarOpen && <ReadingToolbarDialog project={authorProject} appearance={draft} reader={reader}
       initialViewport={toolbarViewportOverride??previewViewport} initialButton={toolbarButtonOverride} startAtPresets={readingToolbarOpen==="presets"} onClose={closeReadingToolbar}
       importBlocked={dirty||configurationLoading} onCommit={onImportSkin}
@@ -1118,6 +1227,8 @@ export function PlayerAppearanceSettings({ project, onChange, onDirtyChange, rea
       <button type="button" aria-label="应用玩家外观" disabled={!dirty || !!validation.error || configurationLoading || !!activeReadingReuse} onClick={() => {
         if(!validation.project)return;
         rememberApplied(validation.project);
+        setDraft(normalized(readWebPlayerAppearance(validation.project) ?? DEFAULT_WEB_PLAYER_APPEARANCE));
+        setDraftVariables(validation.project.variables);
         onChange(validation.project);
         setAppearanceHistoryFeedback(undefined);
         setMessage(draftVariables.variables.some(v=>!project.variables.variables.some(saved=>saved.id===v.id))?"玩家外观和新变量已应用。保存工程后，导出的游戏使用这套外观。":"玩家外观已应用。保存工程后，导出的游戏使用这套外观。");

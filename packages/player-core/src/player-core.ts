@@ -5,7 +5,7 @@ import {
   type CompilerArtifactsV1,
   type CompilerDiagnostic
 } from "@world-studio/project-compiler";
-import { verifiedWebSaveSourceHashes, applyWebLayoutVariableActions, sha256, type WebLayoutInteraction, type CanonicalProject, type JsonObject, type JsonValue } from "@world-studio/project-domain";
+import { verifiedWebSaveSourceHashes, applyWebLayoutVariableActions, sha256, type WebLayoutInteraction, type CanonicalProject, type ItemSourceFeedbackReceipt, type JsonObject, type JsonValue } from "@world-studio/project-domain";
 import {
   RUNTIME_VERSION,
   compactRuntimeHistoryV1,
@@ -21,6 +21,8 @@ import {
   loadRuntimeSessionSaveV1,
   mergeRuntimeMetaProgressV1,
   mergeRuntimeHistoryMetaProgressV1,
+  planRuntimeItemUseV1,
+  type RuntimeItemUseV1,
   validateRuntimeMetaProgressV1,
   runtimeStateHashV1,
   traceRuntimeSceneEntriesV1,
@@ -85,6 +87,7 @@ export interface PlayerCoreState {
   readonly playback: PlayerCorePlaybackSnapshotV1;
   readonly hostState: RuntimePresentationHostStateV1;
   readonly currentEvent: RuntimeEventV1 | null;
+  readonly itemSourceFeedback?: ItemSourceFeedbackReceipt | undefined;
   readonly checkpointSaveCandidates: readonly PlayerCheckpointSaveCandidateV1[];
   readonly deferredCheckpointSaveCandidates: readonly PlayerDeferredCheckpointSaveCandidateV1[];
   readonly checkpointSaveMode: "immediate" | "deferred";
@@ -292,21 +295,24 @@ export interface PlayerCoreEffectOperationSnapshotV1 {
 
 export type PlayerCoreIntentV1 =
   | { readonly kind: "primary" }
-  | { readonly kind: "select-choice"; readonly optionId: string }
+  | { readonly kind: "select-choice"; readonly optionId: string; readonly itemId?: string; readonly targetId?: string }
   | { readonly kind: "cancel" }
   | { readonly kind: "back" }
   | { readonly kind: "forward" }
   | { readonly kind: "history-back-to"; readonly entryId: string }
+  | { readonly kind: "route-back-to"; readonly entryId: string }
   | { readonly kind: "enter-scene-replay"; readonly replayId: string }
   | { readonly kind: "exit-scene-replay" }
-  | { readonly kind: "restart" };
+  | { readonly kind: "restart" }
+  | { readonly kind: "start-at"; readonly sceneId: string };
 
 function idlePlayback(): PlayerCorePlaybackSnapshotV1 {
   return { schemaVersion: 1, mode: "normal", skipActivation: null, speed: "normal", stopReason: null, executedInstructions: 0, accumulatedInstructions: 0, autoAdvanceDelayMilliseconds: null };
 }
 
 function resetPlayback(state: PlayerCoreState): PlayerCoreState {
-  return { ...state, schedulerSession: null, playback: idlePlayback() };
+  const { itemSourceFeedback: _previous, ...next } = state;
+  return { ...next, schedulerSession: null, playback: idlePlayback() };
 }
 
 function effectSnapshot(effect: import("@world-studio/runtime").RuntimeEffectIntentV1): PlayerCoreEffectSnapshotV1 {
@@ -490,7 +496,7 @@ export function createPlayerCore(project: CanonicalProject, historyPolicy: Playe
 
 type PlayerCoreExecutionStateV1 = Pick<PlayerCoreState,
   'status' | 'projectId' | 'runtimeState' | 'historySession' | 'hostState' | 'replaySession' | 'replayEntries' |
-  'checkpointSaveMode' | 'checkpointSaveCandidates' | 'deferredCheckpointSaveCandidates' | 'currentEvent' | 'diagnostics'> & {
+  'checkpointSaveMode' | 'checkpointSaveCandidates' | 'deferredCheckpointSaveCandidates' | 'currentEvent' | 'itemSourceFeedback' | 'diagnostics'> & {
   readonly artifacts: PlayerReplayArtifactsV1 | null;
 };
 
@@ -504,7 +510,9 @@ function drivePlayerCore<T extends PlayerCoreExecutionStateV1>(base: T, initialH
   const replayEntries = captureReplayEntries(base, historySession, initialHistory.cursor, hostState);
   const checkpointSaveCandidates: PlayerCheckpointSaveCandidateV1[] = [];
   const deferredCheckpointSaveCandidates: PlayerDeferredCheckpointSaveCandidateV1[] = [];
+  let itemSourceFeedback: ItemSourceFeedbackReceipt | undefined;
   for (const step of result.steps) {
+    itemSourceFeedback = step.itemSourceFeedback ?? itemSourceFeedback;
     hostState = consumeRuntimePresentationEffectsV1(hostState, step.effects);
     if (step.event?.kind === "checkpoint-reached") {
       const candidate = checkpointCandidateAtCursor(artifacts, historySession, step.cursor, base.checkpointSaveMode);
@@ -518,7 +526,9 @@ function drivePlayerCore<T extends PlayerCoreExecutionStateV1>(base: T, initialH
       else checkpointSaveCandidates.push(candidate);
     }
   }
-  const current = { ...base, runtimeState, historySession, hostState, replayEntries, currentEvent: result.event, checkpointSaveCandidates, deferredCheckpointSaveCandidates };
+  if (result.diagnostics.length) itemSourceFeedback = undefined;
+  const current = { ...base, runtimeState, historySession, hostState, replayEntries, currentEvent: result.event, checkpointSaveCandidates, deferredCheckpointSaveCandidates,
+    ...(itemSourceFeedback || base.itemSourceFeedback ? { itemSourceFeedback } : {}) };
   if (result.diagnostics.length > 0) {
     return { ...current, status: "error", currentEvent: null, diagnostics: [...base.diagnostics, ...result.diagnostics.map(runtimeDiagnostic)] };
   }
@@ -538,13 +548,14 @@ export type LoadPlayerCoreSessionSaveResultV1 =
   | { readonly ok: true; readonly state: PlayerCoreState; readonly artifactHash: string; readonly savedBuildId: string; readonly compatibility: "current" | "verified-previous"; readonly savedRuntimeStateHash: string; readonly savedSceneId: string }
   | { readonly ok: false; readonly diagnostics: readonly PlayerCoreDiagnostic[] };
 
-export function startPlayerCore(state: PlayerCoreState, project: CanonicalProject): PlayerCoreState {
+export function startPlayerCore(state: PlayerCoreState, project: CanonicalProject, entrySceneId?: string): PlayerCoreState {
   if (state.status !== "title" || state.artifacts === null) return state;
   if (project.manifest.projectId !== state.projectId) return playerError(state, "PLAYER_PROJECT_MISMATCH", "Player Core project identity changed before Start");
   const created = createRuntimeState(state.artifacts.story, {
     buildId: state.artifacts.manifest.buildId,
     executionId: `player.${state.artifacts.manifest.buildId.slice(0, 24)}`,
     progressScopeId: "player",
+    ...(entrySceneId !== undefined ? { entrySceneId } : {}),
     initialVariables: initialVariables(project)
   });
   if (!created.ok) return { ...state, status: "error", diagnostics: [...state.diagnostics, ...created.diagnostics.map(runtimeDiagnostic)] };
@@ -564,24 +575,85 @@ export function advancePlayerCore(state: PlayerCoreState): PlayerCoreState {
     : state;
 }
 
-export function selectPlayerCoreChoice(state: PlayerCoreState, optionId: string): PlayerCoreState {
+export function selectPlayerCoreChoice(state: PlayerCoreState, optionId: string, itemId?: string, targetId?: string): PlayerCoreState {
   const pending = state.runtimeState?.pendingChoice ?? null;
   if (state.status !== "waiting-choice" || state.runtimeState === null || pending === null) return state;
   if (pending.options.some(option=>option.optionId === optionId && option.disabled)) return state;
   if (!pending.options.some((option) => option.optionId === optionId)) return playerError(state, "PLAYER_CHOICE_MISSING", `Choice option does not exist: ${optionId}`);
+  if (itemId && state.artifacts) {
+    const scene = state.artifacts.story.scenes.find(row => row.sceneId === pending.sceneId);
+    const commands = scene?.instructions[pending.instructionIndex]?.operands.itemCommands;
+    if (Array.isArray(commands)) for (const command of commands) {
+      if (!command || typeof command !== "object" || Array.isArray(command) || !("optionId" in command) ||
+        command.optionId !== optionId || typeof command.commandId !== "string" || !Array.isArray(command.routes)) continue;
+      const usesRule = command.routes.some((route: unknown) => route && typeof route === "object" && !Array.isArray(route) &&
+        ("targetId" in route || "itemId" in route && route.itemId === itemId && "outcomes" in route && Array.isArray(route.outcomes)));
+      if (targetId || usesRule) return applyPlayerCoreItemUseV1(state, {
+        commandId: command.commandId, itemId, optionId, ...(targetId ? { targetId } : {}),
+      })?.state ?? state;
+    }
+  }
+  const history = state.historySession;
+  if (history === null) return playerError(state, "PLAYER_HISTORY_MISSING", "Player Core has no Runtime History Session");
+  const recorded = history.entries[history.cursor]?.input;
+  if (recorded?.kind === "choiceSelected" && recorded.requestId === pending.requestId &&
+      recorded.expectedStateRevision === state.runtimeState.stateRevision &&
+      recorded.optionId === optionId && recorded.itemId === itemId) {
+    return forwardPlayerCore(state);
+  }
+  // Returning to the same choice can reuse its original sequence number. Use
+  // the trip's receipt to distinguish identical selections on separate trips.
+  let routeTripId: string | undefined;
+  if (state.artifacts?.story.variableLifecycle?.itemRouteCarryVariables?.length) {
+    const receipts = state.runtimeState.inputReceipts;
+    for (let index = receipts.length - 1; index >= 0; index--) {
+      const input = receipts[index]!.input;
+      if (input.kind !== "variablesChanged" || !input.routeCarry) continue;
+      routeTripId = input.inputId;
+      break;
+    }
+  }
+  const inputId = itemId === undefined
+    ? routeTripId
+      ? `player.choice.${sha256(JSON.stringify([routeTripId, state.runtimeState.nextInputSequence, pending.requestId, optionId]))}`
+      : `player.input.${state.runtimeState.nextInputSequence}.choice.${optionId}`
+    : `player.item.${sha256(JSON.stringify([pending.requestId, optionId, itemId, state.runtimeState.stateRevision,
+        history.entries.at(-1)?.entryId, history.archives.at(-1)?.archiveId]))}`;
   const input: RuntimeInputV1 = {
     schemaVersion: 1,
     kind: "choiceSelected",
-    inputId: `player.input.${state.runtimeState.nextInputSequence}.choice.${optionId}`,
+    inputId,
     executionId: state.runtimeState.executionId,
     expectedStateRevision: state.runtimeState.stateRevision,
     logicalSequence: pending.logicalSequence,
     requestId: pending.requestId,
     instructionId: pending.instructionId,
-    optionId
+    optionId, ...(itemId === undefined ? {} : {itemId})
   };
-  if (state.historySession === null) return playerError(state, "PLAYER_HISTORY_MISSING", "Player Core has no Runtime History Session");
-  return drivePlayerCore(resetPlayback(state), state.historySession, input);
+  return drivePlayerCore(resetPlayback(state), history, input);
+}
+
+export function applyPlayerCoreItemUseV1(state: PlayerCoreState, use: RuntimeItemUseV1) {
+  const runtime = state.runtimeState, history = state.historySession, program = state.artifacts?.story;
+  if (!runtime || !history || !program || !["presenting", "waiting-choice"].includes(state.status)) return null;
+  const plan = planRuntimeItemUseV1(program, runtime, use);
+  if (!plan) return null;
+  const input: RuntimeInputV1 = {
+    kind: "variablesChanged", schemaVersion: 1, instructionId: plan.instructionId,
+    inputId: `player.use.${sha256(JSON.stringify([runtime.executionId,runtime.stateRevision,history.entries.at(-1)?.entryId,history.archives.at(-1)?.archiveId,use]))}`,
+    executionId: runtime.executionId, expectedStateRevision: runtime.stateRevision,
+    logicalSequence: runtime.nextInputSequence, updates: [], itemUse: use,
+  };
+  const feedback = { feedback: plan.feedback, ...(plan.feedbackLook ? { feedbackLook: plan.feedbackLook } : {}),
+    ...(plan.feedbackStage ? { feedbackStage: plan.feedbackStage } : {}) };
+  if (plan.target) {
+    const next = drivePlayerCore(resetPlayback(state), history, input);
+    return next.status === "error" ? null : { state: next, ...feedback, stays: false };
+  }
+  const moved = advanceRuntimeHistoryV1(program, history, { input });
+  if (moved.diagnostics.length || moved.session === history) return null;
+  return { state: { ...state, runtimeState: moved.state, historySession: moved.session },
+    ...feedback, stays: true };
 }
 
 export function settlePlayerCoreEffect(state: PlayerCoreState, outcome: "complete" | "cancel"): PlayerCoreState {
@@ -713,6 +785,7 @@ export function schedulePlayerCorePlaybackV1(state: PlayerCoreState, policy: Pla
   let scheduler = created.session;
   let current = state;
   let executedInstructions = 0;
+  let itemSourceFeedback: ItemSourceFeedbackReceipt | undefined;
   let checkpointSaveCandidates = [...state.checkpointSaveCandidates];
   // The Web host takes ownership at each rendered boundary. Do not keep every
   // old checkpoint prefix alive throughout a long automatic reading session.
@@ -720,6 +793,7 @@ export function schedulePlayerCorePlaybackV1(state: PlayerCoreState, policy: Pla
   for (let step = 0; step < MAX_PLAYER_DRIVE_STEPS; step += 1) {
     const beforeCursor = scheduler.history.cursor;
     const result = scheduleRuntimeBatchV1(state.artifacts.story, scheduler, policy);
+    itemSourceFeedback = result.itemSourceFeedback ?? itemSourceFeedback;
     const replayEntries = captureReplayEntries(current, result.session.history, beforeCursor, current.hostState);
     scheduler = result.session;
     executedInstructions += result.executedInstructions;
@@ -741,6 +815,7 @@ export function schedulePlayerCorePlaybackV1(state: PlayerCoreState, policy: Pla
       schedulerSession: scheduler,
       hostState,
       currentEvent: event,
+      ...(itemSourceFeedback || state.itemSourceFeedback ? { itemSourceFeedback } : {}),
       checkpointSaveCandidates,
       deferredCheckpointSaveCandidates,
       replayEntries,
@@ -765,7 +840,7 @@ export function schedulePlayerCorePlaybackV1(state: PlayerCoreState, policy: Pla
 function eventAtHistoryCursor(history: RuntimeHistorySessionV1): RuntimeEventV1 | null {
   for (let i = history.cursor - 1; i >= 0; i--) {
     const entry = history.entries[i]!;
-    if (entry.input?.kind !== "variablesChanged") return entry.event;
+    if (entry.input?.kind !== "variablesChanged" || entry.event) return entry.event;
   }
   return null;
 }
@@ -880,7 +955,9 @@ export function enterPlayerCoreReplayV1(state: PlayerCoreState, replayId: string
 }
 
 export function exitPlayerCoreReplayV1(state: PlayerCoreState): PlayerCoreState {
-  return state.replaySession === null ? state : { ...state.replaySession.checkpoint, replayError: null };
+  if (state.replaySession === null) return state;
+  const { itemSourceFeedback: _previous, ...checkpoint } = state.replaySession.checkpoint;
+  return { ...checkpoint, replayError: null };
 }
 
 export type PlayerCoreSessionSaveSourceV1 = Pick<PlayerCoreState, "replaySession" | "historySession" | "runtimeState"> & { readonly artifacts: Pick<CompilerArtifactsV1, "story"> | null };
@@ -902,7 +979,8 @@ export function loadPlayerCoreSessionSaveV1(state: PlayerCoreState, serialized: 
   const loaded = preparePlayerCoreSessionLoadV1(playerCoreSessionLoadSourceV1(state), serialized);
   if (!loaded.ok) return loaded;
   const { patch, ...result } = loaded;
-  return { ...result, state: { ...state, ...patch } };
+  const { itemSourceFeedback: _previous, ...current } = state;
+  return { ...result, state: { ...current, ...patch } };
 }
 
 /** A load needs the current collection progress, not the story being replaced.
@@ -1050,15 +1128,41 @@ export function backPlayerCoreToHistoryEntryV1(state: PlayerCoreState, entryId: 
   return { ...current, status: status === "continue" ? current.status : status, currentEvent: event };
 }
 
+export function returnPlayerCoreToRouteEntryV1(state: PlayerCoreState, entryId: string): PlayerCoreState {
+  const source = state.runtimeState;
+  const backed = backPlayerCoreToHistoryEntryV1(state, entryId);
+  const runtime = backed.runtimeState, history = backed.historySession, program = backed.artifacts?.story;
+  if (backed.status === "error" || !source || !runtime || !history || !program ||
+    history.cursor === state.historySession?.cursor) return state;
+
+  const updates = (program.variableLifecycle?.itemRouteCarryVariables ?? []).flatMap(variableId => {
+    const value = source.variables[variableId];
+    return value !== undefined && value !== null && value !== runtime.variables[variableId] ? [{ variableId, value }] : [];
+  });
+  if (!updates.length) return backed;
+  if (!canApplyPlayerCoreLayoutVariablesV1(backed)) return state;
+  const input: RuntimeInputV1 = {
+    schemaVersion: 1, kind: "variablesChanged", routeCarry: true, instructionId: backed.currentEvent!.instructionId,
+    inputId: `player.route.${sha256(JSON.stringify([source.executionId, entryId, history.entries.at(-1)?.entryId, history.archives.at(-1)?.archiveId, updates]))}`,
+    executionId: runtime.executionId, expectedStateRevision: runtime.stateRevision,
+    logicalSequence: runtime.nextInputSequence, updates,
+  };
+  const moved = advanceRuntimeHistoryV1(program, history, { input });
+  return moved.diagnostics.length || moved.session === history ? state
+    : { ...backed, runtimeState: moved.state, historySession: moved.session, itemSourceFeedback: undefined };
+}
+
 export function dispatchPlayerCoreIntentV1(state: PlayerCoreState, project: CanonicalProject, intent: PlayerCoreIntentV1): PlayerCoreState {
+  if (intent.kind === "start-at") return state.historySession === null ? startPlayerCore(state, project, intent.sceneId) : state;
   if (intent.kind === "enter-scene-replay") return enterPlayerCoreReplayV1(state, intent.replayId);
   if (intent.kind === "exit-scene-replay") return exitPlayerCoreReplayV1(state);
   if (state.replaySession !== null && (state.status === 'ended' || state.status === 'error') && (intent.kind === 'primary' || intent.kind === 'restart')) return exitPlayerCoreReplayV1(state);
-  if (intent.kind === "select-choice") return selectPlayerCoreChoice(state, intent.optionId);
+  if (intent.kind === "select-choice") return selectPlayerCoreChoice(state, intent.optionId, intent.itemId, intent.targetId);
   if (intent.kind === "cancel") return settlePlayerCoreEffect(state, "cancel");
   if (intent.kind === "back") return backPlayerCore(state);
   if (intent.kind === "forward") return forwardPlayerCore(state);
   if (intent.kind === "history-back-to") return backPlayerCoreToHistoryEntryV1(state, intent.entryId);
+  if (intent.kind === "route-back-to") return returnPlayerCoreToRouteEntryV1(state, intent.entryId);
   if (intent.kind === "restart") return state.status === "ended" || state.status === "error"
     ? restartPlayerCoreWithProgress(state, project)
     : state;
@@ -1135,7 +1239,7 @@ export function mergePlayerCoreMetaProgressV1(state: PlayerCoreState, incoming: 
   return { ...state, retainedMetaProgress: merged.progress };
 }
 
-function restartPlayerCoreWithProgress(state: PlayerCoreState, project: CanonicalProject): PlayerCoreState {
+export function restartPlayerCoreWithProgress(state: PlayerCoreState, project: CanonicalProject): PlayerCoreState {
   const fresh = { ...configurePlayerCoreLocaleV1(createPlayerCore(project, state.historyPolicy, { checkpointSaveMode: state.checkpointSaveMode }), state.localization.selectedLocale), replayEntries: state.replayEntries }, progress = playerCoreMetaProgressV1(state);
   return progress === null ? fresh : mergePlayerCoreMetaProgressV1(fresh, progress);
 }

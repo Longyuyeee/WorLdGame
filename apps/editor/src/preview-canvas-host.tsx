@@ -149,14 +149,15 @@ function drawCover(
   context: CanvasRenderingContext2D,
   image: PreviewCanvasImage,
   designWidth: number,
-  designHeight: number
+  designHeight: number,
+  focusX = 50
 ): void {
   const scale = Math.max(designWidth / image.width, designHeight / image.height);
   const sourceWidth = designWidth / scale;
   const sourceHeight = designHeight / scale;
   context.drawImage(
     image.source,
-    (image.width - sourceWidth) / 2,
+    (image.width - sourceWidth) * focusX / 100,
     (image.height - sourceHeight) / 2,
     sourceWidth,
     sourceHeight,
@@ -182,7 +183,7 @@ function drawBackgroundArtwork(context: CanvasRenderingContext2D, image: Preview
   context.translate(width * (.5 + look.x / 100), height * (.5 + look.y / 100)); context.scale(look.scale, look.scale); context.rotate(look.rotation * Math.PI / 180); context.translate(-width / 2, -height / 2);
   const matrix = context.getTransform?.(), filterScale = matrix ? Math.hypot(matrix.a, matrix.b) : 1;
   context.filter = backgroundArtworkStyle(look).filter.replace(`blur(${look.blur}px)`, `blur(${look.blur * filterScale}px)`);
-  if (look.fit !== "contain") drawCover(context, image, width, height);
+  if (look.fit !== "contain") drawCover(context, image, width, height, look.focusX);
   else { const fit = Math.min(width / image.width, height / image.height), w = image.width * fit, h = image.height * fit; context.drawImage(image.source, (width-w)/2, (height-h)/2, w, h); }
   context.restore();
 }
@@ -286,6 +287,10 @@ export function drawPreviewCanvasFrame(
       context.shadowColor = "rgba(0, 0, 0, 0.38)";
       context.shadowBlur = Math.max(8, designWidth * 0.01);
       context.shadowOffsetY = Math.max(4, designHeight * 0.015);
+    }
+    if (character.mirrored) {
+      context.translate(rect.offsetX * 2 + rect.width, 0);
+      context.scale(-1, 1);
     }
     context.drawImage(image.source, rect.offsetX, rect.offsetY, rect.width, rect.height);
     context.restore();

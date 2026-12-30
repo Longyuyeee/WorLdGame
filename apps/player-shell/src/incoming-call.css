@@ -1,0 +1,91 @@
+.player-stage .incoming-call {position:absolute;inset:0;z-index:7;pointer-events:none;color:#fff;font-family:var(--skin-font-ui,system-ui),sans-serif;}
+.player-shell .incoming-call button {pointer-events:auto;font:inherit;line-height:1.3;min-height:0;height:auto;max-width:100%;color:inherit;transform:none;letter-spacing:normal;}
+.player-shell .incoming-call .call-notice {position:absolute;inset:5.5% auto auto 5%;background:#253039ed;border:1px solid #d3d0c6;border-radius:.14em;
+  padding:.4em .65em;box-shadow:0 .14em .34em #0008;font-size:clamp(14px,2.3vw,29px);}
+.call-notice span {color:#9ed3c1}.incoming-call kbd {font:600 .68em system-ui;padding:.12em .38em;color:#fff;background:#26333b;border:1px solid #a9aba6;border-radius:.2em;}
+.player-shell .incoming-call .call-line,.incoming-call[data-raised]::before,.player-stage:has(> .call-handset)::after {position:absolute;inset:auto 0 0;height:30%;box-sizing:border-box;
+  background:linear-gradient(#1c2026c9,#15191de8);border:0;border-top:1px solid #bbbcac;border-radius:0;}
+.player-shell .incoming-call .call-line {width:100%;text-align:left;padding:2% 8% 3%;display:flex;flex-flow:column;justify-content:center;align-items:flex-start;gap:.7em;font-size:clamp(16px,2.4vw,38px);}
+.call-line small {align-self:flex-end;color:#f2e7bd;font-size:.64em;}
+.incoming-call[data-raised]::before,.player-stage:has(> .call-handset)::after {content:"";pointer-events:none;z-index:1;}
+.call-handset {position:absolute;right:4.8%;top:3%;bottom:2%;width:27%;z-index:2;display:flex;flex-direction:column;align-items:stretch;pointer-events:none;filter:drop-shadow(0 4px 6px #1a111d88);}
+.call-shell {height:75%;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;padding:6% 5% 2%;border:2px solid #3b3034;border-radius:5% 5% 3% 3%;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--call-case) 72%,white),var(--call-case) 28%,var(--call-case) 80%,color-mix(in srgb,var(--call-case) 56%,black));}
+.call-display {min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden;background:#30363a;border:clamp(4px,.7vw,12px) solid #222328;border-radius:3%;}
+.call-name,.call-reception {background:#252930;color:#fff;padding:.12em .45em;font:600 clamp(12px,1.4vw,21px)/1.2 system-ui;}
+.call-name {text-align:center}.call-reception {display:flex;justify-content:space-between;color:#abc3b2;font-size:clamp(9px,.92vw,14px);}
+.call-photo {flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;background:linear-gradient(130deg,#bfc7bd,#879995);font:bold clamp(24px,8vw,96px) Georgia,serif;color:#eaede6;}
+.call-photo :is(img,canvas) {width:100%;height:100%;object-fit:cover;object-position:50% 15%;}
+.call-hinge {margin:4% auto 1%;width:25%;height:1.6%;background:#42373b;border-radius:6px;}
+.call-keypad {height:24%;padding:3%;display:grid;grid-template-columns:repeat(4,1fr);gap:3%;background:linear-gradient(#5a5357,#29282b);border:2px solid #514044;border-radius:4% 4% 8% 8%;}
+.call-keypad i {height:48%;border-radius:10%;border:1px solid #333;background:linear-gradient(#a79fa1,#615b61);}
+.incoming-call .call-bubble,.player-shell .player-stage[data-card-backdrop] > button.player-dialogue[data-narration-card=phone] {
+  box-sizing:border-box;position:absolute;inset:28% 34% auto auto !important;width:41%;height:auto;min-height:17%;max-height:53%;margin:0;translate:none;transform:none;
+  display:grid;align-content:center;text-align:left;background:#f9f8f0 !important;border:1px solid #646360 !important;border-radius:.32em;
+  padding:1.5% 2%;color:#252427;box-shadow:0 3px 8px #24202055;z-index:5;font-size:clamp(15px,2.1vw,32px);
+}
+.incoming-call .call-bubble::after,.player-shell .player-stage button.player-dialogue[data-narration-card=phone]::after {content:"";position:absolute;left:99.8%;top:61%;width:6%;height:18%;background:#f9f8f0;clip-path:polygon(0 35%,100% 0,0 100%);}
+.player-shell .player-stage[data-card-backdrop] button.player-dialogue[data-narration-card=phone]>.player-dialogue__text {text-align:start;color:var(--narration-ink,#252427);font-size:inherit;padding:0;line-height:1.45;}
+.player-shell .player-stage[data-card-backdrop] button.player-dialogue[data-narration-card=phone]>i {position:static;justify-self:end;translate:none;color:#364542;font-size:.6em;}
+.call-actions {display:flex;gap:.4em;align-items:center;position:absolute;bottom:5%;right:4.5%;z-index:3;font-size:clamp(12px,1.7vw,24px);}
+.player-shell .call-actions button {padding:.42em .66em;border:1px solid #babeae;background:#263138;color:white;border-radius:.2em;}
+.player-shell .call-actions [data-call-answer] {background:#285649;}
+.player-shell .incoming-call button:focus-visible {outline:2px solid #fbe09f;outline-offset:2px;}
+@media (orientation:portrait) {
+  .incoming-call .call-bubble,.player-shell .player-stage[data-card-backdrop] > button.player-dialogue[data-narration-card=phone] {width:56%;right:36% !important;}
+  .call-actions {right:2%;left:2%;justify-content:flex-end;flex-wrap:wrap;}
+}
+
+.player-stage .call-date {position:absolute;top:5.5%;left:4%;z-index:6;padding:.2em .6em;background:#38414ade;border:1px solid #b7b8ae;color:white;font:600 clamp(12px,1.65vw,23px)/1.3 system-ui;letter-spacing:.04em;pointer-events:none;}
+.player-stage:has(.call-date) .incoming-call .call-notice {left:4%;top:14%;}
+.call-keypad i {display:grid;place-items:center;font:normal 600 clamp(12px,2.1vw,28px)/1 system-ui;color:#433f45;text-shadow:0 1px #a99ea5;}
+.player-shell .player-stage .player-dialogue[data-narration-card=phone] {overflow:visible;}
+.player-stage:has(.incoming-call,.call-handset) .player-save-feedback[data-autosave] {inset:auto auto 2% 2%;pointer-events:none;}
+.player-shell .player-stage:has(.incoming-call,.call-handset) .player-compact-toolbar:not([data-toolbar-geometry]):not([data-media-problem=true]):has(>button:only-child) {inset:auto auto 1.5% 1.5%;}
+.player-stage:has(.incoming-call,.call-handset) .player-save-feedback[data-autosave] {bottom:8%;}
+
+.incoming-call:has(>.call-compact) {container-type:size; background:#03131758}
+.incoming-call:has(>.call-compact)::before {display:none}
+.call-compact {
+  position:absolute; z-index:3; inset:50% auto auto 50%; transform:translate(-50%,-50%);
+  width:36%; max-height:90%; box-sizing:border-box; display:flex; align-items:center; flex-direction:column;
+  gap:.54em; padding:1em; background:color-mix(in srgb,#0c252b 88%,var(--call-case));
+  border:2px solid color-mix(in srgb,var(--call-case) 55%,#d5ffff); border-radius:1.3em;
+  color:white; text-align:center; box-shadow:0 .8em 2.4em #07121560; font:500 min(2.2cqw,4cqh)/1.2 system-ui;
+}
+.call-compact small {color:#bbddd9}
+.call-compact strong {font-size:1.38em; overflow-wrap:anywhere}
+.call-compact .call-photo {flex:0 1 auto; width:46%; aspect-ratio:1; border-radius:50%; font-size:3em; grid-template:100% / 100%}
+.call-compact[data-connected] {
+  inset:44% 5% auto auto; transform:translateY(-50%); width:25%; font-size:clamp(12px,1.8vw,28px);
+}
+.call-compact[data-connected] .call-photo {width:66%}
+.player-shell .call-compact .call-actions {
+  position:static; width:100%; font-size:inherit; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55em;
+}
+.player-shell .call-compact .call-actions button {border:0; padding:.65em .25em; border-radius:.45em; overflow-wrap:anywhere}
+.player-shell .call-compact .call-actions kbd {display:none}
+.player-shell .call-compact [data-call-answer] {background:#1e6b59}
+.player-shell .call-compact [data-call-decline] {background:#96444a}
+.player-shell .call-compact button[data-call-toggle] {grid-column:1/-1; background:transparent; padding:.32em}
+.player-shell .call-compact button:enabled:hover {outline:2px solid #ffe2ac}
+.player-shell .call-compact button:disabled {opacity:.5}
+@container (aspect-ratio < 1/1) {
+  .incoming-call .call-compact {width:73%; font-size:4.3cqw}
+}
+
+.call-photo .call-initial,.call-photo :is(img,canvas) {grid-area:1/1}
+.call-photo .call-initial {font-size:clamp(16px,4dvh,36px);color:#254353}
+
+.incoming-call .call-compact:has(.call-brief) {
+  width: min(90%,max(40%,64cqh));
+  font-size:min(2.1cqw,3.55cqh);
+}
+.incoming-call .call-compact:has(.call-brief) .call-photo {width:35%}
+.incoming-call .call-compact .call-brief {
+  margin:0;max-width:100%;color:#d4e9e6;
+  font-size:.8em;line-height:1.45;text-wrap:pretty;overflow-wrap:anywhere;
+}
+@container (aspect-ratio < 1/1) {
+  .incoming-call .call-compact:has(.call-brief) {width:82%;font-size:4.5cqw}
+}

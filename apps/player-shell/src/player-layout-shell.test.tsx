@@ -38,14 +38,18 @@ it("recalculates a container and its member within the same desktop device profi
   expect(button.parentElement).toHaveAttribute("data-layout-width-mode", "fill");
   expect(screen.getByRole("button", { name: "Custom start" })).toBe(button);
   fireEvent.click(button);
-  expect(screen.getByText("A saved sentence")).toBeVisible();
+  // During type-in both the hidden suffix and the accessible copy can contain the entire line.
+  await waitFor(() => {
+    expect(document.querySelector("[data-reading-pending]")).toBeNull();
+    expect(screen.getByText("A saved sentence")).toBeVisible();
+  }, { timeout: 2500 });
 });
 it("binds custom actions to protected Player flows, disables unavailable saves and restores focus", async () => {
   const { container } = render(<PlayerShell project={fixture()} />);
   expect(container.querySelector("main")).toHaveAttribute("data-layout-title", "true");
   expect(screen.getByRole("button", { name: "Custom load" })).toBeDisabled();
   const settings = screen.getByRole("button", { name: "Custom settings" }); fireEvent.click(settings);
-  fireEvent.click(screen.getByRole("button", { name: "返回故事" })); await waitFor(() => expect(settings).toHaveFocus());
+  fireEvent.click(screen.getByRole("button", { name: "返回标题" })); await waitFor(() => expect(settings).toHaveFocus());
   fireEvent.click(screen.getByRole("button", { name: "Custom start" }));
   expect(container.querySelector("main")).toHaveAttribute("data-layout-reading", "true"); expect(screen.getByRole("button", { name: "Custom save" })).toBeDisabled();
   const before = container.querySelector("main")!.dataset.runtimeStateHash, history = screen.getByRole("button", { name: "Custom history" }); fireEvent.click(history);

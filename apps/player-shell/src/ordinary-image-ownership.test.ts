@@ -1,5 +1,5 @@
 import {afterEach,describe,it,expect,vi} from "vitest";
-import {acquireOrdinaryCanvasImage,nativeAtlasDiagnostics,NATIVE_DECODE_TIMEOUT_MS,waitForOrdinaryImageRelease} from "./native-atlas";
+import {acquireOrdinaryCanvasImage,primeOrdinaryCanvas,nativeAtlasDiagnostics,NATIVE_DECODE_TIMEOUT_MS,waitForOrdinaryImageRelease} from "./native-atlas";
 import {ImageRenderBudgetBusyError,ImageResourceBudgetError,OrdinaryImageRetiringError,pngPixels,preflightPngPixels} from "./image-resource-policy";
 afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();});
 function png(width=8,height=8){const bytes=new Uint8Array(33);bytes.set([137,80,78,71,13,10,26,10]);const view=new DataView(bytes.buffer);view.setUint32(8,13);view.setUint32(12,0x49484452);view.setUint32(16,width);view.setUint32(20,height);return bytes;}
@@ -10,7 +10,7 @@ function setup(width=8,height=8){
   vi.stubGlobal("Image",FakeImage);
   // Exercise the retained Image compatibility path independently of Blob fetch.
   vi.stubGlobal("fetch",undefined);
-  const draw=vi.fn();vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue({drawImage:draw} as unknown as CanvasRenderingContext2D);
+  const draw=vi.fn();vi.spyOn(canvas2DPrototype(),"getContext").mockReturnValue({drawImage:draw} as unknown as CanvasRenderingContext2D);
   return {assigned,draw};
 }
 describe("ordinary PNG ownership and policy",()=>{
@@ -135,4 +135,49 @@ describe("ordinary PNG ownership and policy",()=>{
     await expect(preflightPngPixels("data:image/png;base64,"+"A".repeat(44_739_244))).rejects.toBeInstanceOf(ImageResourceBudgetError);
     expect(decode).not.toHaveBeenCalled();
   });
+});
+
+// Narrow the overloaded DOM method to the context these decoder tests provide.
+function canvas2DPrototype(): {getContext(type:"2d", options?:CanvasRenderingContext2DSettings):CanvasRenderingContext2D|null} {
+  return HTMLCanvasElement.prototype;
+}
+
+it("hands off a prepared portrait in one paint and releases unused preparations",async()=>{
+  setup();
+  vi.stubGlobal("createImageBitmap",vi.fn(async()=>({width:8,height:8,close:vi.fn()})));
+  const release = await primeOrdinaryCanvas(url());
+  expect(release).toBeTypeOf("function");
+  expect(await primeOrdinaryCanvas(url())).toBeUndefined();
+  const target = document.createElement("canvas");
+  const shown = acquireOrdinaryCanvasImage(url(),target,undefined,true);
+  expect(target.dataset.imageDecode).toBe("live-copy");
+  expect(nativeAtlasDiagnostics().accountedBytes).toBe(8*8*8);
+  release?.();
+  expect(target.width).toBe(8);
+  (await shown).release();
+  const cancel = await primeOrdinaryCanvas(url());
+  cancel?.();
+  expect(nativeAtlasDiagnostics().accountedBytes).toBe(0);
+});
+
+it("paints an identical live scene before the next frame and releases the last copy",async()=>{
+  const {draw}=setup();
+  const close=vi.fn();
+  vi.stubGlobal("createImageBitmap",vi.fn(async()=>({width:8,height:8,close})));
+  const source=url();
+  const background=await acquireOrdinaryCanvasImage(source,document.createElement("canvas"),undefined,true);
+  const overlay=document.createElement("canvas");
+  const copying=acquireOrdinaryCanvasImage(source,overlay,undefined,true);
+  expect(draw).toHaveBeenLastCalledWith(background.source,0,0);
+  const copy=await copying;
+  expect(createImageBitmap).toHaveBeenCalledOnce();
+  expect(nativeAtlasDiagnostics().accountedBytes).toBe(2*8*8*8);
+  background.release();
+  expect(overlay.width).toBe(8);
+  copy.release();
+  expect(nativeAtlasDiagnostics().accountedBytes).toBe(0);
+  const next=await acquireOrdinaryCanvasImage(source,document.createElement("canvas"),undefined,true);
+  expect(createImageBitmap).toHaveBeenCalledTimes(2);
+  next.release();
+  expect(nativeAtlasDiagnostics().accountedBytes).toBe(0);
 });

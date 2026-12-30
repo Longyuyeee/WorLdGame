@@ -28,7 +28,8 @@ import {
 import { formatStageTimelineTime } from './stage-timeline';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { LayeredPortraitDialog, type LayeredPortraitSave } from './LayeredPortraitDialog';
-import { directionStageContext } from './direction-stage-context';
+import { dialogueCast, dialoguePortraits } from './scene-dialogue-cast';
+import { DialogueDirectorDialog } from './DialogueDirectorDialog';
 import './styles/scene-timeline-workspace.css';
 
 const lanes: Readonly<Record<SceneTimelineLane,string>>={background:'背景',show:'人物',camera:'镜头',audio:'声音',stage:'舞台与文字'};
@@ -55,6 +56,7 @@ interface Props {
   readonly createId:(prefix:string)=>string;
   readonly onApply:(operations:readonly P0BatchOperation[],selectedId:string)=>void;
   readonly onLibraryChange?:((project:CanonicalProject)=>void)|undefined;
+  readonly onReading?: ((trigger: HTMLButtonElement, textId: string, text: string) => void) | undefined;
   readonly onLocate:(id:string)=>void;
   readonly onSavePortrait?: ((value: LayeredPortraitSave) => Promise<string>) | undefined;
   readonly onImportPortrait?: ((file: File) => Promise<string>) | undefined;
@@ -85,7 +87,7 @@ function SceneTimeField({name,label,value,minimum=0,maximum=SCENE_TIMELINE_MAX_T
     }}/></label>;
 }
 
-export function SceneTimelineDialog({project,scene,protectedIds,initialId,reader,createId,onApply,onLibraryChange,onLocate,onSavePortrait,onImportPortrait,onClose}:Props) {
+export function SceneTimelineDialog({project,scene,protectedIds,initialId,reader,createId,onApply,onLibraryChange,onLocate,onReading,onSavePortrait,onImportPortrait,onClose}:Props) {
   const blocks=useMemo(()=>sceneTimelineBlocks(scene.statements,protectedIds),[scene.statements,protectedIds]);
   const initial=blocks.find(block=>block.line.id===initialId||block.clips.some(cue=>cue.id===initialId))
     ??blocks.find(block=>block.index>=scene.statements.findIndex(row=>row.id===initialId))??blocks.at(-1);
@@ -104,7 +106,13 @@ export function SceneTimelineDialog({project,scene,protectedIds,initialId,reader
   const [batchOpen, setBatchOpen] = useState(false);
   const batchTrigger = useRef<HTMLButtonElement>(null);
   const [fragmentFeedback,setFragmentFeedback]=useState('');
-  const [portraitSlot, setPortraitSlot] = useState("");
+  const [portraitChoice, setPortraitChoice] = useState<{ line: string; slot: string }>();
+  const [directorOpen, setDirectorOpen] = useState(false);
+  const directorTrigger = useRef<HTMLButtonElement>(null);
+  const closeDirector = () => {
+    setDirectorOpen(false);
+    requestAnimationFrame(() => directorTrigger.current?.focus({ preventScroll: true }));
+  };
   const [portraitOpen, setPortraitOpen] = useState(false);
   const portraitTrigger = useRef<HTMLButtonElement>(null);
   const fragmentTrigger=useRef<HTMLButtonElement>(null);
@@ -130,10 +138,13 @@ export function SceneTimelineDialog({project,scene,protectedIds,initialId,reader
   const fixedCamera=cameras.find(camera=>camera.id===selectedCameraId);
   const selectedBlock=blocks.find(block=>block.line.id===selected.line),selectedVoice=voices.find(clip=>clip.id===selectedVoiceId);
   const dialogue = selectedBlock?.line.kind === "dialogue" ? selectedBlock.line : undefined;
-  const portraitActors = useMemo(() => selectedBlock && dialogue && onSavePortrait
-    ? directionStageContext(scene.statements, selectedBlock.index).characters : [], [scene.statements, selectedBlock, dialogue, !!onSavePortrait]);
-  const portraitActor = portraitActors.find(row => row.slot === portraitSlot) ?? portraitActors[0];
-  const portraitActorLabel = (assetId: string) => String(project.assets.assets.find(row => (row.assetId ?? row.id) === assetId)?.displayName ?? assetId);
+  const catalog = useMemo(() => dialoguePortraits(project, scene.id), [project, scene.id]);
+  const cast = useMemo(() => dialogueCast(catalog, blocks, draft), [catalog, blocks, draft]);
+  const castRow = cast.find(row => row.block === selectedBlock);
+  const portraitActors = castRow?.actors ?? [];
+  const portraitActor = (portraitChoice?.line === dialogue?.id ? portraitActors.find(row => row.slot === portraitChoice?.slot) : undefined)
+    ?? castRow?.matched ?? (portraitActors.length === 1 ? portraitActors[0] : undefined);
+  const portraitActorLabel = (id: string) => catalog.looks.get(id)?.label ?? id;
   const closePortrait = () => {
     setPortraitOpen(false);
     requestAnimationFrame(() => portraitTrigger.current?.focus({ preventScroll: true }));
@@ -189,11 +200,12 @@ export function SceneTimelineDialog({project,scene,protectedIds,initialId,reader
   const commit=(block:SceneTimelineBlock,timing:SceneTimelineTiming)=>revise({...revision,timing:reviseSceneTimeline(draft,block,timing)});
   const choose=(block:SceneTimelineBlock,id='')=>{
     setBatch(new Set());setBoxSelect(false);
+    if (selected.line !== block.line.id) setPortraitChoice(undefined);
     setSelectedVoiceId('');setSelected({line:block.line.id,cue:id});setPane('edit');setNotice('');
   };
   const openVoice=(clip:SceneVoiceClip)=>{
     setBatch(new Set());setBoxSelect(false);
-    setSelectedVoiceId(clip.id);setSelected({line:clip.from,cue:''});setPane('edit');setNotice('');
+    setPortraitChoice(undefined);setSelectedVoiceId(clip.id);setSelected({line:clip.from,cue:''});setPane('edit');setNotice('');
   };
   const addVoice=(block:SceneTimelineBlock)=>{
     const next=sceneVoiceSuccessors(scene,block.line.id)[0];
@@ -215,12 +227,12 @@ export function SceneTimelineDialog({project,scene,protectedIds,initialId,reader
   };
   const undo=()=>{
     if(!past.length)return;
-    setFuture([revision,...future]);setRevision(past.at(-1)!);setPast(past.slice(0,-1));setNotice('');
+    setPortraitChoice(undefined);setFuture([revision,...future]);setRevision(past.at(-1)!);setPast(past.slice(0,-1));setNotice('');
     setFragmentFeedback('');
   };
   const redo=()=>{
     if(!future.length)return;
-    setPast([...past,revision]);setRevision(future[0]!);setFuture(future.slice(1));setNotice('');
+    setPortraitChoice(undefined);setPast([...past,revision]);setRevision(future[0]!);setFuture(future.slice(1));setNotice('');
     setFragmentFeedback('');
   };
   const run=(task:()=>void)=>{
@@ -375,6 +387,7 @@ export function SceneTimelineDialog({project,scene,protectedIds,initialId,reader
             <button type="button" aria-pressed={mode==='fixed'} onClick={()=>setMode('fixed')}>场景固定时点</button>
           </nav>
           <div className="scene-timeline-tools">
+            {mode === 'line' && cast.length > 0 && <button type="button" ref={directorTrigger} aria-haspopup="dialog" onClick={() => setDirectorOpen(true)}>对白联排</button>}
             {mode === 'line' && <button ref={comparisonTrigger} type="button" aria-haspopup="dialog" disabled={!blocks.length} onClick={openComparison}>对照选中片段</button>}
             <button ref={fragmentTrigger} type="button" onClick={openFragments}>演出片段</button>
             <button type="button" aria-label="撤销时间轴编辑" disabled={!past.length} onClick={undo}>撤销</button>
@@ -518,12 +531,16 @@ export function SceneTimelineDialog({project,scene,protectedIds,initialId,reader
               {cue?.command==='camera'&&cue.parameters.action!=='effect'&&<button type="button" onClick={()=>addCamera(cue)}>复制到场景固定时点</button>}
               <button type="button" disabled={dirty} title={dirty?'应用或撤销时间轴编辑后可定位':undefined} onClick={()=>onLocate(cue?.id??selectedBlock.line.id)}>在故事中定位</button>
             </div>
-            {portraitActor && onImportPortrait && <div className="scene-timeline-tools">
-              {portraitActors.length > 1 && <label>表演角色<select aria-label="时间轴表演角色" value={portraitActor.slot ?? "primary"}
-                onChange={event => setPortraitSlot(event.target.value)}>
-                {portraitActors.map(row => <option key={row.slot ?? "primary"} value={row.slot ?? "primary"}>{portraitActorLabel(row.assetId)} · {row.slot ?? "primary"}</option>)}
+            {onReading && <button type="button" aria-haspopup="dialog" disabled={dirty} title={dirty ? '先应用或撤销时间轴编辑' : undefined}
+              onClick={event => onReading(event.currentTarget, selectedBlock.line.textId, selectedBlock.line.text)}>本句文字节奏与强调</button>}
+            {castRow && <small>{castRow.speaker} · {castRow.status}　{castRow.guidance}</small>}
+            {dialogue && portraitActors.length > 0 && onSavePortrait && onImportPortrait && <div className="scene-timeline-tools">
+              {portraitActors.length > 1 && <label>表演角色<select aria-label="时间轴表演角色" value={portraitActor?.slot ?? ''}
+                onChange={event => setPortraitChoice({ line: dialogue.id, slot: event.target.value })}>
+                {!portraitActor && <option disabled value="">请先选择立绘</option>}
+                {portraitActors.map(row => <option key={row.slot} value={row.slot}>{row.label} · {row.slot}</option>)}
               </select></label>}
-              <button type="button" ref={portraitTrigger} aria-haspopup="dialog" disabled={dirty} title={dirty ? "应用或撤销时间轴编辑后可设置口型" : undefined}
+              <button type="button" ref={portraitTrigger} aria-haspopup="dialog" disabled={dirty || !portraitActor} title={dirty ? "应用或撤销时间轴编辑后可设置口型" : undefined}
                 onClick={() => setPortraitOpen(true)}>编辑眨眼与口型</button>
             </div>}
             {selectedBlock.locked.length>0&&<small>脚本步骤可在原场景编辑。句前编排保留分支、检查点和需等待完成的步骤。</small>}
@@ -573,8 +590,24 @@ export function SceneTimelineDialog({project,scene,protectedIds,initialId,reader
         setFragmentFeedback(`已调整 ${changed} 个动作的起点，可一起撤销。`);
         closeBatchAdjustment();
       }}/>}
+    {directorOpen && cast.length > 0 && <DialogueDirectorDialog title={scene.title} blocks={blocks} initial={selected.line}
+      catalog={catalog} draft={draft} reader={reader}
+      previewProject={timing => build(false, { ...revision, timing }).project}
+      allocate={() => 'scene_draft_' + ++serial.current} onCancel={closeDirector}
+      onTake={(timing, block, slot) => {
+        if (JSON.stringify(timing) !== JSON.stringify(draft)) {
+          const next = { ...revision, timing };
+          build(false, next);
+          revise(next);
+          setFragmentFeedback('对白联排已带回，可静音试看或撤销。');
+        }
+        reveal(block);
+        choose(block);
+        setPortraitChoice(slot ? { line: block.line.id, slot } : undefined);
+        closeDirector();
+      }}/>}
     {portraitOpen && portraitActor && dialogue && onSavePortrait && onImportPortrait &&
-      <LayeredPortraitDialog project={project} reader={reader} initialAssetId={portraitActor.assetId}
+      <LayeredPortraitDialog project={project} reader={reader} initialAssetId={portraitActor.look?.effective ?? portraitActor.assetId}
         sceneId={scene.id} location={`${portraitActorLabel(portraitActor.assetId)} · ${scene.title}`} lineAvailable={false} initialTask="performance"
         line={{ textId: dialogue.textId, speakerId: dialogue.speakerId, text: dialogue.text }} onImport={onImportPortrait} onClose={closePortrait}
         onSave={async value => { await onSavePortrait(value); setFragmentFeedback("表演已保存，重新载入可静音试看。"); closePortrait(); }}/>}

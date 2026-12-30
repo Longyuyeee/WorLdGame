@@ -1,0 +1,10 @@
+.narration-card-settings { display:grid; gap:12px; }
+.narration-card-settings label { display:grid; grid-template-columns:6em 1fr; align-items:center; gap:12px; }
+.narration-card-settings label:has(> input[type=checkbox]) {display:flex;gap:8px}
+.narration-card-example { position:relative; width:min(100%,52vh); justify-self:center; aspect-ratio:16/9; overflow:auto; background:#050609; }
+.narration-card-example img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.narration-card-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:12px 22px; border-top:1px solid var(--border,#cbd0db); }
+.narration-card-example[data-backdrop=scene] { background:linear-gradient(140deg,#6a818c,#435462 45%,#273343); }
+.narration-card-sample-text { display:block; position:relative; top:67%; padding:2% 6%; white-space:pre-line; text-align:center; background:#141b30; }
+.narration-card-example[data-placement=center] { display:grid; align-items:center; }
+.narration-card-example[data-placement=center] .narration-card-sample-text { top:auto; }

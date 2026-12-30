@@ -1,6 +1,14 @@
 /* Opt-in project skins, shared by the editor's real Player and exported games. */
 .player-shell[data-player-skin="1"] { background: var(--skin-background); color: var(--skin-text); font-family: var(--skin-font-ui, var(--player-font-family)); }
 .player-shell[data-player-skin="1"] .player-stage { background: var(--skin-background); }
+.player-shell[data-player-skin="1"] .player-glow--violet { background:var(--player-accent); }
+.player-shell[data-player-skin="1"] .player-glow--cyan { background:var(--skin-speaker); }
+.player-shell[data-player-skin="1"]:not([data-settings-high-contrast="true"]) .player-control-layer:not([data-open="true"]) :is(.player-history-controls button, .player-save__toggle, .player-playback-controls button):enabled {
+  background:var(--player-panel); color:var(--skin-text); border-color:var(--skin-border);
+}
+.player-shell[data-player-skin="1"]:not([data-settings-high-contrast="true"]) .player-control-layer:not([data-open="true"]) :is(.player-history-controls button, .player-save__toggle, .player-playback-controls button):enabled:is(:hover,:focus-visible,[aria-pressed="true"]) {
+  border-color:var(--player-accent); color:var(--player-accent);
+}
 .player-shell[data-player-skin="1"] .player-title-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: var(--skin-cover-opacity); }
 .player-shell[data-player-skin="1"] .player-title-screen { width: min(var(--skin-title-width), 880px); max-width: calc(100% - 32px); background: var(--skin-title-panel); border: 1px solid var(--skin-border); align-items: center; }
 .player-shell[data-player-skin="1"][data-skin-title-align="left"] .player-title-screen { justify-self: start; margin-left: 4%; align-items: flex-start; text-align: left; }
@@ -24,7 +32,7 @@
 .player-shell[data-player-skin="1"][data-skin-dialogue-motion="fade"] .player-dialogue { animation: skin-fade var(--skin-motion-duration) ease-out both; }
 .player-shell[data-player-skin="1"][data-skin-title-motion="rise"] .player-title-screen,
 .player-shell[data-player-skin="1"][data-skin-dialogue-motion="rise"] .player-dialogue { animation: skin-rise var(--skin-motion-duration) ease-out both; }
-.player-shell[data-player-skin="1"][data-skin-text-motion="ink"] .player-dialogue:not([data-text-ready="true"]) .player-dialogue__text { animation: player-text-reveal var(--gal-text-reveal-duration, 0ms) linear both, skin-ink var(--skin-motion-duration) ease-out both; animation-delay: var(--gal-text-reveal-delay, 0ms); }
+.player-shell[data-player-skin="1"][data-skin-text-motion="ink"] .player-dialogue:not([data-text-ready="true"]) .player-dialogue__text { animation: skin-ink var(--skin-motion-duration) ease-out both; animation-delay: var(--gal-text-reveal-delay, 0ms); }
 .player-shell[data-player-skin="1"][data-skin-control-motion="none"] :is(.player-choice button, .player-primary):hover { transform: none; }
 .player-shell[data-player-skin="1"][data-skin-control-motion="lift"] :is(.player-choice button, .player-primary):hover { transform: translateY(-3px); transition: transform 160ms ease; }
 .player-shell[data-player-skin="1"][data-skin-control-motion="glow"] :is(.player-choice button, .player-primary):hover { box-shadow: 0 0 24px color-mix(in srgb, var(--player-accent) 38%, transparent); transition: box-shadow 160ms ease; }

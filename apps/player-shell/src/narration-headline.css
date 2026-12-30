@@ -1,0 +1,48 @@
+.narration-headline {
+  position: absolute; inset: 0; container-type: size; display: block;
+  color: #fff; text-align: center; pointer-events: none;
+}
+.narration-headline__title {
+  position: absolute; inset: 20% 5% 31%; z-index: 1; display: grid; align-items: end;
+  font: italic 1000 min(13cqw,16cqh)/1.1 "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--phase-ink); letter-spacing: .035em; overflow-wrap: anywhere; white-space: pre-line;
+  -webkit-text-stroke: .065em white; paint-order: stroke fill; text-shadow: .018em .041em .015em #132338;
+}
+.narration-headline__band {
+  position: absolute; inset: 66% 0 4%; display: grid; align-content: center; justify-items: center;
+  padding: 0 8%; border-block: 1px solid #a3aebc; background: #131a2bf7;
+  color: var(--phase-subject-ink); font: 650 min(3.7cqw,5.4cqh)/1.35 "Microsoft YaHei", system-ui, sans-serif;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+.narration-headline__next { position: absolute; right: 4%; bottom: 8%; color: #ffe17e; font: 800 5.2cqh/1 system-ui; }
+.player-shell[data-settings-high-contrast=true] .narration-headline__band { color: white; background: #080c13; }
+.player-shell[data-settings-high-contrast=true] .narration-headline__title { color: #132139; }
+@media (prefers-reduced-motion: no-preference) {
+  .player-shell[data-effective-reduce-motion=false] .narration-headline__title > span { animation: narration-headline-enter .24s ease-out both; }
+}
+@keyframes narration-headline-enter {
+  from { opacity: 0; transform: scale(1.08); }
+  to { opacity: 1; transform: none; }
+}
+
+.narration-ruling__words {
+  position: absolute; inset: 5% 6% 19%; display: grid; grid-template-columns: 39% 39%;
+  justify-content: space-between; align-content: start; align-items: start;
+  color: var(--phase-ink); font: 900 min(var(--ruling-size),34cqh)/1.12 "SimSun","Noto Serif CJK SC",serif;
+  -webkit-text-stroke: .045em white; paint-order: stroke fill; text-shadow: .02em .035em .025em #19171b;
+  overflow-wrap: anywhere; white-space: pre-line;
+}
+.narration-ruling__words > span:first-child { text-align: left; }
+.narration-ruling__words > span:last-child { text-align: right; }
+.narration-ruling__subject { position: absolute; inset: auto 10% 8%; color: var(--phase-subject-ink); font: 650 5cqh/1.3 system-ui; text-shadow: 0 1px 3px black; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.player-shell[data-effective-reduce-motion=false], .narration-card-example) .narration-ruling__words > span {
+    animation: narration-ruling-enter .2s ease-out both;
+  }
+  :is(.player-shell[data-effective-reduce-motion=false], .narration-card-example) .narration-ruling__words > span + span { animation-delay: var(--ruling-delay); }
+}
+@keyframes narration-ruling-enter { from { opacity: 0; transform: scale(1.2); } to { opacity: 1; transform: none; } }
+
+.player-shell .player-stage:has(.narration-ruling) .player-save-feedback[data-autosave] {
+  position: absolute; inset: auto auto 4% 3% !important;
+}

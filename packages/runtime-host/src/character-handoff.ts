@@ -3,6 +3,9 @@ import type { RuntimeEffectIntentV1, RuntimeScalar } from "@world-studio/runtime
 
 /** Store a resolved, scalar-only presentation in the active channel and checkpoints. */
 export function mergeCharacterPresentationEffectV1(previous: RuntimeEffectIntentV1 | undefined, effect: RuntimeEffectIntentV1): RuntimeEffectIntentV1 {
+  if (effect.kind === "show.move" && effect.payload.facing === undefined && previous?.payload.facing === "mirror" &&
+      (previous.kind === "show.show" || previous.kind === "show.move") && previous.payload.asset === effect.payload.asset)
+    return { ...effect, payload: { ...effect.payload, facing: "mirror" } };
   if (effect.kind !== "show.show" || effect.payload.motionResolved === true) return effect;
   const next=readStoryMotion("show","show",effect.payload);
   if (!next || next.handoff !== "keep" && next.handoff !== "reaction" && next.handoff !== "phases") return effect;

@@ -14,7 +14,36 @@
 
 /* These controls live inside a full-size text layout component, but are ordinary content buttons. */
 .player-conversation-entry,.player-conversation-topics{pointer-events:auto}
+.player-custom-page .player-conversation-message .player-mail-keyword {
+ display:inline;position:static;width:auto;height:auto;min-height:0;margin:0;padding:0 .06em;
+ border:0;border-radius:2px;background:transparent;color:var(--mail-keyword-color,#126795);font:inherit;font-weight:700;
+ text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em;cursor:pointer;
+}
+.player-custom-page .player-mail-keyword[aria-pressed=true],.player-custom-page .player-mail-keyword:hover:not(:disabled) {
+ background:var(--chat-reply-bg);color:var(--chat-reply-color);
+}
+.player-custom-page .player-mail-keyword:disabled{opacity:.65;cursor:default}
+.player-custom-page .player-mail-keyword:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.player-conversation-choice:has(.player-mail-draft){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px}
+.player-custom-page .player-conversation-choice .player-mail-draft{grid-column:1/-1;height:auto;margin:0;padding:6px 9px;border-inline-start:3px solid var(--chat-contact-color);background:var(--chat-contact-bg);color:var(--chat-contact-color);font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.player-custom-page .player-conversation-choice .player-mail-cancel{background:transparent;color:var(--chat-contact-color)}
+.player-custom-page .player-conversation-choice:has(.player-mail-draft) button{text-align:center}
+.player-conversation[data-mail-reader]{gap:0;background:var(--chat-contact-bg);color:var(--chat-contact-color)}
+.player-mail-header{flex:none;color:var(--chat-contact-color);font-size:.9em;text-align:left}
+.player-mail-header>div{display:flex;align-items:center;justify-content:space-between;padding:.3em .65em;background:var(--chat-reply-bg);color:var(--chat-reply-color)}
+.player-custom-page .player-mail-header button{position:static;width:auto;height:auto;min-height:28px;background:transparent;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.player-mail-header dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2em .75em;margin:0;padding:.6em .55em;border-bottom:1px solid currentColor}
+.player-mail-header dt{opacity:.75}.player-mail-header dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.player-conversation[data-mail-reader]:not([data-mail-history]) .player-conversation-log{padding:.6em .45em}
+.player-conversation[data-mail-reader]:not([data-mail-history]) .player-conversation-message{max-width:100%}
+.player-custom-page [data-mail-reader]:not([data-mail-history]) .player-conversation-bubble p{padding:0;background:transparent;color:var(--chat-contact-color);border-radius:0;box-shadow:none}
 .player-custom-page .player-conversation-entry-tools{gap:6px;margin-bottom:6px}
 .player-custom-page .player-conversation-entry-tools>strong{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
 .player-custom-page .player-conversation-entry-tools>button{width:auto;height:auto;min-height:38px;max-width:100%;flex:0 1 auto;font:inherit;padding:6px 10px;border:1px solid #9385aa44;border-radius:9px;cursor:pointer}
 .player-custom-page .player-conversation-topics button{height:auto;min-height:44px;font:inherit;padding:10px 14px;border:1px solid #bdb0d8;border-radius:12px;text-align:left;cursor:pointer}
+
+.player-conversation[data-composing] .player-conversation-log[hidden] { display:none; }
+.player-mail-outgoing { flex:1; min-height:0; overflow:auto; padding:.7em; color:var(--chat-contact-color); }
+.player-custom-page .player-mail-outgoing p { margin:0; padding:0; height:auto; color:var(--chat-contact-color); background:transparent; font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.55; }
+.player-custom-page .player-conversation[data-composing] .player-conversation-choice { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:.45em; }
+.player-custom-page .player-conversation[data-composing] .player-conversation-choice button { text-align:center; }

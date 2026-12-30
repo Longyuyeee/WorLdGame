@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { webPlayerSkinReferences, type CanonicalProject, type JsonObject, type WebPlayerAppearance } from "@world-studio/project-domain";
+import { webStoryStartImageIds, webPlayerSkinReferences, type CanonicalProject, type JsonObject, type WebPlayerAppearance } from "@world-studio/project-domain";
 import type { BlobDigest } from "@world-studio/project-persistence";
 import { browserBlobDigest } from "./browser-blob-digest";
 import type { AssetLibraryReader } from "./asset-library-card";
@@ -10,10 +10,13 @@ type FlowAsset = { assetId: string; displayName: string; mimeType: string; url: 
 export function useAppearanceFlowAssets(
   appearance: WebPlayerAppearance | null | undefined, latest: CanonicalProject | undefined,
   baseline: readonly JsonObject[], reader: AssetLibraryReader | null,
+  extraImageIds: readonly string[] = [],
 ) {
   const cache = useRef(new Map<string, {url:string; size:number}>());
   const ids = new Set(appearance?.skin ? webPlayerSkinReferences(appearance.skin) : []);
+  for (const id of extraImageIds) if (id) ids.add(id);
   if (appearance?.coverAssetId) ids.add(appearance.coverAssetId);
+  for (const id of webStoryStartImageIds(appearance?.storyStarts)) ids.add(id);
   const assets = latest?.assets.assets.filter(asset => {
     const id = String(asset.assetId ?? asset.id);
     return ids.has(id) && !baseline.some(original => (original.assetId ?? original.id) === id && JSON.stringify(original.source) === JSON.stringify(asset.source));

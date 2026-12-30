@@ -1,6 +1,10 @@
-import { semanticHash, sha256, webProjectSourceForRuntime, type CanonicalProject, type JsonObject, type JsonValue, type SceneDocument, type ScriptDocument } from "@world-studio/project-domain";
+import { readStoryEvents, storyOnceId, storyEventProblem, type StoryEvent } from "@world-studio/project-domain";
+import { itemCommandTargets, itemDurabilityVariableId, readSharedInventory, sharedInventoryHistoryMode, sharedInventoryProblem, sharedItemClockVariables, sharedRewardScripts, sourceCycleReceipt, sourceReceipt } from "@world-studio/project-domain";
+import { readWebStoryStarts, semanticHash, sha256, webProjectSourceForRuntime, type CanonicalProject, type JsonObject, type JsonValue, type SceneDocument, type ScriptDocument } from "@world-studio/project-domain";
 import { stageParticleBurstTextureIds,stageEffectError, backgroundEffectError, isDialogueTemplate, isStageTransition, parseTypedExpression, validateStageBezierMotionParameters, storyMotionError, readSceneVoiceMarkers, sceneVoiceMarkerAssets, SCENE_VOICE_CHANNEL, SCENE_CAMERA_MAX_TIME, type ExpressionValueType } from "@world-studio/story-language";
 import { canonicalJson, compareCanonicalStrings } from "./canonical-json";
+import {addActivityCycles,deliveryOf,storyGateOf} from "./activity-cycle-scripts";
+import { addContactShiftScripts, addRelationshipScripts, authoredChoiceCondition } from "./contact-shift-scripts";
 import { readAudioClipRange } from "@world-studio/story-language";
 import { conditionAwareExitDiagnostics } from "./condition-exits";
 import { ADDITIONAL_CONTENT_SCREEN_ID, additionalContentCatalogOverrides, type AdditionalContentCatalogKind, type AdditionalContentCatalogOverride } from "./catalog-overrides";
@@ -177,6 +181,19 @@ function reachableIndexes(edges: readonly ReadonlySet<number>[]): ReadonlySet<nu
   for (let cursor = 0; cursor < queue.length; cursor += 1) { const index = queue[cursor]!; if (reached.has(index)) continue; reached.add(index); for (const target of edges[index] ?? []) if (!reached.has(target)) queue.push(target); }
   return reached;
 }
+function projectEntryReachability(project: CanonicalProject, graph: ReadonlyMap<string, ReadonlySet<string>>) {
+  const roots = [...new Set([project.manifest.entrySceneId, ...readWebStoryStarts(project).map(row => row.sceneId)])]
+    .filter(id => graph.has(id));
+  const reachable = new Set<string>();
+  const queue = [...roots];
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const id = queue[cursor]!;
+    if (reachable.has(id)) continue;
+    reachable.add(id);
+    for (const target of graph.get(id) ?? []) if (!reachable.has(target)) queue.push(target);
+  }
+  return { roots, reachable };
+}
 
 function stronglyConnectedComponents(edges: readonly ReadonlySet<number>[], reachable: ReadonlySet<number>): readonly (readonly number[])[] {
   let nextIndex = 0; const indexes = new Map<number, number>(); const lowLinks = new Map<number, number>();
@@ -341,10 +358,15 @@ function compileScene(scene: SceneDocument, script: ScriptDocument | undefined, 
           else {
             if (!context.sceneIds.has(targetSceneId)) diagnostics.push(diagnostic("MISSING_TARGET_SCENE", `Choice option references unknown scene: ${targetSceneId}`, { ...ctx, entityId: targetSceneId }));
             const compiled: Record<string,JsonValue> = { optionId, label, targetSceneId };
+            const gate=storyGateOf(statement,targetSceneId);
+            if(gate)compiled.storyGate=gate;
+            if (option.activityCosts) compiled.activityCosts=option.activityCosts;
+            if (option.activityWeek) compiled.activityWeek=option.activityWeek;
             for (const field of ["visibleWhen", "enabledWhen"] as const) {
               if (!Object.hasOwn(option, field)) continue;
               const expression = option[field];
-              if (typeof expression !== "string" || !expression.trim() || expression.length > 2000 || /[\r\n\u0000]/.test(expression)) { diagnostics.push(diagnostic("INVALID_EXPRESSION", `Choice ${optionId}: invalid ${field}`, ctx)); continue; }
+              const authored = authoredChoiceCondition(option, field);
+              if (typeof expression !== "string" || typeof authored !== "string" || !authored.trim() || authored.length > 2000 || /[\r\n\u0000]/.test(authored)) { diagnostics.push(diagnostic("INVALID_EXPRESSION", `Choice ${optionId}: invalid ${field}`, ctx)); continue; }
               const parsed = parseTypedExpression(expression, context.variableTypes);
               for (const issue of parsed.issues) diagnostics.push(diagnostic(issue.code === "TYPE_MISMATCH" ? "TYPE_MISMATCH" : issue.code === "UNKNOWN_VARIABLE" ? "MISSING_VARIABLE" : "INVALID_EXPRESSION", issue.message, { ...ctx, entityId: optionId }));
               if (parsed.valueType !== "unknown" && parsed.valueType !== "boolean") diagnostics.push(diagnostic("TYPE_MISMATCH", `Choice ${optionId}: ${field} must be boolean`, ctx));
@@ -377,6 +399,12 @@ function compileScene(scene: SceneDocument, script: ScriptDocument | undefined, 
     } else if (kind === "wait") { const duration = stringField(statement, "duration"); const durationMilliseconds = duration === undefined ? undefined : parseWaitMilliseconds(duration); if (durationMilliseconds === undefined) diagnostics.push(diagnostic("INVALID_WAIT_DURATION", `Wait ${id} has invalid duration: ${duration ?? "missing"}`, ctx)); else operands = { durationMilliseconds }; }
     else if (kind === "checkpoint") operands = { stepId: id };
     else { const endingName = stringField(statement, "endingName"); if (endingName === undefined) diagnostics.push(diagnostic("INVALID_STATEMENT", `End ${id} is malformed`, ctx)); else operands = { endingId: id, name: endingName }; }
+    if(operands && ["choice","dialogue","narration"].includes(kind) && statement.itemCommands)operands={...operands,itemCommands:statement.itemCommands};
+    if (operands !== undefined && statement.sharedItemEntryRewards) operands = {...operands, sharedItemEntryRewards: statement.sharedItemEntryRewards};
+    if (operands !== undefined && statement.sharedItemRewards) operands = {...operands, sharedItemRewards: statement.sharedItemRewards};
+    const supply=deliveryOf(statement);
+    if(operands && supply)operands={...operands,activityDelivery:supply};
+    if (operands !== undefined && statement.sharedItemSeed === true) operands = {...operands, sharedItemSeed: true};
     if (operands !== undefined) { instructions.push({ instructionId: id, opcode: kind, operands }); sourceEntries.push({ instructionId: id, sceneId: scene.id, statementId: id, statementIndex }); }
   });
 
@@ -393,7 +421,17 @@ function compileScene(scene: SceneDocument, script: ScriptDocument | undefined, 
     const closed = component.every((index) => sceneTarget(script.statements[index]!) === undefined && [...edges[index]!].every((target) => members.has(target))); const nonInteractive = component.every((index) => !interactiveKinds.has(stringField(script.statements[index]!, "kind") ?? ""));
     if (cycle && closed && nonInteractive) { const statementId = stringField(script.statements[component[0]!]!, "id"); diagnostics.push(diagnostic("NON_INTERACTIVE_LOOP", `Scene ${scene.id} contains a closed loop with no interaction or ending`, { sceneId: scene.id, ...(statementId === undefined ? {} : { statementId }) })); }
   }
-  const targetSceneIds = uniqueSorted([...reachable].flatMap((index) => { const statement = script.statements[index]!; const target = sceneTarget(statement); if (target !== undefined) return [target]; if (statement.kind !== "choice" || !Array.isArray(statement.options)) return []; return statement.options.flatMap((option) => option !== null && !Array.isArray(option) && typeof option === "object" && typeof option.targetSceneId === "string" && context.sceneIds.has(option.targetSceneId) ? [option.targetSceneId] : []); }));
+  const targetSceneIds = uniqueSorted([...reachable].flatMap(index=>{
+    const statement=script.statements[index]!,target=sceneTarget(statement);
+    if(target!==undefined)return [target];
+    if (statement.kind === "dialogue" || statement.kind === "narration") return (itemCommandTargets(statement.itemCommands, "") ?? []).filter(id => context.sceneIds.has(id));
+    if(statement.kind!=="choice"||!Array.isArray(statement.options))return [];
+    return statement.options.flatMap(option=>{
+      if(!option||Array.isArray(option)||typeof option!=="object"||typeof option.targetSceneId!=="string")return [];
+      const original=option.targetSceneId, routes=itemCommandTargets(statement.itemCommands,String(option.id));
+      return (routes===undefined?[original]:routes.map(id=>id||original)).filter(id=>context.sceneIds.has(id));
+    });
+  }));
   const endings = [...reachable].flatMap((index) => { const statement = script.statements[index]!; const endingId = stringField(statement, "id"); const name = stringField(statement, "endingName"); return statement.kind === "end" && endingId !== undefined && name !== undefined ? [{ endingId, name, sceneId: scene.id }] : []; });
   return finalizeCacheEntry({
     inputHash, scene: { sceneId: scene.id, instructions }, sourceEntries, diagnostics: sortDiagnostics(diagnostics), targetSceneIds,
@@ -403,10 +441,38 @@ function compileScene(scene: SceneDocument, script: ScriptDocument | undefined, 
   });
 }
 
+function gameplayScripts(project: CanonicalProject, diagnostics: CompilerDiagnostic[]) {
+  try {
+    const config = readSharedInventory(project);
+    let scripts=new Map<string, ScriptDocument>();
+    if (config.items.length || config.sources.length || config.commands?.length) {
+      const problem = sharedInventoryProblem(project, config);
+      if (problem) throw Error(problem);
+      scripts=sharedRewardScripts(project, config);
+    }
+    addContactShiftScripts(project,scripts);
+    addRelationshipScripts(project,scripts);
+    addActivityCycles(project,scripts);
+    return scripts;
+  } catch (error) {
+    diagnostics.push(diagnostic("INVALID_STATEMENT", error instanceof Error ? error.message : "共享道具配置无效。"));
+    return new Map<string, ScriptDocument>();
+  }
+}
+
 export function compileProjectIncremental(project: CanonicalProject, options: IncrementalCompileOptions = {}): CompileProjectResult {
   const profile: CompileProfile = options.profile ?? "debug"; const diagnostics: CompilerDiagnostic[] = []; const sceneIds = new Set(project.scenes.map((scene) => scene.id));
   const characterIds = new Set(project.characters.characters.flatMap((value) => typeof value.id === "string" ? [value.id] : [])); const variableTypes: Record<string, ExpressionValueType> = {};
   for (const value of project.variables.variables) if (typeof value.id === "string" && ["boolean", "number", "string"].includes(String(value.type))) variableTypes[value.id] = value.type as ExpressionValueType;
+  let storyEvents: readonly StoryEvent[] = [];
+  try {
+    const rows = readStoryEvents(project);
+    const issue = storyEventProblem(project, rows);
+    if (issue) throw Error(issue);
+    storyEvents = rows.filter(row => row.enabled);
+  } catch (error) {
+    diagnostics.push(diagnostic("INVALID_STATEMENT", (error as Error).message));
+  }
   const seenAssetIds = new Set<string>();
   const assets = project.assets.assets.map((asset) => {
     const assetId = typeof asset.assetId === "string" ? asset.assetId : typeof asset.id === "string" ? asset.id : undefined;
@@ -414,20 +480,21 @@ export function compileProjectIncremental(project: CanonicalProject, options: In
     else if (seenAssetIds.has(assetId)) diagnostics.push(diagnostic("INVALID_ASSET", `Asset ID is duplicated: ${assetId}`, { entityId: assetId })); else seenAssetIds.add(assetId);
     return Object.fromEntries(Object.entries(jsonClone(asset)).filter(([key]) => key !== "base64")) as JsonObject;
   }).sort((left, right) => compareCanonicalStrings(String(left.assetId ?? left.id), String(right.assetId ?? right.id)));
+  const itemScripts = gameplayScripts(project, diagnostics);
   const context: CompileContext = { sceneIds, characterIds, assetIds: seenAssetIds, variableTypes };
   if (!sceneIds.has(project.manifest.entrySceneId)) diagnostics.push(diagnostic("MISSING_ENTRY_SCENE", `Entry scene does not exist: ${project.manifest.entrySceneId}`, { entityId: project.manifest.entrySceneId }));
   const previous = options.previousCache?.schemaVersion === 1 && options.previousCache.compilerVersion === PROJECT_COMPILER_VERSION && options.previousCache.irVersion === RUNTIME_IR_VERSION ? options.previousCache : undefined;
   const sceneCache: Record<string, CompilerSceneCacheEntryV1> = {}; const compiledSceneIds: string[] = []; const reusedSceneIds: string[] = [];
-  for (const scene of project.scenes) { const script = project.scripts[scene.id]; const inputHash = sceneDependencyHash(scene, script, context); const cached = previous?.scenes[scene.id]; if (cached?.inputHash === inputHash && validCachedEntry(cached)) { sceneCache[scene.id] = cached; reusedSceneIds.push(scene.id); } else { sceneCache[scene.id] = compileScene(scene, script, context, inputHash); compiledSceneIds.push(scene.id); } }
+  for (const scene of project.scenes) { const script = itemScripts.get(scene.id) ?? project.scripts[scene.id]; const inputHash = sceneDependencyHash(scene, script, context); const cached = previous?.scenes[scene.id]; if (cached?.inputHash === inputHash && validCachedEntry(cached)) { sceneCache[scene.id] = cached; reusedSceneIds.push(scene.id); } else { sceneCache[scene.id] = compileScene(scene, script, context, inputHash); compiledSceneIds.push(scene.id); } }
   const additionalContentScreen = project.ui.screens.find((candidate) => candidate.id === ADDITIONAL_CONTENT_SCREEN_ID) ?? null;
   const removedSceneIds = uniqueSorted(Object.keys(previous?.scenes ?? {}).filter((sceneId) => !sceneIds.has(sceneId))); const catalogInputHash = sha256(canonicalJson({ assets: assets as unknown as JsonValue, localization: project.localization as unknown as JsonValue, additionalContentScreen: additionalContentScreen as unknown as JsonValue }));
   const cache: ProjectCompilerCacheV1 = { schemaVersion: 1, compilerVersion: PROJECT_COMPILER_VERSION, irVersion: RUNTIME_IR_VERSION, catalogInputHash, scenes: sceneCache };
   const stats = { compiledSceneIds: uniqueSorted(compiledSceneIds), reusedSceneIds: uniqueSorted(reusedSceneIds), removedSceneIds, resourceCatalogChanged: previous === undefined || previous.catalogInputHash !== catalogInputHash };
   for (const entry of Object.values(sceneCache)) diagnostics.push(...entry.diagnostics);
-  const graph = new Map(project.scenes.map((scene) => [scene.id, new Set(sceneCache[scene.id]?.targetSceneIds ?? [])])); const reachableScenes = new Set<string>(); const queue = sceneIds.has(project.manifest.entrySceneId) ? [project.manifest.entrySceneId] : [];
-  for (let cursor = 0; cursor < queue.length; cursor += 1) { const sceneId = queue[cursor]!; if (reachableScenes.has(sceneId)) continue; reachableScenes.add(sceneId); for (const target of graph.get(sceneId) ?? []) if (!reachableScenes.has(target)) queue.push(target); }
+  const graph = new Map(project.scenes.map((scene) => [scene.id, new Set(sceneCache[scene.id]?.targetSceneIds ?? [])]));
+  const { roots, reachable: reachableScenes } = projectEntryReachability(project, graph);
   for (const scene of project.scenes) if (!reachableScenes.has(scene.id)) diagnostics.push(diagnostic("UNREACHABLE_SCENE", `Scene is unreachable from entry: ${scene.id}`, { sceneId: scene.id }));
-  diagnostics.push(...conditionAwareExitDiagnostics(sceneCache, graph, reachableScenes, new Map(project.scenes.map((scene) => [scene.id, scene.title])), project.manifest.entrySceneId));
+  diagnostics.push(...conditionAwareExitDiagnostics(sceneCache, graph, reachableScenes, new Map(project.scenes.map((scene) => [scene.id, scene.title])), roots));
   const endings = Object.values(sceneCache).flatMap((entry) => entry.endings).filter((ending) => reachableScenes.has(ending.sceneId)).sort((left, right) => compareCanonicalStrings(left.endingId, right.endingId));
   if (endings.length === 0) diagnostics.push(diagnostic("NO_REACHABLE_ENDING", "No ending is reachable from the project entry scene"));
   const galleryIds = uniqueSorted(Object.values(sceneCache).flatMap((entry) => entry.galleryAssetIds)); const musicIds = uniqueSorted(Object.values(sceneCache).flatMap((entry) => entry.musicAssetIds));
@@ -477,7 +544,40 @@ export function compileProjectIncremental(project: CanonicalProject, options: In
     const scope = variable.scope === "scene" || variable.scope === "chapter" || variable.scope === "meta" ? variable.scope : "story";
     return [{ id: variable.id, scope, defaultValue: value }];
   });
-  const story: RuntimeStoryIrV1 = { schemaVersion: 1, irVersion: RUNTIME_IR_VERSION, projectId: project.manifest.projectId, entrySceneId: project.manifest.entrySceneId, scenes: runtimeScenes, variableLifecycle: { variables, chapterByScene } };
+  const inventory = readSharedInventory(project);
+  const sharedItems = inventory.items;
+  const archiveMode = sharedInventoryHistoryMode(inventory);
+  const itemArchiveHistory = Object.fromEntries(sharedItems.flatMap((item) =>
+    archiveMode !== "off" && item.archiveHistoryId && !item.archive?.hidden && item.archive?.history !== false
+      ? [[item.stock, { variableId: item.archiveHistoryId, caseState: !!item.caseKey, keepUses: archiveMode === "all" }]] : []));
+  const itemDiscoveries = Object.fromEntries(sharedItems.flatMap(item => item.discoveryId ? [[item.stock,item.discoveryId]] : []));
+  const itemVerifications = Object.fromEntries(sharedItems.flatMap(item => item.archivedVerificationId ? [[item.stock,item.archivedVerificationId]] : []));
+  const itemArchiveClockId = inventory.archiveClockId && sharedItemClockVariables(project, inventory).some((row) => row.id === inventory.archiveClockId)
+    ? inventory.archiveClockId : undefined;
+  const itemDurability = Object.fromEntries(sharedItems.flatMap((item) => item.durability ? [[item.stock, {
+    variableId: itemDurabilityVariableId(item.stock), maximum: item.durability.maximum,
+    initial: item.durability.initial, resetOnAcquire: item.durability.resetOnAcquire,
+  }]] : []));
+  const carried = new Set(sharedItems.filter(item => item.carryAcrossRoutes).map(item => item.id));
+  const itemRouteCarryVariables = [...new Set([
+    ...sharedItems.filter(item => carried.has(item.id)).flatMap(item => [
+      item.stock, item.discoveryId, item.archivedVerificationId, item.archiveHistoryId,
+      item.durability ? itemDurabilityVariableId(item.stock) : undefined,
+    ]),
+    ...inventory.sources.filter(source => carried.has(source.item)).flatMap(source => [
+      source.once ? sourceReceipt(source) : undefined,
+      source.rules?.cycleVariableId ? sourceCycleReceipt(source) : undefined,
+    ]),
+  ])].filter((id): id is string => id !== undefined).sort();
+  const story: RuntimeStoryIrV1 = { schemaVersion: 1, irVersion: RUNTIME_IR_VERSION, projectId: project.manifest.projectId,
+    entrySceneId: project.manifest.entrySceneId, scenes: runtimeScenes,
+    variableLifecycle: { variables: [...variables,...storyEvents.filter(row=>row.once).map(row=>({
+      id:storyOnceId(row),scope:"story" as const,defaultValue:false,
+    }))], chapterByScene, ...(storyEvents.length ? {storyEvents} : {}), ...(Object.keys(itemDiscoveries).length ? {itemDiscoveries} : {}),
+      ...(Object.keys(itemVerifications).length ? {itemVerifications} : {}),
+      ...(Object.keys(itemDurability).length ? { itemDurability } : {}),
+      ...(itemRouteCarryVariables.length ? { itemRouteCarryVariables } : {}),
+      ...(Object.keys(itemArchiveHistory).length ? { itemArchiveHistory, ...(itemArchiveClockId ? { itemArchiveClockId } : {}) } : {}) } };
   const sourceMap = { schemaVersion: 1 as const, irVersion: RUNTIME_IR_VERSION, entries: sourceEntries }; const assetManifest = { schemaVersion: 1 as const, assets };
   const assetsById = new Map(assets.flatMap((asset) => { const assetId = typeof asset.assetId === "string" ? asset.assetId : typeof asset.id === "string" ? asset.id : undefined; return assetId === undefined ? [] : [[assetId, asset] as const]; }));
   const overrides = overrideLookup;
@@ -528,6 +628,7 @@ export function analyzeProjectIncremental(project: CanonicalProject, options: In
     else if (seenAssetIds.has(assetId)) diagnostics.push(diagnostic("INVALID_ASSET", `Asset ID is duplicated: ${assetId}`, { entityId: assetId })); else seenAssetIds.add(assetId);
     return Object.fromEntries(Object.entries(jsonClone(asset)).filter(([key]) => key !== "base64")) as JsonObject;
   }).sort((left, right) => compareCanonicalStrings(String(left.assetId ?? left.id), String(right.assetId ?? right.id)));
+  const itemScripts = gameplayScripts(project, diagnostics);
   const context: CompileContext = { sceneIds, characterIds, assetIds: seenAssetIds, variableTypes };
   if (!sceneIds.has(project.manifest.entrySceneId)) diagnostics.push(diagnostic("MISSING_ENTRY_SCENE", `Entry scene does not exist: ${project.manifest.entrySceneId}`, { entityId: project.manifest.entrySceneId }));
   const previous = options.previousCache?.schemaVersion === 1 && options.previousCache.compilerVersion === PROJECT_COMPILER_VERSION && options.previousCache.irVersion === RUNTIME_IR_VERSION ? options.previousCache : undefined;
@@ -540,9 +641,9 @@ export function analyzeProjectIncremental(project: CanonicalProject, options: In
   const compiledSceneIds: string[] = [];
   const reusedSceneIds: string[] = [];
   for (const scene of project.scenes) {
-    const script = project.scripts[scene.id];
+    const script = itemScripts.get(scene.id) ?? project.scripts[scene.id];
     const trustedCached = trustedChangedSceneIds?.has(scene.id) === false ? previous?.scenes[scene.id] : undefined;
-    if (trustedCached !== undefined) { sceneCache[scene.id] = trustedCached; reusedSceneIds.push(scene.id); continue; }
+    if (trustedCached !== undefined && !itemScripts.has(scene.id) && !trustedCached.scene.instructions.some(i => i.operands.activityDelivery || i.instructionId.startsWith("world_story_step_") || i.operands.sharedItemRewards || i.operands.sharedItemEntryRewards || i.operands.sharedItemSeed || i.operands.itemCommands || (Array.isArray(i.operands.options) && i.operands.options.some(o=>o && typeof o==="object" && ("activityCosts" in o || "activityWeek" in o || "storyGate" in o))))) { sceneCache[scene.id] = trustedCached; reusedSceneIds.push(scene.id); continue; }
     const inputHash = sceneDependencyHash(scene, script, context);
     const cached = previous?.scenes[scene.id];
     if (cached?.inputHash === inputHash && validCachedEntry(cached)) { sceneCache[scene.id] = cached; reusedSceneIds.push(scene.id); }
@@ -555,11 +656,9 @@ export function analyzeProjectIncremental(project: CanonicalProject, options: In
   const stats = { compiledSceneIds: uniqueSorted(compiledSceneIds), reusedSceneIds: uniqueSorted(reusedSceneIds), removedSceneIds, resourceCatalogChanged: previous === undefined || previous.catalogInputHash !== catalogInputHash };
   for (const entry of Object.values(sceneCache)) diagnostics.push(...entry.diagnostics);
   const graph = new Map(project.scenes.map((scene) => [scene.id, new Set(sceneCache[scene.id]?.targetSceneIds ?? [])]));
-  const reachableScenes = new Set<string>();
-  const queue = sceneIds.has(project.manifest.entrySceneId) ? [project.manifest.entrySceneId] : [];
-  for (let cursor = 0; cursor < queue.length; cursor += 1) { const sceneId = queue[cursor]!; if (reachableScenes.has(sceneId)) continue; reachableScenes.add(sceneId); for (const target of graph.get(sceneId) ?? []) if (!reachableScenes.has(target)) queue.push(target); }
+  const { roots, reachable: reachableScenes } = projectEntryReachability(project, graph);
   for (const scene of project.scenes) if (!reachableScenes.has(scene.id)) diagnostics.push(diagnostic("UNREACHABLE_SCENE", `Scene is unreachable from entry: ${scene.id}`, { sceneId: scene.id }));
-  diagnostics.push(...conditionAwareExitDiagnostics(sceneCache, graph, reachableScenes, new Map(project.scenes.map((scene) => [scene.id, scene.title])), project.manifest.entrySceneId));
+  diagnostics.push(...conditionAwareExitDiagnostics(sceneCache, graph, reachableScenes, new Map(project.scenes.map((scene) => [scene.id, scene.title])), roots));
   const endings = Object.values(sceneCache).flatMap((entry) => entry.endings).filter((ending) => reachableScenes.has(ending.sceneId));
   const endingsByScene = endingIdsByScene(endings);
   if (endings.length === 0) diagnostics.push(diagnostic("NO_REACHABLE_ENDING", "No ending is reachable from the project entry scene"));

@@ -7,12 +7,35 @@ import {applyWebLayoutVariableActions,isWebLayoutInteraction,type WebLayoutVaria
 import {contactActionAvailability,contactActionInteraction,contactKnown} from './web-custom-contacts';
 
 export interface ConversationMessage extends JsonObject {readonly motion?:ConversationMotionOverrides;readonly id:string;readonly side:'contact'|'player'|'note';readonly text:string;}
-export interface ConversationReply extends JsonObject {readonly motion?:ConversationMotionOverrides;readonly id:string;readonly label:string;readonly when:WebLayoutConditionGroup|null;readonly effects:readonly WebLayoutVariableAction[];readonly nextNodeId:string;readonly unavailableText:string;}
+export interface ConversationReply extends JsonObject {readonly keyword?:string;readonly keywordColor?:string;readonly motion?:ConversationMotionOverrides;readonly id:string;readonly label:string;readonly when:WebLayoutConditionGroup|null;readonly effects:readonly WebLayoutVariableAction[];readonly nextNodeId:string;readonly unavailableText:string;}
 export interface ConversationGraphPosition extends JsonObject {readonly x:number;readonly y:number;}
 export interface ConversationNode extends JsonObject {readonly graphPosition?:ConversationGraphPosition;readonly id:string;readonly name:string;readonly messages:readonly ConversationMessage[];readonly replies:readonly ConversationReply[];}
+
+/** Text edits or overlapping words leave the unmatched reply available as a regular button. */
+export function conversationKeywords(node: ConversationNode | undefined) {
+ const spans: {messageId:string; start:number; end:number; reply:ConversationReply}[] = [];
+ if (!node) return spans;
+ for (const reply of node.replies) {
+  if (!reply.keyword) continue;
+  for (const message of node.messages) {
+   if (message.side !== 'contact') continue;
+   let start = message.text.indexOf(reply.keyword);
+   while (start !== -1) {
+    const end = start + reply.keyword.length;
+    if (!spans.some(span => span.messageId === message.id && span.start < end && start < span.end)) {
+     spans.push({messageId:message.id, start, end, reply});
+     break;
+    }
+    start = message.text.indexOf(reply.keyword, start + 1);
+   }
+   if (start !== -1) break;
+  }
+ }
+ return spans.sort((a,b) => a.start - b.start);
+}
 export interface ConversationAppearance extends JsonObject {readonly style:ConversationStyle;readonly mobileStyle?:ConversationStyle;}
 export interface ConversationUnlock extends JsonObject {readonly when:WebLayoutConditionGroup;readonly lockedText:string;}
-export interface CustomConversation extends JsonObject {readonly motion?:ConversationMotionOverrides;readonly appearance?:ConversationAppearance;readonly unlock?:ConversationUnlock;readonly stateVariableId:string;readonly startNodeId:string;readonly nodes:readonly ConversationNode[];}
+export interface CustomConversation extends JsonObject {readonly presentation?:"mail"|"mail-compose";readonly motion?:ConversationMotionOverrides;readonly appearance?:ConversationAppearance;readonly unlock?:ConversationUnlock;readonly stateVariableId:string;readonly startNodeId:string;readonly nodes:readonly ConversationNode[];}
 export interface ConversationStyle extends JsonObject {
  readonly fontSize:number;readonly radius:number;readonly gap:number;readonly bubbleWidth:number;readonly showNames:boolean;readonly showAvatar:boolean;
  readonly contactBackground:string;readonly contactColor:string;readonly playerBackground:string;readonly playerColor:string;readonly noteColor:string;readonly replyBackground:string;readonly replyColor:string;
@@ -26,9 +49,9 @@ const id=(v:unknown,prefix:string)=>typeof v==='string'&&new RegExp(`^${prefix}_
 const unique=(rows:readonly {id:string}[])=>new Set(rows.map(v=>v.id)).size===rows.length;
 export function isConversationGraphPosition(v:unknown):v is ConversationGraphPosition {return object(v)&&keys(v,['x','y'])&&['x','y'].every(key=>typeof v[key]==='number'&&Number.isInteger(v[key])&&Number(v[key])>=0&&Number(v[key])<=16000);}
 export function isCustomConversation(v:unknown):v is CustomConversation {
- if(!object(v)||!keys(v,['stateVariableId','startNodeId','nodes',...(Object.hasOwn(v,'motion')?['motion']:[]),...(Object.hasOwn(v,'appearance')?['appearance']:[]),...(Object.hasOwn(v,'unlock')?['unlock']:[])])||Object.hasOwn(v,'motion')&&!isConversationMotion(v.motion,true)||Object.hasOwn(v,'appearance')&&!isConversationAppearance(v.appearance)||Object.hasOwn(v,'unlock')&&(!object(v.unlock)||!keys(v.unlock,['when','lockedText'])||!isWebLayoutConditionGroup(v.unlock.when)||!text(v.unlock.lockedText,160))||!variable(v.stateVariableId)||!id(v.startNodeId,'chat')||!Array.isArray(v.nodes)||!v.nodes.length||v.nodes.length>32)return false;
+ if(!object(v)||!keys(v,['stateVariableId','startNodeId','nodes',...(Object.hasOwn(v,'presentation')?['presentation']:[]),...(Object.hasOwn(v,'motion')?['motion']:[]),...(Object.hasOwn(v,'appearance')?['appearance']:[]),...(Object.hasOwn(v,'unlock')?['unlock']:[])])||Object.hasOwn(v,'presentation')&&v.presentation!=='mail'&&v.presentation!=='mail-compose'||Object.hasOwn(v,'motion')&&!isConversationMotion(v.motion,true)||Object.hasOwn(v,'appearance')&&!isConversationAppearance(v.appearance)||Object.hasOwn(v,'unlock')&&(!object(v.unlock)||!keys(v.unlock,['when','lockedText'])||!isWebLayoutConditionGroup(v.unlock.when)||!text(v.unlock.lockedText,160))||!variable(v.stateVariableId)||!id(v.startNodeId,'chat')||!Array.isArray(v.nodes)||!v.nodes.length||v.nodes.length>32)return false;
  const nodes=v.nodes as ConversationNode[];
- if(!nodes.every(n=>object(n)&&keys(n,['id','name','messages','replies',...(Object.hasOwn(n,'graphPosition')?['graphPosition']:[])])&&(!Object.hasOwn(n,'graphPosition')||isConversationGraphPosition(n.graphPosition))&&id(n.id,'chat')&&text(n.name,60)&&Array.isArray(n.messages)&&n.messages.length<=12&&n.messages.every(m=>object(m)&&keys(m,['id','side','text',...(Object.hasOwn(m,'motion')?['motion']:[])])&&(!Object.hasOwn(m,'motion')||isConversationMotion(m.motion,true))&&id(m.id,'message')&&['contact','player','note'].includes(String(m.side))&&text(m.text,2000))&&unique(n.messages)&&Array.isArray(n.replies)&&n.replies.length<=4&&n.replies.every(r=>object(r)&&keys(r,['id','label','when','effects','nextNodeId','unavailableText',...(Object.hasOwn(r,'motion')?['motion']:[])])&&(!Object.hasOwn(r,'motion')||isConversationMotion(r.motion,true))&&typeof r.id==='string'&&/^reply_[1-9][0-9]{0,2}$/u.test(r.id)&&text(r.label,160)&&(r.when===null||isWebLayoutConditionGroup(r.when))&&Array.isArray(r.effects)&&r.effects.length<=7&&(!r.effects.length||isWebLayoutInteraction({then:'none',operations:r.effects}))&&!r.effects.some(op=>op.variableId===v.stateVariableId)&&(r.nextNodeId===''||id(r.nextNodeId,'chat'))&&text(r.unavailableText,120))&&unique(n.replies))||!unique(nodes)||!nodes.some(n=>n.id===v.startNodeId)||nodes.some(n=>n.replies.some(r=>r.nextNodeId&&!nodes.some(target=>target.id===r.nextNodeId))))return false;
+ if(!nodes.every(n=>object(n)&&keys(n,['id','name','messages','replies',...(Object.hasOwn(n,'graphPosition')?['graphPosition']:[])])&&(!Object.hasOwn(n,'graphPosition')||isConversationGraphPosition(n.graphPosition))&&id(n.id,'chat')&&text(n.name,60)&&Array.isArray(n.messages)&&n.messages.length<=12&&n.messages.every(m=>object(m)&&keys(m,['id','side','text',...(Object.hasOwn(m,'motion')?['motion']:[])])&&(!Object.hasOwn(m,'motion')||isConversationMotion(m.motion,true))&&id(m.id,'message')&&['contact','player','note'].includes(String(m.side))&&text(m.text,2000))&&unique(n.messages)&&Array.isArray(n.replies)&&n.replies.length<=4&&n.replies.every(r=>object(r)&&keys(r,['id','label','when','effects','nextNodeId','unavailableText',...(Object.hasOwn(r,'keywordColor')?['keywordColor']:[]),...(Object.hasOwn(r,'keyword')?['keyword']:[]),...(Object.hasOwn(r,'motion')?['motion']:[])])&&(!Object.hasOwn(r,'keywordColor')||typeof r.keyword==='string'&&typeof r.keywordColor==='string'&&/^#[a-f0-9]{6}$/iu.test(r.keywordColor))&&(!Object.hasOwn(r,'keyword')||text(r.keyword,60)&&r.keyword===String(r.keyword).trim())&&(!Object.hasOwn(r,'motion')||isConversationMotion(r.motion,true))&&typeof r.id==='string'&&/^reply_[1-9][0-9]{0,2}$/u.test(r.id)&&text(r.label,160)&&(r.when===null||isWebLayoutConditionGroup(r.when))&&Array.isArray(r.effects)&&r.effects.length<=7&&(!r.effects.length||isWebLayoutInteraction({then:'none',operations:r.effects}))&&!r.effects.some(op=>op.variableId===v.stateVariableId)&&(r.nextNodeId===''||id(r.nextNodeId,'chat'))&&text(r.unavailableText,120))&&unique(n.replies))||!unique(nodes)||!nodes.some(n=>n.id===v.startNodeId)||nodes.some(n=>n.replies.some(r=>r.nextNodeId&&!nodes.some(target=>target.id===r.nextNodeId))))return false;
  // Finite authored branches keep progress bounded and make history unambiguous.
  const visited=new Set<string>(),active=new Set<string>();
  const walk=(key:string):boolean=>{if(active.has(key))return false;if(visited.has(key))return true;active.add(key);for(const r of nodes.find(n=>n.id===key)!.replies)if(r.nextNodeId&&!walk(r.nextNodeId))return false;active.delete(key);visited.add(key);return true;};

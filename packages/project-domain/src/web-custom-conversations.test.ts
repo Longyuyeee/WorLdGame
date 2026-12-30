@@ -1,9 +1,18 @@
 import {expect,it} from 'vitest';
-import {createCustomConversation,isCustomConversation,conversationView,conversationReplyComponent,isConversationStyle,defaultConversationStyle} from './web-custom-conversations';
+import {conversationKeywords,createCustomConversation,isCustomConversation,conversationView,conversationReplyComponent,isConversationStyle,defaultConversationStyle} from './web-custom-conversations';
 import {createWebCustomListItem} from './web-custom-page-lists';
 import {applyWebLayoutVariableActions} from './web-layout-variable-actions';
 import type {JsonObject} from './types';
 const variables:JsonObject[]=[{id:'progress',name:'进度',type:'string',scope:'story',defaultValue:''},{id:'known',name:'认识',type:'boolean',scope:'story',defaultValue:true},{id:'affinity',name:'好感',type:'number',scope:'story',defaultValue:98},{id:'invited',name:'邀请',type:'boolean',scope:'story',defaultValue:false}];
+it('binds available words to incoming text and leaves unmatched branches accessible',()=>{
+ const conversation=createCustomConversation('progress'),node=conversation.nodes[0]!;
+ const replies=node.replies.map((r,i)=>({...r,keyword:i?'码头':'码头站'}));
+ const mail={...node,replies,messages:[{id:'message_1',side:'contact' as const,text:'码头站或码头'}]};
+ expect(isCustomConversation({...conversation,nodes:[mail,...conversation.nodes.slice(1)]})).toBe(true);
+ expect(conversationKeywords(mail).map(s=>[s.start,s.end,s.reply.id])).toEqual([[0,3,'reply_1'],[4,6,'reply_2']]);
+ expect(conversationKeywords({...mail,messages:[{...mail.messages[0]!,text:'码头站'}]}).map(s=>s.reply.id)).toEqual(['reply_1']);
+ expect(conversationKeywords({...mail,messages:[{...mail.messages[0]!,side:'player'}]})).toEqual([]);
+});
 it('validates branches, references, cycles, reserved state and customizable chat styles',()=>{
  const c=createCustomConversation('progress');expect(isCustomConversation(c)).toBe(true);expect(isCustomConversation({...c,nodes:c.nodes.map((n,i)=>i?{...n,replies:[{...c.nodes[0]!.replies[0]!,nextNodeId:c.startNodeId}]}:n)})).toBe(false);expect(isCustomConversation({...c,nodes:c.nodes.map((n,i)=>i?n:{...n,replies:[{...n.replies[0]!,nextNodeId:'chat_missing'}]})})).toBe(false);expect(isCustomConversation({...c,nodes:c.nodes.map((n,i)=>i?n:{...n,replies:[{...n.replies[0]!,effects:[{variableId:'progress',operation:'set',value:''}]}]})})).toBe(false);
  expect(isConversationStyle(defaultConversationStyle())).toBe(true);expect(isConversationStyle({...defaultConversationStyle(),bubbleWidth:20})).toBe(false);expect(isConversationStyle({...defaultConversationStyle(),playerBackground:'url(bad)'})).toBe(false);expect(conversationView(c,{progress:'broken'}).ok).toBe(false);

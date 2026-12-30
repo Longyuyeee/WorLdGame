@@ -20,7 +20,10 @@ export function readingEventCueReferences(cue:WebReadingEventStageCue):readonly 
  return [cue.parameters.asset,cue.parameters.transitionAsset,cue.parameters.effectTextureAssetId,...stageParticleBurstTextureIds(cue.parameters.effectParticleBursts)].filter((v):v is string=>!!v);
 }
 export function readingEventStageReferences(stage:WebReadingEventStage|undefined):readonly string[]{return [...new Set((stage?.cues??[]).flatMap(readingEventCueReferences))];}
+export function remapStageCueAssets<T extends {readonly parameters:Readonly<Record<string,string>>}>(cue:T,map:(id:string)=>string):T{
+ const p={...cue.parameters};for(const k of ['asset','transitionAsset','effectTextureAssetId'])if(p[k])p[k]=map(p[k]!);if(p.effectParticleBursts){const bursts=readStageParticleBursts(p.effectParticleBursts);if(bursts)p.effectParticleBursts=stageParticleBurstsText(bursts.map(r=>r.extras?.textureAssetId?{...r,extras:{...r.extras,textureAssetId:map(r.extras.textureAssetId)}}:r));}return {...cue,parameters:p};
+}
 export function remapReadingEventStage(stage:WebReadingEventStage,map:(id:string)=>string):WebReadingEventStage{
  const convert=(id:string)=>{const next=map(id);if(!next)throw Error(`条件舞台素材“${id}”尚未对应，请先选择替换素材。`);return next;};
- return {...stage,cues:stage.cues.map(c=>{const p={...c.parameters};for(const k of ['asset','transitionAsset','effectTextureAssetId'])if(p[k])p[k]=convert(p[k]!);if(p.effectParticleBursts){const bursts=readStageParticleBursts(p.effectParticleBursts);if(bursts)p.effectParticleBursts=stageParticleBurstsText(bursts.map(r=>r.extras?.textureAssetId?{...r,extras:{...r.extras,textureAssetId:convert(r.extras.textureAssetId)}}:r));}return {...c,parameters:p};})};
+ return {...stage,cues:stage.cues.map(c=>remapStageCueAssets(c,convert))};
 }

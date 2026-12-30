@@ -40,19 +40,20 @@ export function layoutVariableMappingError(references: readonly LayoutVariableRe
   }
   return "";
 }
+export function mapVariableActions(interaction: NonNullable<WebLayoutComponent["interaction"]>, mapping: LayoutVariableMapping) {
+  const remap = <T extends { readonly variableId: string }>(row: T) => ({ ...row, variableId: mapping[row.variableId]! });
+  const { event } = interaction;
+  return { ...interaction, operations: interaction.operations.map(remap),
+    ...(event ? { event: { ...event, groups: event.groups.map(group => ({ ...group, rules: group.rules.map(remap) })),
+      otherwise: { ...event.otherwise, operations: event.otherwise.operations.map(remap) } } } : {}) };
+}
 export function remapLayoutInteraction(component: WebLayoutComponent, references: readonly LayoutVariableReference[], variables: readonly JsonObject[], mapping: LayoutVariableMapping): WebLayoutComponent {
   const error = layoutVariableMappingError(references, variables, mapping); if (error) throw Error(error);
   const next = { ...clone(component) };
   if (next.conditions) next.conditions = Object.fromEntries(LAYOUT_CONDITION_TARGETS.flatMap(target => {
     const group = next.conditions?.[target]; return group ? [[target, { ...group, rules: group.rules.map(row => ({ ...row, variableId: mapping[row.variableId]! })) }]] : [];
   }));
-  if (next.interaction) {
-    const remap = <T extends { readonly variableId: string }>(row: T) => ({ ...row, variableId: mapping[row.variableId]! });
-    const { event } = next.interaction;
-    next.interaction = { ...next.interaction, operations: next.interaction.operations.map(remap),
-      ...(event ? { event: { ...event, groups: event.groups.map(group => ({ ...group, rules: group.rules.map(remap) })),
-        otherwise: { ...event.otherwise, operations: event.otherwise.operations.map(remap) } } } : {}) };
-  }
+  if (next.interaction) next.interaction = mapVariableActions(next.interaction, mapping);
   if (next.textBinding) next.textBinding = { ...next.textBinding, variableId: mapping[next.textBinding.variableId]! };
   if (next.meter?.variableId) next.meter = { ...next.meter, variableId: mapping[next.meter.variableId]! };
   if (next.imageStates) next.imageStates = { ...next.imageStates, rules: next.imageStates.rules.map(row => ({ ...row, when: { ...row.when, rules: row.when.rules.map(rule => ({ ...rule, variableId: mapping[rule.variableId]! })) } })) };

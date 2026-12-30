@@ -1,23 +1,54 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { matchingWebLayoutViewportRule, type WebLayoutViewportRule } from '@world-studio/project-domain';
 import { hasUnreadBelow } from './player-reading';
 import { ReadingPosition, type ReadingAnchor } from './reading-position';
-export function useCompactReadingLayout() {
-  return useReadingMediaQuery('(max-width: 640px), (max-height: 480px)');
+export function useCompactReadingLayout(fittedFrame = false) {
+  // At 720 × 405 the 16:9 frame still has room for the separate name and
+  // action bands. A short window alone shouldn't replace them mid-sentence.
+  return useReadingMediaQuery(fittedFrame
+    ? '(max-width: 640px), (max-height: 480px) and (width < 720px), (height < 405px)'
+    : '(max-width: 640px), (max-height: 480px)');
 }
-export function useReadingMediaQuery(query: string) {
-  const [compact, setCompact] = useState(() => globalThis.matchMedia?.(query).matches ?? false);
-  useEffect(() => {
-    const media = globalThis.matchMedia?.(query); if (!media) return;
-    const changed = () => setCompact(media.matches); changed();
-    media.addEventListener?.('change', changed);
-    return () => media.removeEventListener?.('change', changed);
-  }, [query]);
-  return compact;
+export function useReadingMediaQuery(query: string | null) {
+  // The stage, native controls and authored viewport rules must read the same
+  // breakpoint during a resize. A queued state update can paint the old skin first.
+  const media = useMemo(() => query ? globalThis.matchMedia?.(query) : undefined, [query]);
+  const subscribe = useMemo(() => (notify: () => void) => {
+    if (!media) return () => {};
+    media.addEventListener?.('change', notify);
+    const unsubscribe = subscribeViewportResize(notify);
+    return () => {
+      unsubscribe();
+      media?.removeEventListener?.('change', notify);
+    };
+  }, [media]);
+  return useSyncExternalStore(subscribe, () => media?.matches ?? false, () => false);
+}
+// An embedded viewport can change after the browser dispatched its media
+// events. Re-read all breakpoint snapshots in the pre-paint resize step too.
+// These subscriptions return booleans or stable rules, not per-pixel state.
+const resizeListeners = new Set<() => void>();
+let viewportObserver: ResizeObserver | undefined;
+function notifyViewportResize() {
+  resizeListeners.forEach(listener => listener());
 }
 function subscribeViewportResize(listener: () => void) {
-  window.addEventListener('resize', listener);
-  return () => window.removeEventListener('resize', listener);
+  resizeListeners.add(listener);
+  if (resizeListeners.size === 1) {
+    window.addEventListener('resize', notifyViewportResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      viewportObserver = new ResizeObserver(notifyViewportResize);
+      viewportObserver.observe(document.documentElement);
+    }
+  }
+  return () => {
+    resizeListeners.delete(listener);
+    if (!resizeListeners.size) {
+      window.removeEventListener('resize', notifyViewportResize);
+      viewportObserver?.disconnect();
+      viewportObserver = undefined;
+    }
+  };
 }
 const noViewportSubscription = () => () => {};
 export function useReadingViewportRule(rules: readonly WebLayoutViewportRule[] | undefined) {
@@ -50,7 +81,10 @@ export function useReadingSurface(identity: string, layoutRevision: unknown, inp
     observer?.observe(current);
     if (current.firstElementChild) observer?.observe(current.firstElementChild);
     const text = current.querySelector('.player-dialogue__text'); if (text) observer?.observe(text);
-    window.addEventListener('resize', reflow);
+    // The observer sees the final text and box sizes before paint. Reading
+    // clientWidth during window.resize would force layout of the old skin
+    // before the responsive controls have switched to the new breakpoint.
+    if (!observer) window.addEventListener('resize', reflow);
     return () => { observer?.disconnect(); window.removeEventListener('resize', reflow); };
   }, [identity, layoutRevision]);
   return { element, unread, measure, identity,

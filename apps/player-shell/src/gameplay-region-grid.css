@@ -1,0 +1,33 @@
+.gameplay-region-grid {
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  align-items:start;
+  gap:12px 8px;
+  min-width:0;
+}
+.gameplay-region {
+  grid-column:span var(--gameplay-region-span);
+  min-width:0;
+  width:100%;
+  overflow-wrap:anywhere;
+}
+.gameplay-region:is([data-region-align="start"],[data-region-align="center"],[data-region-align="end"]) {
+  width:fit-content;
+  max-width:100%;
+}
+.gameplay-region[data-region-align="start"] { justify-self:start; }
+.gameplay-region[data-region-align="center"] { justify-self:center; }
+.gameplay-region[data-region-align="end"] { justify-self:end; }
+.gameplay-window-stack { container:gameplay-window / inline-size; display:grid; gap:12px; min-width:0; }
+.gameplay-window-board { position:relative; isolation:isolate; height:var(--gameplay-window-height); min-width:0; }
+.gameplay-window-board > [data-window-overlay=true] { z-index:1; }
+.gameplay-window-region {
+  position:absolute; box-sizing:border-box;
+  left:var(--gameplay-window-x); top:var(--gameplay-window-y);
+  width:var(--gameplay-window-width); height:var(--gameplay-window-box-height);
+  overflow:auto; scrollbar-width:thin;
+}
+@container gameplay-window (max-width:240px) {
+  .gameplay-window-board { display:grid; gap:10px; height:auto; }
+  .gameplay-window-board > .gameplay-window-region { position:static; width:auto; height:auto; }
+}

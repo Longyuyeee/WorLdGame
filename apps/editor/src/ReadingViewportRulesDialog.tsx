@@ -40,7 +40,7 @@ function inheritedValue(skin: WebPlayerSkin, group: Group, field: string, device
   if (value !== undefined) return value;
   if (field === "font") return skin.fonts[group === "name" ? "name" : group === "choice" ? "ui" : "body"];
   if (field === "color") return group === "name" ? skin.colors.speaker : skin.colors.text;
-  if (field === "background") return group === "name" ? skin.template?.name.mode === "badge" ? skin.colors.panel : undefined : skin.colors.panel;
+  if (field === "background") return group === "name" && (!skin.template || skin.template.name.mode === "inline") ? undefined : skin.colors.panel;
   if (field === "fontSize") return group === "text" ? skin.reading.fontSize : group === "name" ? skin.reading.nameSize : undefined;
   if (field === "padding") return group === "dialogue" ? skin.reading.padding : undefined;
   if (field === "radius") return group === "dialogue" ? skin.reading.radius : group === "choice" ? skin.reading.choiceRadius : undefined;

@@ -10,7 +10,7 @@ export function watchPlayerAudioReadiness(element: HTMLAudioElement, current: ()
   const inspect = () => {
     if (disposed) return;
     if (!active || !current() || element.ended || element.error || element.dataset.voiceCompleted === 'true' || element.dataset.voiceFailed === 'true'
-      || ['blocked', 'error', 'ended', 'suspended', 'skipped', 'paused-by-policy', 'interrupted'].includes(element.dataset.playerPlayback ?? '')) { reset(); return; }
+      || ['blocked', 'error', 'ended', 'suspended', 'skipped', 'panel-paused', 'paused-by-policy', 'interrupted'].includes(element.dataset.playerPlayback ?? '')) { reset(); return; }
     if (element.currentTime !== lastTime) { reset(); return; }
     if (performance.now() - since >= PLAYER_AUDIO_READINESS_WAIT_MS) report(element.readyState < 2 ? 'preparing' : 'buffering');
   };

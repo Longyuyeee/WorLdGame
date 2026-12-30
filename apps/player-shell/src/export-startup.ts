@@ -1,5 +1,6 @@
 import { mountWorldPlayerV1 } from "./mount-player";
 import { prepareNativeAtlasMediaAsync } from "./lazy-atlas-media";
+import { readWebPlayerAppearance, webPlayerSkinImageReferences } from "@world-studio/project-domain";
 
 /** Owns startup attempts and their URLs independently of the mounted Player. */
 export function startExportedPlayer(root: HTMLElement, payload: HTMLElement) {
@@ -48,9 +49,10 @@ export function startExportedPlayer(root: HTMLElement, payload: HTMLElement) {
       // Allow the loading/cancel UI to paint before parsing and hashing embedded payloads.
       await new Promise<void>(resolve => setTimeout(resolve, 0)); attempt.signal.throwIfAborted();
       const data = JSON.parse(payload.textContent ?? "");
+      const skin = data.project?.ui && readWebPlayerAppearance(data.project)?.skin;
       const native = await prepareNativeAtlasMediaAsync(data.mediaAssets ?? [], data.nativeAtlasGroups ?? [], attempt.signal, (completed, total) => {
-        status.textContent = `正在准备游戏资源：${completed}/${total} 组`;
-      });
+        if (total > 0) status.textContent = `正在准备游戏资源：${completed}/${total} 组`;
+      }, skin ? new Set(webPlayerSkinImageReferences(skin)) : undefined);
       if (closed || current !== generation) { native.dispose(); return; }
       dispose = native.dispose;
       root.replaceChildren();

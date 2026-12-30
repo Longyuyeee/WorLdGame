@@ -4,7 +4,7 @@ import type { StoryScene } from '@world-studio/story-core';
 import { canonicalScriptWithStoryScene } from './canonical-project-adapter';
 import { performanceFixture } from './performance-arrangement.fixture';
 import {
-  captureSceneFragment, fragmentSelection, readSceneFragments, takeSceneFragment, writeSceneFragments,
+  captureSceneFragment, fragmentConflicts, fragmentDurations, fragmentSelection, readSceneFragments, takeSceneFragment, writeSceneFragments,
   type FragmentTimeline, type FragmentTrack,
 } from './scene-performance-fragments';
 import { prepareSceneTimeline, sceneTimelineBlocks, sceneTimelineEstimate, sceneTimelineTiming } from './scene-timeline-arrangement';
@@ -57,6 +57,13 @@ it('round-trips a scene fragment and adopts only selected tracks on remapped lin
   expect(sceneTimelineTiming(blocks[2]!, revision.timing).clips).toEqual([
     expect.objectContaining({ command: 'audio', at: 250, parameters: expect.objectContaining({ asset: 'echo' }) }),
   ]);
+  const key = fragmentDurations('source_first', fragment.anchors[0]!.cues.find(c => c.command === 'camera')!)[0]!.key;
+  const reuse = (ms:string, replace:boolean) => takeSceneFragment(project, fragment, new Set(['camera']),
+    {...mapping, durations:{[key]:ms}, replace}, blocks, estimates, revision, () => `reuse_${++serial}`);
+  expect(sceneTimelineTiming(blocks[1]!, reuse('680',true).timing).clips.map(c=>c.parameters.duration)).toEqual(['680ms']);
+  expect(sceneTimelineTiming(blocks[1]!, reuse('',false).timing).clips.map(c=>c.parameters.duration)).toEqual(['100ms','100ms']);
+  expect(()=>reuse('-2',true)).toThrow('整数毫秒');
+  expect(readSceneFragments(stored)).toEqual([fragment]);
   expect(revision.cameras[0]!.at).toBe(estimates.get('target_second')!.start + 500);
   const candidate = { ...project, scripts: { ...project.scripts, [id]: canonicalScriptWithStoryScene(project.scripts[id]!, destination) } };
   const applied = prepareSceneTimeline(candidate, destination, blocks, revision.timing, prefix => `${prefix}_${++serial}`);
@@ -97,4 +104,13 @@ it('remaps character slots and voice marker dependencies while keeping offsets i
   expect(sceneTimelineTiming(targets[0]!, result.timing).clips[0]).toMatchObject({ command: 'show', at: 150, parameters: { slot: 'visitor' } });
   expect(result.voices[0]).toMatchObject({ asset: 'different_recording', from: 'target_a', through: 'target_b', volume: 85,
     markers: [{ line: 'target_b', phrase: '门开', at: 1700, sound: 'echo' }] });
+});
+
+it('only replaces the mapped actor and ordinary cameras on the target line', () => {
+  const actor=(slot:string)=>({id:slot,command:'show' as const,at:0,parameters:{slot,action:'hide'}});
+  const camera={id:'cam',command:'camera' as const,at:0,parameters:{action:'move'}};
+  const effect={...camera,id:'fx',parameters:{action:'effect'}};
+  const existing=[actor('main'),actor('left'),camera,effect];
+  expect(fragmentConflicts(existing,[actor('main'),camera],{main:'left'})).toEqual([actor('left'),camera]);
+  expect(fragmentConflicts(existing,[effect],{})).toEqual([]);
 });

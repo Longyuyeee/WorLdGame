@@ -5,8 +5,22 @@ import { createProjectTemplate, applyWebPlayerAppearance, DEFAULT_WEB_PLAYER_APP
 import { readingGlyphs, readingRevealPlan, ReadingTextGlyphs } from "./reading-text-reveal";
 import { readingObjectProps } from "./player-reading-objects";
 import { PlayerShell } from "./PlayerShell";
+import { OrderedReadingText } from "./OrderedReadingText";
 const base = () => createProjectTemplate("逐字效果", "018f08d8-71a1-7bc2-a627-2f4a843ee459");
 const config = { effect: "rise" as const, interval: 80, duration: 300 };
+it("reveals one logical prefix across line breaks, ruby and long passages with a bounded DOM", () => {
+  const text = "甲👨‍👩‍👧‍👦\n｜乙《yǐ》丙";
+  const view = render(<OrderedReadingText text={text} locale="zh" duration={500} offset={300} sample/>);
+  const pending = () => view.container.querySelector("[data-reading-pending]")!;
+  expect(pending()).toHaveTextContent("乙（yǐ）丙");
+  expect(pending().previousSibling?.textContent).toBe("甲👨‍👩‍👧‍👦\n");
+  view.rerender(<OrderedReadingText text={"甲".repeat(700)+"\n乙"} locale="zh" duration={702} offset={700} sample/>);
+  expect(pending().textContent).toBe("\n乙");
+  expect(view.container.querySelectorAll("span").length).toBeLessThan(8);
+  view.rerender(<OrderedReadingText text={text} locale="zh" duration={500} offset={500} sample/>);
+  expect(pending()).toBeNull();
+  expect(view.container.querySelector("rt")).toHaveTextContent("yǐ");
+});
 it("keeps composed emoji, combining marks and ruby intact, and bounds the extra DOM and duration", () => {
   const text = "A👨‍👩‍👧‍👦e\u0301｜月光《げっこう》", units = readingGlyphs(text, "zh-CN")!;
   expect(units).toEqual([{ text: "A" }, { text: "👨‍👩‍👧‍👦" }, { text: "e\u0301" }, { text: "月光", annotation: "げっこう" }]);

@@ -2,6 +2,7 @@ import { packPlayerStorageRecord, unpackPlayerStorageRecord, readPlayerStorageMe
 import { canonicalPlayerDataStringifyV1 } from "@world-studio/player-core";
 import { isReadingEventUsage, type ReadingEventUsage } from "@world-studio/project-domain";
 import { isSavedScenePlaybackPosition, type ScenePlaybackPosition } from "./scene-playback-position";
+import { isPlayerRouteBookmarks, type PlayerRouteBookmark } from "./player-route-bookmarks";
 
 export const WORLD_PLAYER_SAVE_STORE_VERSION = "3.0.0" as const;
 export const WORLD_PLAYER_SAVE_DATABASE_NAME = "world-player-saves";
@@ -71,7 +72,8 @@ export interface WorldPlayerSaveSlotSourceV3 extends WorldPlayerSaveSlotSourceV1
   readonly chapterTitle: string | null;
   readonly sceneTitle: string;
   readonly route: null;
-  readonly customMetadata: { readonly readingEventUsage?: ReadingEventUsage; readonly scenePlayback?: ScenePlaybackPosition };
+  readonly customMetadata: { readonly readingEventUsage?: ReadingEventUsage; readonly scenePlayback?: ScenePlaybackPosition;
+    readonly routeBookmarks?: readonly PlayerRouteBookmark[] };
   readonly preview: WorldPlayerSavePreviewV2;
   readonly checkpointStepId: string | null;
   readonly migratedFromSchemaVersion?: 1 | 2 | null;
@@ -195,8 +197,9 @@ function validV3Fields(value: Record<string, unknown>): boolean {
     kind === "checkpoint" && /^checkpoint-[1-3]$/u.test(String(value.slotId));
   const validCheckpointIdentity = kind === "checkpoint" ? validId(value.checkpointStepId) : value.checkpointStepId === null;
   const metadata = value.customMetadata;
-  const validMetadata = isRecord(metadata) && Object.keys(metadata).every(key=>key==="readingEventUsage"||key==="scenePlayback")
+  const validMetadata = isRecord(metadata) && Object.keys(metadata).every(key=>key==="readingEventUsage"||key==="scenePlayback"||key==="routeBookmarks")
     && (!Object.hasOwn(metadata,"readingEventUsage")||isReadingEventUsage(metadata.readingEventUsage))
+    && (!Object.hasOwn(metadata,"routeBookmarks")||isPlayerRouteBookmarks(metadata.routeBookmarks))
     && (!Object.hasOwn(metadata,"scenePlayback")||isSavedScenePlaybackPosition(metadata.scenePlayback)&&metadata.scenePlayback.sceneId===value.sceneId);
   return value.schemaVersion === 3 && value.format === "world.player-save-slot" && validSlotIdentity && validCheckpointIdentity &&
     validNullableId(value.chapterId) && (value.chapterTitle === null || typeof value.chapterTitle === "string" && value.chapterTitle.length > 0 && value.chapterTitle.length <= 256) &&

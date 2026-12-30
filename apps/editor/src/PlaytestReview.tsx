@@ -3,6 +3,7 @@ import type { CanonicalProject } from "@world-studio/project-domain";
 import { NOTE_CATEGORIES, noteReviewState, type PlaytestNote, type PlaytestNoteCategory, type PlaytestNoteLocation, type PlaytestNoteStatus } from "./playtest-notes";
 import { StudioIcon } from "./studio-icon";
 import { DEFAULT_REVIEW_LIST, defaultReviewRange, reviewLocationExists, visibleReviewNotes, type ReviewListView } from "./playtest-review-task";
+import { TrialReviewImport } from "./TrialReview";
 import { WorkspaceDialog } from "./WorkspaceDialog";
 
 const NOTES_PER_PAGE = 8;
@@ -51,7 +52,7 @@ export function PlaytestNoteDialog({ location, note, error, onSave, onClose }: {
   </WorkspaceDialog>;
 }
 
-export function PlaytestReviewBoard({ project, notes, sourceHash, blocked, error, onOpen, onReplay, onEdit, onStatus, onDelete, onExport, onImport, view, onViewChange, focusNoteId }: {
+export function PlaytestReviewBoard({ project, notes, sourceHash, blocked, error, onOpen, onReplay, onEdit, onStatus, onDelete, onExport, onImport, onCommitTrial, view, onViewChange, focusNoteId }: {
   readonly view?: ReviewListView;
   readonly onViewChange?: (view: ReviewListView) => void;
   readonly focusNoteId?: string;
@@ -67,6 +68,7 @@ export function PlaytestReviewBoard({ project, notes, sourceHash, blocked, error
   readonly onDelete: (note: PlaytestNote) => boolean;
   readonly onExport: () => void;
   readonly onImport: (file: File) => void;
+  readonly onCommitTrial?: (next: readonly PlaytestNote[]) => boolean;
 }) {
   const [localView, setLocalView] = useState(DEFAULT_REVIEW_LIST);
   const list = view ?? localView;
@@ -198,6 +200,14 @@ export function PlaytestReviewBoard({ project, notes, sourceHash, blocked, error
         <div className="review-form-content">
           <p>本机共有 {notes.length} 条校订记录。可导出备份，也可从同一工程的文件导入。</p>
           {error && <p role="alert">{error}</p>}
+          {onCommitTrial && <TrialReviewImport project={project} notes={notes} sourceHash={sourceHash} blocked={blocked} error={error}
+            onCommit={(next, first) => {
+              if (!onCommitTrial(next)) return false;
+              pendingFocus.current = first;
+              updateAndScrollToTop(DEFAULT_REVIEW_LIST);
+              setFilesOpen(false);
+              return true;
+            }} />}
         </div>
         <footer>
           <button type="button" disabled={blocked} onClick={onExport}>导出校订记录</button>

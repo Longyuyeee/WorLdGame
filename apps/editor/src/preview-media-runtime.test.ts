@@ -465,3 +465,13 @@ describe("preview media runtime", () => {
     expect(revoked).toEqual(["blob:before-failure"]);
   });
 });
+
+it("keeps a mirrored pose at its authored position and permits turning it back in the preview", () => {
+  const steps: StoryStatement[] = [
+    { kind: "direction", id: "present", command: "show", summary: "action=show asset=lead slot=lead x=38 facing=mirror" },
+    { kind: "direction", id: "move", command: "show", summary: "action=move slot=lead x=61" },
+    { kind: "direction", id: "turn", command: "show", summary: "action=move slot=lead facing=original" },
+  ];
+  expect(derivePreviewStagePlan(steps, 1).characters[0]).toMatchObject({ x: 61, mirrored: true });
+  expect(derivePreviewStagePlan(steps, 2).characters[0]).toMatchObject({ x: 61, mirrored: false });
+});

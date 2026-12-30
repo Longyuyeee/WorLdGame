@@ -31,7 +31,7 @@ describe("native Atlas integrity and lifecycle", () => {
     expect(nativeAtlasDiagnostics()).toMatchObject({ groups: 2, activeDecodes: 2, queuedDecodes: 0, quarantinedGroups: 2, accountedBytes: retained });
     class MockImage { naturalWidth=8; naturalHeight=8; onload:(()=>void)|null=null; onerror=null; set src(value:string){if(value)Promise.resolve().then(()=>this.onload?.());} }
     vi.stubGlobal("Image", MockImage);
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(canvas2DPrototype(), "getContext").mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
     for (let index=0; index<100; index++) {
       await expect(acquireNativeAtlasImage({ group: structuredClone(group), assetId: "a" })).rejects.toThrow("quarantined");
       const image = await acquireOrdinaryCanvasImage("verified-source", document.createElement("canvas"));
@@ -63,7 +63,7 @@ describe("native Atlas integrity and lifecycle", () => {
   it("budgets ordinary Canvas with native rendering and releases it before retry",async()=>{
     class MockImage { naturalWidth=2048;naturalHeight=2048;onload:(()=>void)|null=null;onerror:(()=>void)|null=null;set src(value:string){if(value)queueMicrotask(()=>this.onload?.());} }
     vi.stubGlobal("Image",MockImage);
-    vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue({drawImage:vi.fn()} as unknown as CanvasRenderingContext2D);
+    vi.spyOn(canvas2DPrototype(),"getContext").mockReturnValue({drawImage:vi.fn()} as unknown as CanvasRenderingContext2D);
     const first=await acquireOrdinaryCanvasImage("test",document.createElement("canvas"));
     const second=await acquireOrdinaryCanvasImage("test",document.createElement("canvas"));
     expect(nativeAtlasDiagnostics().accountedBytes).toBe(64*1024*1024);
@@ -132,7 +132,7 @@ describe("native Atlas integrity and lifecycle", () => {
     const { group, atlas, rgba } = fixture(), close = vi.fn(), controller = new AbortController();
     let resume!: () => void;
     vi.stubGlobal("createImageBitmap", vi.fn(() => new Promise(resolve => { resume = () => resolve({ width: atlas.pages[0]!.width, height: atlas.pages[0]!.height, close }); })));
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function(this: HTMLCanvasElement) {
+    vi.spyOn(canvas2DPrototype(), "getContext").mockImplementation(function(this: HTMLCanvasElement) {
       return { drawImage: vi.fn(), getImageData: () => ({ data: this.width === 8 ? rgba : atlas.pages[0]!.rgba }) } as unknown as CanvasRenderingContext2D;
     });
     const first = acquireNativeAtlasImage({ group, assetId: "a" }, undefined, controller.signal);
@@ -155,7 +155,7 @@ describe("native Atlas integrity and lifecycle", () => {
   it("shares page decode, renders crop rectangles, and releases only after the last consumer", async () => {
     const { group, atlas, rgba } = fixture(), close = vi.fn(), draw = vi.fn();
     vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: atlas.pages[0]!.width, height: atlas.pages[0]!.height, close })));
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function(this: HTMLCanvasElement) {
+    vi.spyOn(canvas2DPrototype(), "getContext").mockImplementation(function(this: HTMLCanvasElement) {
       return { drawImage: draw, getImageData: () => ({ data: this.width === 8 ? rgba : atlas.pages[0]!.rgba }) } as unknown as CanvasRenderingContext2D;
     });
     const [first, second] = await Promise.all([acquireNativeAtlasImage({ group, assetId: "a" }), acquireNativeAtlasImage({ group, assetId: "a" })]);
@@ -187,3 +187,8 @@ describe("native Atlas integrity and lifecycle", () => {
     await vi.waitFor(() => expect(nativeAtlasDiagnostics().accountedBytes).toBe(0)); expect(close).toHaveBeenCalledTimes(1);
   });
 });
+
+// Narrow the overloaded DOM method to the context these decoder tests provide.
+function canvas2DPrototype(): {getContext(type:"2d", options?:CanvasRenderingContext2DSettings):CanvasRenderingContext2D|null} {
+  return HTMLCanvasElement.prototype;
+}

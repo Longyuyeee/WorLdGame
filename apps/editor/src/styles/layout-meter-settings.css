@@ -10,4 +10,16 @@
 .app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-meter-settings :is(input,select,textarea,button) { box-sizing: border-box; min-width: 0; max-width: 100%; width: 100%; min-height: 44px; }
 .app-shell .skin-editor .layout-meter-color input[type=color] { height: 44px; padding: 3px; }
 .layout-meter-settings small { line-height: 1.7; }
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-meter-settings .layout-meter-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.app-shell .skin-editor :is(.layout-workspace,.layout-template-dialog) .layout-meter-settings .layout-meter-check input {
+  flex: none;
+  width: 16px;
+  min-height: 16px;
+  height: 16px;
+}
 @media (max-width:480px) { .layout-meter-fields { grid-template-columns: minmax(0,1fr); } }

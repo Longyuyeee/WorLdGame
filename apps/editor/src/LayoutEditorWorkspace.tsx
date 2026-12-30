@@ -47,6 +47,9 @@ import { LayoutLayerList } from "./LayoutLayerList";
 import { LayoutAppearanceEditor } from "./LayoutAppearanceStateSettings";
 import { LayoutComponentMotionSettings } from "./LayoutComponentMotionSettings";
 import { LayoutComponentConditionSettings } from "./LayoutComponentConditionSettings";
+import { ContextualItemButtonSettings } from "./ContextualItemButtonDialog";
+import { ContextualChoiceButtonSettings } from "./ContextualChoiceButtonSettings";
+import "./styles/contextual-item-button.css";
 import { LayoutComponentActionSettings } from "./LayoutComponentActionSettings";
 import { StudioIcon } from "./studio-icon";
 import type { WebLayoutComponentTemplate, WebLayoutMotionTemplate } from "@world-studio/project-domain";
@@ -648,6 +651,12 @@ export function PlayerLayoutSettings({ previewViewport,presetPreviewSurface,pres
         {selected.kind === "button" && boundActionIds.includes(selected.id)&&<p role='note'>这是条目操作槽。实际文字、条件与效果由来源条目的“道具与操作”或“联系人与关系”提供；这里编辑外观、布局和动效，组件文字只作占位。</p>}{selected.kind === "button" && !boundActionIds.includes(selected.id) && <LayoutComponentActionSettings component={selected} project={appearanceProject} surface={surface}
           binding={isolatedGroup ? undefined : { customPageLabel: customPage ? readWebPlayerAppearance(appearanceProject)?.skin?.layout?.pages?.find(row => row.id === customPageId)?.name ?? label : undefined }}
           onLinkPerformance={onRespondToButton&&page.enabled&&!selected.hidden?trigger=>onRespondToButton(selected.id,trigger):undefined} eventOrigin={customPage || surface === "reading" ? (readWebPlayerAppearance(appearanceProject)?.skin?.layout?.pages?.find(row => row.id === customPageId)?.name ?? label) : undefined} onChange={next => changeComponent({ action: next.action, interaction: next.interaction,navigation:next.navigation })} />}
+        {surface === "reading" && !isolatedGroup && selected.kind === "button" &&
+          <ContextualItemButtonSettings key={selected.id} component={selected} project={project}
+            onApply={(itemCommandIds, itemCommandOnly) => changeComponent({ itemCommandIds, itemCommandOnly })} />}
+        {surface === "reading" && !isolatedGroup && selected.kind === "button" &&
+          <ContextualChoiceButtonSettings key={`choice:${selected.id}`} component={selected} project={project}
+            onApply={(choiceBindings, choiceBindingsOnly) => changeComponent({ choiceBindings, choiceBindingsOnly })} />}
         <label>组件显示设备<select aria-label="组件显示设备" value={selected.visibility ?? "all"} onChange={event => changeComponent({ visibility: event.target.value as "all" | "desktop" | "mobile" })}><option value="all">桌面与手机都显示</option><option value="desktop">仅桌面显示</option><option value="mobile">仅手机显示</option></select></label>
         <small>图层中的隐藏对所有设备生效。图片和文字不拦截剧情操作；布局顺序也用于键盘访问。</small>
       </section><section hidden={activeTask !== "style"} className="layout-property-section" aria-label="组件外观与状态">{activeTask === "style" && !libraryMode && <LayoutAppearanceEditor key={selected.id} component={selected} state={state} onState={setState} onChange={next => changeComponent({ appearance: next.appearance, appearanceStates: next.appearanceStates })} project={appearanceProject} onOpenAssets={onOpenAssets} />}</section><section hidden={activeTask !== "conditions"} className="layout-property-section" aria-label="组件状态与条件">{activeTask === "conditions" && <LayoutComponentConditionSettings initialTarget={groupPurpose ?? (requestedInteraction?.componentId === selected.id ? requestedInteraction.purpose : selected.motion?.emphasis?.condition?.target)} component={selected} project={project} onChange={conditions => changeComponent({ conditions })} onEditSelected={() => { setTask("style"); setState("selected"); }} />}</section><section hidden={activeTask !== "motion"} className="layout-property-section" aria-label="组件动效与触发"><LayoutComponentMotionSettings previewContext={{project:previewContext === undefined?project:previewContext,reader,surface}} onEditConditions={() => { setTask("conditions"); setState("normal"); onPreviewMotion?.(undefined); onPreviewEmphasis?.("normal"); }} motionPresets={motionPresets} onMotionPresetsChange={onMotionPresetsChange} component={selected} onPreviewMotion={onPreviewMotion} onPreviewState={setState} onPreviewExit={onPreviewExit} onPreviewEmphasis={onPreviewEmphasis} emphasisPreviewMode={emphasisPreviewMode ?? "normal"} onChange={motion => changeComponent({ motion })} /></section></>}

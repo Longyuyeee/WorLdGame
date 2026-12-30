@@ -1,0 +1,26 @@
+.scene-action-settings {border-top:1px solid #d6dfe8;padding-block:.55rem;}
+.scene-action-settings summary {font-weight:600;cursor:pointer;}
+.scene-action-settings p {margin: .5em 0;line-height:1.5;}
+.scene-action-settings .scene-tools,
+.scene-action-settings .scene-coordinates {
+  display:flex;align-items:end;gap:.65rem;flex-wrap:wrap;margin:.65rem 0;
+}
+.activity-board-settings .scene-action-settings :is(.scene-tools,.scene-coordinates) label {
+  display:grid;gap:.24rem;min-width:0;flex:1 1 7rem;grid-template-columns:minmax(0,1fr);
+}
+.scene-action-settings :is(select,input) {width:100%;min-width:0;}
+.scene-placement {
+  position:relative;aspect-ratio:16/9;width:min(100%,69vh);margin:.7rem auto;
+  isolation:isolate;container-type:inline-size;background:#20323b;color:white;user-select:none;touch-action:none;cursor:crosshair;
+}
+.scene-placement::after {content:"";position:absolute;inset:13% 0 21%;border-block:1px dashed #fff9;pointer-events:none;z-index:-1;}
+.scene-placement img {position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;}
+.activity-board-settings .scene-placement button {
+  position:absolute;transform:translate(-50%,-50%);padding:0;min-height:0;min-width:0;cursor:grab;
+  display:grid;place-items:center;border:1px dashed #fff;background:#14272c52;box-shadow:none;
+}
+.activity-board-settings .scene-placement button:active {cursor:grabbing;}
+.scene-placement button span {background:#14272c;color:white;font-size:12px;position:absolute;width:max-content;max-width:23cqw;line-height:1.26;overflow-wrap:anywhere;padding:.25em .36em;pointer-events:none;}
+.activity-board-settings .scene-placement button[aria-pressed=true] {z-index:1;border:2px solid #ffe09c;background:#ffe09c47;}
+.scene-placement button[aria-pressed=true] span {background:#ffe09c;color:#14272c;}
+.scene-action-settings .scene-swap small { flex:1 1 15rem; align-self:center; line-height:1.5; }

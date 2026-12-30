@@ -1,0 +1,20 @@
+.activity-bonds {grid-column:1/-1;min-width:0;container-type:inline-size}
+.activity-bonds > small {display:block;margin:8px 0}
+.activity-bonds fieldset {min-width:0;margin:10px 0;padding:12px;border:1px solid #cad5df;border-radius:8px}
+.activity-bonds .bond-line,.activity-bonds .bond-stage {display:grid;align-items:end;gap:8px;margin-bottom:10px}
+.activity-bonds .bond-line {grid-template-columns:1.1fr .8fr 1.3fr}
+.activity-bonds .bond-stage {grid-template-columns:70px 104px minmax(0,1fr) auto}
+.activity-bonds :is(.bond-line,.bond-stage) label {display:grid;gap:4px;min-width:0}
+.activity-bonds :is(input,select) {box-sizing:border-box;min-width:0;width:100%}
+.activity-bonds button {min-height:34px}
+.bond-tools {display:flex;justify-content:space-between;gap:8px}
+@container(max-width:450px){
+  .activity-bonds .bond-line {grid-template-columns:1fr}
+  .activity-bonds .bond-stage {grid-template-columns:1fr 1.5fr}
+  .activity-bonds .bond-stage label:nth-child(3) {grid-column:1/-1}
+}
+
+.bond-unlock {display:grid;gap:6px;margin:0 0 14px;padding:8px 10px;border-inline-start:3px solid #76a9b5;background:#558f9e0b}
+.bond-unlock > div,.bond-unlock label {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;min-width:0}
+.bond-unlock > div span {flex:1;overflow-wrap:anywhere}
+.activity-bonds .bond-unlock select {flex:1 1 14em;min-width:0;max-width:100%}

@@ -8,7 +8,7 @@ export function conditionAwareExitDiagnostics(
   graph: ReadonlyMap<string, ReadonlySet<string>>,
   reachable: ReadonlySet<string>,
   titles: ReadonlyMap<string, string>,
-  entrySceneId: string
+  entrySceneIds: readonly string[]
 ): readonly CompilerDiagnostic[] {
   const projected: Record<string, CompilerSceneCacheEntryV1> = {};
   const refined = new Map<string, ReadonlySet<string>>();
@@ -51,7 +51,7 @@ export function conditionAwareExitDiagnostics(
     projected[id] = { ...entry, scene: { ...entry.scene, instructions: instructions.filter((_, index) => seen.has(index) && constants.get(index) !== false) }, endings: entry.endings.filter(end => liveIds.has(end.endingId)) };
     refined.set(id, targets); warnings.set(id, findings);
   }
-  const refinedReachable = new Set<string>(); const queue = reachable.has(entrySceneId) ? [entrySceneId] : [];
+  const refinedReachable = new Set<string>(); const queue = entrySceneIds.filter(id => reachable.has(id));
   for (let cursor = 0; cursor < queue.length; cursor++) {
     const id = queue[cursor]!; if (refinedReachable.has(id)) continue; refinedReachable.add(id);
     for (const target of refined.get(id) ?? []) if (reachable.has(target) && !refinedReachable.has(target)) queue.push(target);

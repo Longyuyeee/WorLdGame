@@ -8,9 +8,17 @@
 .player-layout-node--actions:has(.player-layout-component[data-layout-motion]) { overflow-x: hidden; }
 .player-layout-node--actions > * { flex-shrink: 0; }
 .player-layout-node--actions .player-title-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.player-shell[data-layout-title="true"][data-player-skin] .player-title-screen { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; max-width: none; max-height: none; margin: 0; padding: 0; overflow: visible; background: transparent; border: 0; border-radius: 0; animation: none; transform: none; justify-self: stretch; align-self: stretch; }
+.player-shell[data-layout-title="true"][data-player-skin][data-player-theme] .player-title-screen { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; max-width: none; max-height: none; margin: 0; padding: 0; overflow: visible; background: transparent; border: 0; border-radius: 0; animation: none; transform: none; justify-self: stretch; align-self: stretch; }
 .player-shell[data-layout-title="true"] .player-title-screen > .player-title-cover { width: 100%; height: 100%; object-fit: cover; }
-.player-shell[data-layout-title="true"] .player-title-screen > .player-layout-node { position: absolute; z-index: 9; }
+/* Free title regions already include the stage inset and are independent of flex flow. */
+.player-shell[data-layout-title="true"] .player-title-screen > .player-layout-node { position: absolute; z-index: 9; container-type: size; }
+.player-title-screen > .player-layout-node--actions > :is(.player-title-actions,.player-hint) { margin-block: 0; }
+.player-title-screen > .player-layout-node--actions { gap: 8px; justify-content: safe center; }
+.player-title-screen > .player-layout-node--info { justify-content: safe center; }
+@container (max-height: 180px) {
+  .player-shell[data-player-skin="1"][data-layout-title="true"] .player-layout-node--info h1 { font-size: clamp(24px, min(var(--skin-title-size), 50cqh), 12vw); }
+  .player-layout-node--actions > .player-primary { min-height: 44px; }
+}
 .player-shell[data-layout-reading="true"]:is([data-player-skin],[data-reading-device-layout="true"]) .player-dialogue { position: absolute; z-index: 9; box-sizing: border-box; right: auto; bottom: auto; translate: none; margin: 0; max-height: none; min-height: 0; animation: none; }
 .player-shell:is([data-layout-title="true"],[data-layout-reading="true"])[data-player-font="ready"] .player-font-status:not([data-component-font-failure="true"]) { display: none; }
 .player-shell .player-compact-toolbar[data-toolbar-geometry="true"],

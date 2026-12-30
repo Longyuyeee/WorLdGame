@@ -86,7 +86,10 @@ export function characterBundlePerformanceOptions(bundle: CharacterBundle): read
   const model = bundle.look?.external?.performance;
   const options: PerformanceOption[] = [];
   if (face?.blink) options.push({ id: "blink", label: "眨眼", detail: `间隔 ${face.blink.intervalMs} ms` });
-  if (face?.mouth) options.push({ id: "mouth", label: "口型", detail: `${face.mouth.source === "voice" ? "按配音驱动" : "按文字驱动"} · ${face.mouth.cadenceMs} ms` });
+  if (face?.mouth) {
+    const rhythm = { voice: "按配音驱动", text: "按文字节奏", reveal: "随台词显示" }[face.mouth.source];
+    options.push({ id: "mouth", label: "口型", detail: `${rhythm} · ${face.mouth.cadenceMs} ms` });
+  }
   if (face) options.push({ id: "fade", label: "表情淡变", detail: `${face.fadeMs} ms` });
   if (model?.idle) options.push({ id: "idle", label: "待机动作", detail: model.idle });
   if (model?.entry) options.push({ id: "entry", label: "登场动作", detail: model.entry });

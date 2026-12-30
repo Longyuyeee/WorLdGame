@@ -3,8 +3,12 @@ import type {ReadingEventState,WebReadingEvent} from '@world-studio/project-doma
 export interface ConditionalStageClock {readonly elapsed:number;readonly started:boolean;}
 /** Wake only at authored action/reading boundaries, never poll every frame. */
 export function useConditionalStageClock(rules:readonly WebReadingEvent[],state:ReadingEventState,running:boolean):Readonly<Record<string,ConditionalStageClock>>{
+ const active=rules.filter(r=>r.stage&&state.rows[r.id]?.active).map(r=>({id:r.id,key:`${state.key}:${r.id}:${state.rows[r.id]?.activation??0}`,times:[0,r.stage!.readingAt,...r.stage!.cues.map(c=>c.at)]}));
+ return useStageClocks(active,running);
+}
+export function useStageClocks(entries: readonly {id:string;key:string;times:readonly number[]}[], running:boolean):Readonly<Record<string,ConditionalStageClock>>{
  const owners=useRef(new Map<string,{key:string;elapsed:number;started:boolean;since:number|null}>()),[revision,wake]=useReducer((n:number)=>n+1,0);
- const active=rules.filter(r=>r.stage&&state.rows[r.id]?.active).map(r=>({id:r.id,key:`${state.key}:${r.id}:${state.rows[r.id]?.activation??0}`,times:[...new Set([0,r.stage!.readingAt,...r.stage!.cues.map(c=>c.at)])].sort((a,b)=>a-b)})),signature=JSON.stringify(active);
+ const active=entries.map(row=>({...row,times:[...new Set(row.times)].sort((a,b)=>a-b)})),signature=JSON.stringify(active);
  useLayoutEffect(()=>{
   const now=performance.now(),ids=new Set(active.map(r=>r.id));let changed=false,remaining=Infinity;
   for(const id of owners.current.keys())if(!ids.has(id))owners.current.delete(id);

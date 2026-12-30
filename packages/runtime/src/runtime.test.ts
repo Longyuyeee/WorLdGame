@@ -34,6 +34,26 @@ function select(state: RuntimeStateV1, optionId: string, inputId = "input-choice
 }
 
 describe("N31-E1 formal narrative runtime", () => {
+  it("quotes all mission costs before spending and charges only once per choice", () => {
+    const costs = [
+      { variable: "paper", name: "票纸", icon: "", amount: 1 },
+      { variable: "cash", name: "邮资", icon: "¥", amount: "paper" },
+    ];
+    const story = program([{ instructionId: "dispatch", opcode: "choice", operands: {
+      prompt: "办理委托", options: [{ optionId: "send", label: "封发", targetSceneId: "main", activityCosts: costs }]
+    } }]);
+    const issue = (cash: number) => runRuntime(story, start(story, "build-test", { paper: 3, cash })).state;
+    const short = issue(2);
+    expect(short.pendingChoice?.options[0]).toMatchObject({ disabled: true, disabledReason: "邮资还差 1" });
+    expect(runRuntime(story, short, { input: select(short, "send") }).state.variables).toEqual(short.variables);
+
+    const ready = issue(5);
+    const input = select(ready, "send");
+    const paid = runRuntime(story, ready, { input }).state;
+    expect(paid.variables).toMatchObject({ cash: 2, paper: 2 });
+    expect(runRuntime(story, paid, { input }).state.variables).toEqual(paid.variables);
+  });
+
   it('executes cross-scene call/return, false fallthrough and conditional jumps', () => {
     const main = program([
       {instructionId:'call_other',opcode:'call',operands:{targetSceneId:'other'}},

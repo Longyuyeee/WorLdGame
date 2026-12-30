@@ -1,4 +1,7 @@
+import { ReadingStatusSettings } from "./ReadingStatusSettings";
+import { NarrationCardSettings } from "./NarrationCardSettings";
 import type {VariableDocument} from '@world-studio/project-domain';
+import { OrderedReadingText } from "@world-studio/player-shell/reading";
 import {commitJointPerformance,type JointReadingHistory} from './joint-performance';
 import {ReadingEventDialog} from './ReadingEventDialog';
 import {SceneTimelineDialog} from './SceneTimelineDialog';
@@ -40,6 +43,7 @@ import { applySkinImportPlan, type SkinImportPlan } from "./player-skin-bundle";
 import { STORY_MOTION_PARAMETERS, storyMotionError } from "@world-studio/story-core";
 import { describeDirection, directionActionLabel, directionParameterLabel } from "./direction-description";
 import { WebReleaseGuide } from "./WebReleaseGuide";
+import { NativePackageGuide } from "./NativePackageGuide";
 import { WebReleaseReadiness, useWebReleaseInspection } from "./WebReleaseReadiness";
 import { WebReleaseValidationError, type WebReleaseFinding } from "./web-release-readiness";
 import { normalizeAudioVolume } from "./audio-volume";
@@ -177,6 +181,7 @@ import {
   pendingDraftSceneIds,
   reduceStudioSession,
   restoreStudioSession,
+  syncRestockScene,
   studioHistorySceneIds,
   type StudioAction,
   type StudioMode,
@@ -284,6 +289,8 @@ import { readPreviewAudioMuted, storePreviewAudioMuted } from "./preview-audio-p
 import { deriveDialoguePresentation } from "./dialogue-presentation";
 import { createFormalWebArtifact, createFormalWebDirectoryArtifact } from "./formal-web-export";
 import { WebPublicationSettings, WebPublicationSummary, readWebPublication } from "./web-publication";
+import { FirstTrialDialog } from "./FirstTrialDialog";
+import { readTrial } from "./first-trial";
 import { PublicationExportResult, type PublicationExport } from "./PublicationExportResult";
 import { formatBytes } from "./format-bytes";
 import { resumeStudioSession, type StudioContinuity } from "./studio-continuity";
@@ -1291,12 +1298,12 @@ function AssetVaultDialog({
           <div ref={assetFields} className="asset-edit-fields">
             {!assetEditOpen && <h3>导入单个文件</h3>}
             <label className="asset-file-picker">
-              <span>{file === null ? selectedExisting ? "选择文件替换此素材" : "选择图片、音频、视频或字体" : file.name}</span>
+              <span>{file === null ? selectedExisting ? "选择文件替换此素材" : "选择图片、音频、视频、字体或 GLB 模型" : file.name}</span>
               <small>{file ? `${formatBytes(file.size)} · ${file.type || "application/octet-stream"}` : `单个文件最大 ${formatBytes(WEB_ASSET_IMPORT_MAX_BYTES)}`}</small>
               <input
                 aria-label="选择资源文件"
                 type="file"
-                accept="image/*,audio/*,video/*,.woff,.woff2,.ttf,.otf"
+                accept="image/*,audio/*,video/*,.woff,.woff2,.ttf,.otf,.glb,model/gltf-binary"
                 disabled={!storageReady || importing}
                 onChange={(event) => { chooseFile(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }}
               />
@@ -1437,7 +1444,7 @@ interface SequenceViewProps extends CommonProps {
   readonly onCloseStagePreset?: (() => void) | undefined;
   readonly editingShortcutsEnabled?: boolean;
   readonly canonicalProject?: CanonicalProject;
-  readonly onMotionProjectChange?: (project: CanonicalProject) => void;
+  readonly onMotionProjectChange?: (project: CanonicalProject, detail?: string, restockScene?: string) => void;
   readonly onImportStageTexture?: (file: File) => Promise<string>;
   readonly onImportStorySkin?: import("./PlayerSkinBundleTools").CommitSkinImport;
   readonly onImportReadingFont?: (file:File) => Promise<string>;
@@ -1447,6 +1454,7 @@ interface SequenceViewProps extends CommonProps {
   readonly onImportCharacterBundle?: CommitCharacterBundle;
   readonly inputDirty: boolean;
   readonly assetReader?: AssetLibraryReader | null;
+  readonly onEditItemCommand?: (statementId: string, optionId: string) => void;
   readonly onCreateEntity?: (kind: Exclude<EntityKind, "chapter">) => void;
   readonly onApplyBranchScenes: (action: Extract<StudioAction, { type: "p0-batch" }>, scenes: readonly BranchSceneDraft[]) => void;
   readonly stageExpanded?: boolean;
@@ -1695,6 +1703,10 @@ export function DirectionInspector({
           <div className="direction-field"><label htmlFor={`direction-y-${statement.id}`}>Y（%）</label><input id={`direction-y-${statement.id}`} aria-label="角色垂直位置" type="number" min={MIN_STAGE_PERCENT} max={MAX_STAGE_PERCENT} step="0.1" value={form.y ?? ""} disabled={disabled} placeholder="100" onChange={(event) => setField("y", event.target.value)} /></div>
           <div className="direction-field"><label htmlFor={`direction-scale-${statement.id}`}>缩放</label><input id={`direction-scale-${statement.id}`} aria-label="角色缩放" type="number" min={MIN_STAGE_SCALE} max={MAX_STAGE_SCALE} step="0.01" value={form.scale ?? ""} disabled={disabled} placeholder="1" onChange={(event) => setField("scale", event.target.value)} /></div>
           <div className="direction-field"><label htmlFor={`direction-rotation-${statement.id}`}>旋转（°）</label><input id={`direction-rotation-${statement.id}`} aria-label="角色旋转" type="number" min={MIN_STAGE_ROTATION} max={MAX_STAGE_ROTATION} step="0.1" value={form.rotation ?? ""} disabled={disabled} placeholder="0" onChange={(event) => setField("rotation", event.target.value)} /></div>
+          <div className="direction-field"><label htmlFor={`direction-facing-${statement.id}`}>立绘朝向</label>
+            <select id={`direction-facing-${statement.id}`} value={form.facing ?? (action === "move" ? "" : "original")} disabled={disabled} onChange={event => setField("facing", event.target.value)}>
+              {action === "move" && <option value="">沿用人物朝向</option>}<option value="original">原图朝向</option><option value="mirror">水平翻转</option>
+            </select></div>
           <div className="direction-field"><label htmlFor={`direction-anchor-x-${statement.id}`}>锚点 X</label><input id={`direction-anchor-x-${statement.id}`} aria-label="角色水平锚点" type="number" min={MIN_STAGE_ANCHOR} max={MAX_STAGE_ANCHOR} step="0.01" value={form.anchorX ?? ""} disabled={disabled} placeholder="0.5" onChange={(event) => setField("anchorX", event.target.value)} /></div>
           <div className="direction-field"><label htmlFor={`direction-anchor-y-${statement.id}`}>锚点 Y</label><input id={`direction-anchor-y-${statement.id}`} aria-label="角色垂直锚点" type="number" min={MIN_STAGE_ANCHOR} max={MAX_STAGE_ANCHOR} step="0.01" value={form.anchorY ?? ""} disabled={disabled} placeholder="1" onChange={(event) => setField("anchorY", event.target.value)} /></div>
           {!geometryValid && <small className="is-error">位置 0–100，缩放 0.1–4，旋转 -360–360，锚点 0–1</small>}
@@ -2259,6 +2271,7 @@ function SequenceView({
   onRequestedFocusHandled,
   runtimeRouteTrace,
   stageExpanded = true,
+  onEditItemCommand,
   onCreateEntity,
   onApplyBranchScenes,
   canonicalProject,
@@ -2617,6 +2630,18 @@ function SequenceView({
           <span className="step-type-label">{statementKindLabel(selected)}</span>
         </div>
         {(selected.kind === "dialogue" || selected.kind === "narration" || selected.kind === "choice") && storySkinTake.status}
+        {(selected.kind==="narration" || selected.kind==="dialogue") && canonicalProject && onMotionProjectChange &&
+          <ReadingStatusSettings key={`reading-status-${selected.id}`} project={canonicalProject} sceneId={scene.id} textId={selected.textId}
+            disabled={pendingDraft || inspectorDirty || storySkinTake.disabled}
+            onApply={updated=>onMotionProjectChange(updated,"阅读状态已更新，等待保存工程。")}/>}
+        {selected.kind === "narration" && canonicalProject && onMotionProjectChange && <NarrationCardSettings key={`card-${selected.id}`}
+          project={canonicalProject} sceneId={scene.id} textId={selected.textId} text={selected.text}
+          reader={assetReader ?? null} findBackground={() => {
+            const background = derivePreviewStagePlan(scene.statements, selectedIndex).background;
+            return assetIndex.assets.find(asset => asset.assetId === background?.assetId);
+          }}
+          disabled={pendingDraft || inspectorDirty || storySkinTake.disabled}
+          onApply={project => onMotionProjectChange(project, "旁白画面已更新，等待保存工程。")}/>}
         {selected.kind === "dialogue" || selected.kind === "narration" ? (
           <WritingTextInspector key={selected.id} statement={selected} characters={session.project.characters} disabled={pendingDraft || storySkinTake.disabled} onSkinTake={takeLineSkin} position={textPosition + 1} total={textStatements.length} onDirtyChange={dirty => { setInspectorDirty(dirty); onInputDirtyChange(dirty || performanceDirty || !!readingCustomization || !!readingBatch || readingEventOpen); }} onCustomizeEvents={canonicalProject&&onMotionProjectChange&&selectedReadingScope?trigger=>{readingCustomizationReturn.current=trigger;setReadingEventOpen(true);}:undefined} onCustomizeBatch={canonicalProject && onMotionProjectChange && selectedReadingScope?openReadingBatch:undefined} hasCustomPerformance={!!selectedReadingScope && !!choiceAppearance.skin?.readingLinePerformances?.some(row=>row.sceneId===selectedReadingScope.sceneId && row.textId===selectedReadingScope.textId)} hasSpeakerPerformance={!!choiceAppearance.skin?.readingSpeakerPerformances?.some(row=>row.speakerId===(selected.kind==="dialogue"?selected.speakerId:null))} onCustomizeSpeaker={canonicalProject && onMotionProjectChange && selectedReadingScope?(trigger,text)=>{readingCustomizationReturn.current=trigger;setReadingCustomization({scope:selectedReadingScope,text,mode:"speaker"});}:undefined} onCustomize={canonicalProject && onMotionProjectChange && selectedReadingScope?(trigger,text)=>{readingCustomizationReturn.current=trigger;setReadingCustomization({scope:selectedReadingScope,text});}:undefined}
             onCommit={text => {
@@ -2656,6 +2681,11 @@ function SequenceView({
           }<details className="direction-source-details"><summary>查看脚本参数</summary><code>@{selected.command} {selected.summary}</code></details>
           </details>
         ) : selected.kind === "choice" ? <ChoiceInspector key={selected.id} statement={selected} scenes={session.project.scenes} project={canonicalProject} reader={assetReader} sceneId={scene.id} variables={session.project.variables ?? []} disabled={pendingDraft || storySkinTake.disabled} createId={createEntityId}
+          onItemCommand={onEditItemCommand ? optionId => onEditItemCommand(selected.id, optionId) : undefined}
+          onTestimonyChange={onMotionProjectChange ? project => onMotionProjectChange(project, "盘问操作已更新，等待保存工程。") : undefined}
+          onInterjectionChange={onMotionProjectChange ? project => onMotionProjectChange(project, "选中后演出已更新，等待保存工程。") : undefined}
+          onStageQuestionChange={onMotionProjectChange ? (project,sceneId) => onMotionProjectChange(project, "分支画面已更新，等待保存工程。",sceneId) : undefined}
+          onBranchInvestigationChange={onMotionProjectChange ? project => onMotionProjectChange(project, "调查画面已更新，等待保存工程。") : undefined}
           onSkinTake={storySkinTake.start ? (options, trigger) => {
             storySkinTake.start?.({ type: "choice", objects: options.flatMap(option => {
               const scope = { sceneId: scene.id, choiceId: selected.id, optionId: option.id };
@@ -3221,6 +3251,10 @@ function SequenceView({
       {sceneTimelineOpen&&canonicalProject&&<SceneTimelineDialog key={scene.id} project={canonicalProject} scene={scene}
         protectedIds={protectedTimelineIds} initialId={selected.id} reader={assetReader} createId={createEntityId} onClose={closeSceneTimeline}
         onLibraryChange={onMotionProjectChange}
+        onReading={onMotionProjectChange ? (trigger, textId, text) => {
+          readingCustomizationReturn.current = trigger;
+          setReadingCustomization({ scope: { sceneId: scene.id, textId }, text });
+        } : undefined}
         onSavePortrait={onSaveLayeredPortrait} onImportPortrait={onImportPerformanceAsset ? file => onImportPerformanceAsset(file, "character") : undefined}
         onLocate={id=>{
           closeSceneTimeline();
@@ -3296,7 +3330,7 @@ function SequenceView({
           setCreateChoiceOpen(false);
           setPendingStageFocusId(id);
         }}/>}
-      {textBatchOpen && <TextBatchDialog characters={session.project.characters} afterId={insertionAnchor} createId={createEntityId}
+      {textBatchOpen && <TextBatchDialog characters={session.project.characters} assets={assetIndex.assets} reader={assetReader} afterId={insertionAnchor} createId={createEntityId}
         onDirtyChange={onInputDirtyChange} onClose={() => setTextBatchOpen(false)} onApply={(operations, selectedStatementId) => {
           const action: StudioAction = { type: "p0-batch", commandId: createCommandId(), operations, selectedStatementId };
           const candidate = reduceStudioSession(session, action);
@@ -4112,7 +4146,7 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
   const [publicationSettingsDirty, setPublicationSettingsDirty] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState<WebSourceReviewTarget | null>(null);
-  const [publicationDialog, setPublicationDialog] = useState<"metadata" | "icon" | "materials" | "optimization" | "preparation" | "guide" | "result" | null>(null);
+  const [publicationDialog, setPublicationDialog] = useState<"metadata" | "icon" | "materials" | "optimization" | "preparation" | "guide" | "native" | "trial" | "result" | null>(null);
   const publicationPage = useRef<HTMLElement>(null);
   const publicationMetadataTrigger = useRef<HTMLButtonElement>(null);
   const publicationBuildTrigger = useRef<HTMLButtonElement>(null);
@@ -4124,6 +4158,7 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
   const { includeProductionBundle, includeReviewNotes, includePlaytestProgress, step: publicationStep, format: publicationFormat } = workflow;
   const setPublicationStep = (value: number) => updateWorkflow({ step: value });
   const setPublicationFormat = (value: PublicationWorkflow['format']) => updateWorkflow({ format: value });
+  const trialTrigger = useRef<HTMLButtonElement>(null);
   const previousPublicationLocation = useRef({ step: publicationStep, dialog: publicationDialog });
   useLayoutEffect(() => {
     const previous = previousPublicationLocation.current;
@@ -4138,6 +4173,7 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
     if ((previous.dialog === "metadata" || previous.dialog === "icon") && publicationStep === 0) {
       publicationMetadataTrigger.current?.focus({ preventScroll: true });
     }
+    if (previous.dialog === "trial") trialTrigger.current?.focus({ preventScroll: true });
     if (previous.dialog === "result") {
       const trigger = publicationStep === 2 ? publicationBuildTrigger.current : publicationStep === 3 ? publicationDeliveryTrigger.current : null;
       const heading = publicationPage.current?.querySelector<HTMLElement>(".publication-step-panel:not([hidden]) .publication-step-body > h3");
@@ -4263,7 +4299,7 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
     return { ...sourceStagePlan, characters, resourceKey: JSON.stringify([sourceStagePlan.resourceKey, characters.map(layer => layer.assetId)]) };
   }, [sourceStagePlan, portraitDefaults]);
   const dialoguePresentation = deriveDialoguePresentation(scene.statements, committedPreviewIndex, stagePlan.dialogueTemplate);
-  const dialogueText = dialoguePresentation.lines.map((line) => line.text).join("\n");
+  const dialogueText = dialoguePresentation.lines.find(line => line.statementId === statement.id)?.text ?? "";
   const dialogueRevealDuration = dialogueText === "" ? 0 : galTextRevealDurationMillisecondsV1(settingsApplication, dialogueText);
   const voiceScheduled = stagePlan.audio.some((layer) => layer.bus === "voice" && layer.playback === "playing");
   const urlFactory = useMemo<PreviewUrlFactory>(browserPreviewUrlFactory, []);
@@ -4578,10 +4614,14 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
       const production = includeProductionBundle ? await createWebDeliveryBundle(canonicalProject, assetIndex, reader, artifact, includeReviewNotes ? deliveryReviewNotes : null, controller.signal, label => { if (generation === webBuildGeneration.current) setWebBuildPhase(label); }, includePlaytestProgress ? playtestProgress?.completions ?? [] : null) : null;
       if (generation !== webBuildGeneration.current) return;
       const contents = "archive" in artifact ? new Uint8Array(artifact.archive) : artifact.html;
-      const href = URL.createObjectURL(new Blob([contents], { type: directory ? "application/zip" : "text/html;charset=utf-8" }));
+      const game = new Blob([contents], { type: directory ? "application/zip" : "text/html;charset=utf-8" });
+      const href = URL.createObjectURL(game);
+      const trial = !directory && firstTrial ? {
+        plan: firstTrial, game, digest: artifact.projectDigest, name: publicationInfo.name, version: publicationInfo.version,
+      } : undefined;
       let productionHref: string | null = null;
       try { productionHref = production ? URL.createObjectURL(new Blob([new Uint8Array(production.archive)], { type: "application/zip" })) : null; } catch (error) { URL.revokeObjectURL(href); throw error; }
-      setWebBuild({ filename: artifact.filename, byteLength: artifact.byteLength, projectDigest: artifact.projectDigest, optimizationReport: artifact.optimizationReport, directory, websiteOnly, href, ...(production && productionHref ? { production: { href: productionHref, filename: production.filename, byteLength: production.byteLength, notesIncluded: includeReviewNotes, progressIncluded: includePlaytestProgress } } : {}), dispose: () => { URL.revokeObjectURL(href); if (productionHref) URL.revokeObjectURL(productionHref); } });
+      setWebBuild({ ...(trial ? { trial } : {}), filename: artifact.filename, byteLength: artifact.byteLength, projectDigest: artifact.projectDigest, optimizationReport: artifact.optimizationReport, directory, websiteOnly, href, ...(production && productionHref ? { production: { href: productionHref, filename: production.filename, byteLength: production.byteLength, notesIncluded: includeReviewNotes, progressIncluded: includePlaytestProgress } } : {}), dispose: () => { URL.revokeObjectURL(href); if (productionHref) URL.revokeObjectURL(productionHref); } });
     } catch (error) {
       if (generation === webBuildGeneration.current) {
         if (error instanceof WebReleaseValidationError) {
@@ -4632,6 +4672,7 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
       ? `运行中 · ${speedProfile.label}`
       : previewStopReasonLabel(transport.stopReason ?? transportBarrier);
   const publicationInfo = readWebPublication(canonicalProject);
+  const firstTrial = readTrial(canonicalProject);
   const publicationFormatName = publicationFormat === "html" ? "单文件 HTML" : publicationFormat === "website" ? "网站上传 ZIP" : "网页目录 ZIP";
   const openStart = () => setPreviewTool("start");
   const openDetails = () => setRuntimeDetailsOpen(true);
@@ -4875,7 +4916,9 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
                 const character = item.speakerId === undefined ? undefined : findCharacter(presentationStory.characters, item.speakerId);
                 return <div className="dialogue-presentation__line" key={item.statementId}>
                   <span className="speaker-name" style={{ "--speaker-color": character?.color ?? "#8B7CFF" } as CSSProperties}>{character?.displayName ?? (item.speakerId === undefined ? "旁白" : "未知角色")}</span>
-                  <p>{item.text}</p>
+                  <p>{item.statementId === statement.id && dialogueRevealDuration > 0
+                    ? <OrderedReadingText key={item.text} text={item.text} locale="und" duration={dialogueRevealDuration}/>
+                    : item.text}</p>
                 </div>;
               })}
             </div>}
@@ -5111,6 +5154,11 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
                 <label className={publicationFormat === "website" ? "is-selected" : ""}><input type="radio" name="publication-format" value="website" checked={publicationFormat === "website"} onChange={() => setPublicationFormat("website")} /><span className="publication-tool__icon" data-tone="teal" aria-hidden="true"><StudioIcon name="publish" /></span><span><strong>网站上传 ZIP</strong><small>解压后上传到静态网站。</small></span></label>
               </fieldset>
               <div className="publication-tool-list publication-format-tools">
+                <div className="publication-tool">
+                  <span className="publication-tool__icon" data-tone="blue"><StudioIcon name="publish" /></span>
+                  <div><strong>Windows 和 Android</strong><p>用同一个游戏 HTML 制作 EXE 便携包或 APK。</p></div>
+                  <button type="button" aria-haspopup="dialog" onClick={() => setPublicationDialog("native")}>制作应用包</button>
+                </div>
                 <section className="publication-tool publication-tool--delivery" aria-label="制作交付选项">
                   <span className="publication-tool__icon" data-tone="teal"><StudioIcon name="folder" /></span>
                   <div>
@@ -5123,6 +5171,13 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
                   <span className="publication-tool__icon" data-tone="violet"><StudioIcon name="settings" /></span>
                   <div><strong>素材优化</strong><p>{nativeAtlasEnabled(canonicalProject) ? "原生 Atlas" : atlasExportGroups(canonicalProject).length ? "Atlas 兼容导出" : losslessExportEnabled(canonicalProject) ? "安全 PNG 无损优化" : "原素材导出"}</p></div>
                   <button type="button" aria-haspopup="dialog" disabled={projectRunBlocked || webBuilding || publicationDirty} onClick={() => setPublicationDialog("optimization")}>高级设置</button>
+                </div>
+                <div className="publication-tool">
+                  <span className="publication-tool__icon" data-tone="teal"><StudioIcon name="checks" /></span>
+                  <div><strong>首次试玩</strong><p>{publicationFormat !== "html" ? "切换到单文件 HTML 后可分发。" :
+                    firstTrial ? `已配置 · ${firstTrial.steps.length} 个观察环节` : "分开下载玩家包和观察表。"}</p></div>
+                  <button type="button" aria-haspopup="dialog" disabled={projectRunBlocked || webBuilding || publicationDirty}
+                    ref={trialTrigger} onClick={() => setPublicationDialog("trial")}>配置首次试玩</button>
                 </div>
               </div>
             </div>
@@ -5224,11 +5279,14 @@ function PreviewPanel({ onOpenStagePreset, onReturnToRoutes, onPublicationIconFo
       {creditsOpen && <WebCreditsDialog project={canonicalProject} onApply={onPublicationChange} onClose={() => setCreditsOpen(false)} />}
       {publicationDialog === "materials" && <PublicationMaterialsDialog current={workflow} noteCount={deliveryReviewNotes.length} progressCount={playtestProgress?.completions.length} notesError={reviewNotesError} progressError={playtestProgress?.error}
         onApply={options => { updateWorkflow(options); setPublicationDialog(null); }} onClose={() => setPublicationDialog(null)} />}
+      {publicationDialog === "trial" && <FirstTrialDialog project={canonicalProject}
+        onApply={next => { onPublicationChange(next); setPublicationDialog(null); }} onClose={() => setPublicationDialog(null)} />}
       {publicationDialog === "optimization" && <PublicationOptimizationDialog project={canonicalProject} reader={assetRepository} build={webBuild}
         onApply={next => { onPublicationChange(next); setPublicationDialog(null); }} onClose={() => setPublicationDialog(null)} />}
       {publicationDialog === "preparation" && <WorkspaceDialog title="许可与上线准备" className="publication-dialog web-release-preparation-dialog" onClose={() => setPublicationDialog(null)}>
         <WebReleasePreparation project={canonicalProject} review={{ notes: deliveryReviewNotes, completions: playtestProgress?.completions ?? null, notesError: reviewNotesError, progressError: playtestProgress?.error }} onReview={onOpenReviewNotes} onPlaytest={() => onRestartPlaytest?.(publicationFormat)} disabled={projectRunBlocked || publicationDirty || webBuilding} onOpen={target => setSourcesOpen(target ?? {})} />
       </WorkspaceDialog>}
+      {publicationDialog === "native" && <NativePackageGuide onClose={() => setPublicationDialog(null)} onChooseHtml={() => { setPublicationFormat("html"); setPublicationDialog(null); }} />}
       {publicationDialog === "guide" && <WorkspaceDialog title="试玩与部署指南" location={publicationFormatName} className="publication-dialog web-release-guide-dialog" onClose={() => setPublicationDialog(null)}>
         <WebReleaseGuide format={publicationFormat} ready={webBuild !== null} productionReady={webBuild?.production !== undefined} />
       </WorkspaceDialog>}
@@ -5700,7 +5758,12 @@ export function App({ workspaceReferenceId, initialDeliveryReview, onDeliveryRev
   const deleteRouteGroupFromMap=(groupId:string)=>applyRouteLayoutMutation(deleteRouteGroup(previewCanonicalProject,createCommandId(),groupId));
   const assignRouteSceneGroupFromMap=(sceneId:string,groupId?:string)=>applyRouteLayoutMutation(assignRouteSceneGroup(previewCanonicalProject,createCommandId(),sceneId,groupId));
   const setRouteViewportFromMap=(x:number,y:number,zoom:number)=>applyRouteLayoutMutation(setRouteViewport(previewCanonicalProject,createCommandId(),x,y,zoom));
-  const applyCanonicalProjectMutation = (project: CanonicalProject, detail: string) => {
+  const applyCanonicalProjectMutation = (project: CanonicalProject, detail: string, restockScene?: string) => {
+    if (restockScene) {
+      const session=syncRestockScene(sessionRef.current,project,restockScene,createCommandId());
+      baseDispatch({type:"restore-session",session});
+      routeChangedSceneIds.current?.add(restockScene);
+    }
     // Metadata editors can now add variables without rebuilding the writing session.
     // Keep its projection in sync so the next preview/save does not restore old definitions.
     const variables=projectCanonicalForEditor(project).project.variables??[];
@@ -7122,7 +7185,7 @@ export function App({ workspaceReferenceId, initialDeliveryReview, onDeliveryRev
         ))}
         <button ref={sceneToggle} type="button" className="scene-toggle" aria-haspopup="dialog" aria-expanded={scenesDialogOpen} onClick={() => setScenesOpen(true)}>场景列表</button>
         <button type="button" aria-haspopup="dialog" disabled={inputDirty || pageDirty || pendingDraftSceneIds(session).length > 0} onClick={() => setTextReplaceOpen(true)}><StudioIcon name="search" />查找替换</button>
-        {onOpenProject && <StoryCreateMenu disabled={inputDirty || pageDirty || pendingDraftSceneIds(session).length > 0 || ["loading", "saving", "autosaving", "unavailable"].includes(persistence.status)} onCreate={kind => openProjectStructure({ create: kind })} />}
+        {onOpenProject && <StoryCreateMenu hasPlayableCases={previewCanonicalProject.chapters.some(c => !!c.preservedFields?.interactiveCaseV1)} disabled={inputDirty || pageDirty || pendingDraftSceneIds(session).length > 0 || ["loading", "saving", "autosaving", "unavailable"].includes(persistence.status)} onCreate={kind => openProjectStructure({ create: kind, ...((kind === "case-link" || kind === "story-events" || kind === "shared-items" || kind === "item-commands") && session.selectedStatementId ? { statementId: session.selectedStatementId } : {}) })} />}
         <button ref={previewToggle} type="button" className="preview-toggle" aria-pressed={previewDocked || previewDialogOpen}
           aria-haspopup={previewUsesDialog ? "dialog" : undefined} onClick={event => {
             if (previewUsesDialog) { openPreviewDialog(event.currentTarget); return; }
@@ -7224,6 +7287,7 @@ export function App({ workspaceReferenceId, initialDeliveryReview, onDeliveryRev
               onEdit={note => { setNoteFileError(""); setNoteDialog({ location: note, note }); }}
               onStatus={(note, status) => notesStore.commit(notesStore.notes.map(item => item.id === note.id ? { ...item, status, updatedAt: Math.max(Date.now(), item.updatedAt), checkedSourceHash: status === "verified" ? noteSourceHash : null } : item))}
               onDelete={note => notesStore.commit(notesStore.notes.filter(item => item.id !== note.id))}
+              onCommitTrial={next => { setNoteFileError(""); return notesStore.commit(next); }}
               onExport={exportNotes} onImport={file => void importNotes(file)} />}
             project={previewCanonicalProject}
             runBlocked={inputDirty || pendingDraftSceneIds(session).length > 0}
@@ -7280,7 +7344,7 @@ export function App({ workspaceReferenceId, initialDeliveryReview, onDeliveryRev
             while(assetIndexRef.current.assets.some(a=>a.assetId===assetId))assetId=`${base.slice(0,110)}_${suffix++}`;
             const result=await importAssetFile(file,{assetId,displayName:file.name.replace(/\.[^.]+$/u,""),kind:"ui",tags:["舞台特效"]},true);
             if(result.status!=="success")throw Error(result.message);return assetId;
-          }} editingShortcutsEnabled={!previewDialogOpen && (!previewFocus || !previewDocked)} canonicalProject={previewCanonicalProject} onMotionProjectChange={project => applyCanonicalProjectMutation(project, "动效预设已更新，等待保存工程。")} inputDirty={inputDirty} assetReader={assetRepositoryRef.current} onApplyBranchScenes={applyBranchScenes} {...(onOpenProject ? { onCreateEntity: createStoryEntity } : {})} stageExpanded={workspaceMode === "director"} session={session} dispatch={dispatch} createCommandId={createCommandId} createEntityId={createEntityId} onInputDirtyChange={setInputDirty} assetIndex={assetIndex} variableDefaults={canonicalVariableDefaults} variableTypes={canonicalVariableTypes} variableIds={canonicalVariableIds} variableNames={canonicalVariableNames} variableDisplayNames={canonicalVariableDisplayNames} requestedFocusStatementId={requestedFocusStatementId} requestedStepEdit={requestedStepEdit} skinTakeMemory={skinTakeMemory} onRequestedFocusHandled={() => { setRequestedFocusStatementId(null); setRequestedStepEdit(undefined); }} runtimeRouteTrace={runtimeRouteTrace} />
+          }} editingShortcutsEnabled={!previewDialogOpen && (!previewFocus || !previewDocked)} canonicalProject={previewCanonicalProject} onMotionProjectChange={(project, detail, sceneId) => applyCanonicalProjectMutation(project, detail ?? "动效预设已更新，等待保存工程。",sceneId)} inputDirty={inputDirty} assetReader={assetRepositoryRef.current} onApplyBranchScenes={applyBranchScenes} {...(onOpenProject ? { onCreateEntity: createStoryEntity, onEditItemCommand: (statementId: string, optionId: string) => { void openProjectStructure({create:"item-commands", statementId, optionId}).catch(reason => setStructureError(reason instanceof Error ? reason.message : String(reason))); } } : {})} stageExpanded={workspaceMode === "director"} session={session} dispatch={dispatch} createCommandId={createCommandId} createEntityId={createEntityId} onInputDirtyChange={setInputDirty} assetIndex={assetIndex} variableDefaults={canonicalVariableDefaults} variableTypes={canonicalVariableTypes} variableIds={canonicalVariableIds} variableNames={canonicalVariableNames} variableDisplayNames={canonicalVariableDisplayNames} requestedFocusStatementId={requestedFocusStatementId} requestedStepEdit={requestedStepEdit} skinTakeMemory={skinTakeMemory} onRequestedFocusHandled={() => { setRequestedFocusStatementId(null); setRequestedStepEdit(undefined); }} runtimeRouteTrace={runtimeRouteTrace} />
         ) : mode === "script" ? (
           <ScriptWorkspace session={session} dispatch={dispatch} createCommandId={createCommandId} inputDirty={inputDirty} onInputDirtyChange={setInputDirty}
             draftCount={draftSceneIds.length} onOpenDrafts={() => setProjectDraftDialogOpen(true)} requestedLine={requestedScriptLine} onRequestedLineHandled={clearRequestedScriptLine} />

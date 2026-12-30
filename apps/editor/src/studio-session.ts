@@ -205,6 +205,34 @@ export function createStudioSessionFromCanonical(project: CanonicalProject): Stu
   return createStudioSessionFromProject(projected.project, projected.sources);
 }
 
+/** Apply an inventory edit to the live script too. Keep the cursor, other scenes and source comments intact. */
+export function syncRestockScene(session:StudioSession, project:CanonicalProject, sceneId:string, commandId:EntityId):StudioSession {
+  const existing=session.project.scenes.find(s=>s.id===sceneId);
+  const script=project.scripts[sceneId];
+  const sourceSession=session.sourceSessions[sceneId];
+  if (!existing || !script || !sourceSession || pendingDraftSceneIds(session).includes(sceneId))
+    throw Error("请先处理补货场景的脚本草稿，再应用补货设置。");
+  const replacements=new Map<string,string>();
+  for (const row of script.statements) {
+    if (row.kind!=="set" || typeof row.expression!=="string") continue;
+    const old=existing.statements.find(s=>s.id===row.id);
+    if (old?.kind!=="set" || row.variable!==old.variable) throw Error("补货场景已变化，请重新打开货架。");
+    if (old.expression!==row.expression) replacements.set(old.id,row.expression);
+  }
+  if (!replacements.size) return session;
+  const source=sourceSession.committedSource.replace(/^(\s*set[ \t]+\S+[ \t]*=[ \t]*)(.+?)([ \t]+@id\(([^)]+)\))/gm,
+    (line:string,prefix:string,_value:string,suffix:string,id:string)=>{
+      const expression=replacements.get(id);
+      if (expression===undefined) return line;
+      replacements.delete(id);
+      return prefix+expression+suffix;
+    });
+  if (replacements.size) throw Error("补货赋值的脚本格式已变化，请在补货场景中编辑。");
+  const result=reduceStudioSession({...session,activeSceneId:sceneId},{type:"edit-script",source,commandId});
+  if (result.notice.tone!=="success") throw Error(result.notice.detail);
+  return {...result,activeSceneId:session.activeSceneId,selectedStatementId:session.selectedStatementId,previewIndex:session.previewIndex};
+}
+
 export function extendStudioSessionScenes(session: StudioSession, project: CanonicalProject, addedIds: readonly string[]): StudioSession {
   const added = new Set(addedIds);
   const previous = new Map(session.project.scenes.map(scene => [scene.id, scene]));

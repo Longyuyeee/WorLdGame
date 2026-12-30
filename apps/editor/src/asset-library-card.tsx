@@ -11,7 +11,7 @@ export const ASSET_KIND_LABELS: Record<AssetKind, string> = {
   background: "背景", character: "角色立绘", cg: "CG", audio: "音频",
   video: "视频", font: "字体", ui: "界面", other: "其他"
 };
-function useAssetImage(entry: AssetIndexEntry | undefined, reader: AssetLibraryReader | null, visible: boolean, attempt = 0) {
+export function useAssetImage(entry: AssetIndexEntry | undefined, reader: AssetLibraryReader | null, visible: boolean, attempt = 0) {
   const [url, setUrl] = useState<string | null>(null);
   const [status, setStatus] = useState('正在准备图片…');
   useEffect(() => {

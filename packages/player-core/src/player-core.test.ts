@@ -70,6 +70,22 @@ function playbackPolicy(overrides: Partial<RuntimeSchedulePolicyV1> = {}): Runti
 }
 
 describe("N50-E1 formal Player Core", () => {
+  it("starts a new playable session at another scene and reloads it under the same build", () => {
+    const project = fixture("branching");
+    const title = createPlayerCore(project);
+    const alternate = project.scenes.find(scene => scene.id !== project.manifest.entrySceneId)!;
+    const opened = dispatchPlayerCoreIntentV1(title, project, { kind: "start-at", sceneId: alternate.id });
+    expect(opened.status).toBe("presenting");
+    expect(opened.runtimeState?.cursor.sceneId).toBe(alternate.id);
+    expect(opened.artifacts?.manifest.buildId).toBe(title.artifacts?.manifest.buildId);
+    const save = createPlayerCoreSessionSaveV1(opened);
+    if (!save.ok) throw new Error("Alternate start was not saveable");
+    const loaded = loadPlayerCoreSessionSaveV1(title, save.serialized);
+    if (!loaded.ok) throw new Error("Alternate start save could not be loaded");
+    expect(loaded.state.runtimeState?.cursor.sceneId).toBe(alternate.id);
+    expect(advancePlayerCore(loaded.state).status).toBe("ended");
+  });
+
   it("uses the formal Compiler, Runtime, and Runtime Host identities from title to an exact ending", () => {
     const project = fixture("branching");
     const title = createPlayerCore(project);
@@ -236,6 +252,17 @@ describe("N52-E1 History-backed Player Core contract", () => {
     expect(forwardedSnapshot).toMatchObject({ status: "ended", presentation: { kind: "ending", endingId: "branch_right_end" } });
     expect(forwardedSnapshot.runtimeStateHash).toBe(endingSnapshot.runtimeStateHash);
     expect(historySnapshot(forwarded)).toMatchObject({ canForward: false });
+  });
+
+  it("revisits the recorded outcome when the player selects the same option after Back", () => {
+    const project = fixture("branching");
+    const choice = startPlayerCore(createPlayerCore(project), project);
+    const right = selectPlayerCoreChoice(choice, "branch_right_option");
+    const backed = dispatchPlayerCoreIntentV1(right, project, intent("back"));
+    const again = selectPlayerCoreChoice(backed, "branch_right_option");
+    expect(createPlayerCoreSnapshotV1(again).runtimeStateHash).toBe(createPlayerCoreSnapshotV1(right).runtimeStateHash);
+    expect(createPlayerCoreSnapshotV1(again).presentation).toMatchObject({ kind: "dialogue", text: "The bright route." });
+    expect(again.historySession?.archives).toEqual(right.historySession?.archives);
   });
 
   it("truncates the recorded Forward branch when the player makes a different choice after Back", () => {

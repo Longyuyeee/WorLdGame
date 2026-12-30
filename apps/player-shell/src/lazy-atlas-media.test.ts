@@ -21,6 +21,22 @@ const urls = () => {
 };
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
+it("gives large shared skin images one short CSS URL for the lifetime of the exported player", async () => {
+  const { create, revoke } = urls();
+  const large = "data:image/png;base64," + btoa("a".repeat(110_000));
+  const small = "data:image/png;base64,Yg==";
+  const media = [{ assetId: "cover", url: large }, { assetId: "credits", url: large }, { assetId: "button", url: small }];
+  const session = await prepareNativeAtlasMediaAsync(media, [], undefined, undefined, new Set(["cover", "credits", "button"]));
+  expect(create).toHaveBeenCalledTimes(1);
+  const url = session.media[0]!.url;
+  expect(url).toMatch(/^blob:/);
+  expect(session.media.map(asset => asset.url)).toEqual([url, url, small]);
+  session.dispose();
+  session.dispose();
+  expect(revoke).toHaveBeenCalledTimes(1);
+  expect(revoke).toHaveBeenCalledWith(url);
+});
+
 it.each(["freeze","hidden","explicit"])("trims idle fallback ownership on %s without breaking active pictures or caching new idle groups in background",async reason=>{
   const {revoke}=urls();
   const visibility=vi.spyOn(document,"visibilityState","get").mockReturnValue("visible");

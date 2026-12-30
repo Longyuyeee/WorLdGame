@@ -19,7 +19,12 @@ it("keeps the old image until the new image loads, releases it after completion 
   const { animate, list } = animations(), first = image("day"), second = image("night");
   const r = render(<PlayerBackground {...props} image={first} cue={{ key: "a", effect: base }}/>); fireEvent.load(screen.getByAltText("day"));
   r.rerender(<PlayerBackground {...props} image={second} cue={{ key: "b", effect: { ...base, kind: "dissolve", duration: 1800 } }}/>);
-  expect(r.container.querySelector('[data-background-role="previous"]')).toBeTruthy(); expect(animate).not.toHaveBeenCalled(); fireEvent.load(screen.getByAltText("night")); expect(animate).toHaveBeenCalledTimes(2);
+  expect(r.container.querySelector('[data-background-role="previous"]')).toBeTruthy();
+  expect(r.container.querySelector("[data-background-switch]")).toBeTruthy();
+  expect(animate).not.toHaveBeenCalled();
+  fireEvent.load(screen.getByAltText("night"));
+  expect(r.container.querySelector("[data-background-switch]")).toBeNull();
+  expect(animate).toHaveBeenCalledTimes(2);
   expect(animate.mock.calls.at(-1)).toBeDefined(); act(() => list[0]!.onfinish?.()); expect(r.container.querySelector('[data-background-role="previous"]')).toBeNull();
   r.rerender(<PlayerBackground {...props} image={{ ...second }} cue={{ key: "b", effect: { ...base, kind: "dissolve", duration: 1800 } }}/>); expect(animate).toHaveBeenCalledTimes(2);
   r.unmount(); expect(list.every(a => a.cancel.mock.calls.length)).toBe(true);

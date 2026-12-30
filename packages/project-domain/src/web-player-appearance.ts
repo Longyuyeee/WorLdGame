@@ -15,7 +15,44 @@ export interface WebPlayerAppearance {
   readonly accent: "violet" | "teal" | "rose";
   readonly titleTagline: string;
   readonly coverAssetId: string;
+  readonly landscapeFrame?: "fit";
+  readonly storyStarts?: readonly WebStoryStart[];
+  readonly newGameEntry?: "first";
+  readonly storyStartLayout?: "directory";
   readonly skin?: WebPlayerSkin;
+}
+export interface WebStoryStart extends JsonObject {
+  readonly sceneId: string;
+  readonly title: string;
+  readonly description: string;
+  readonly coverAssetId?: string;
+  readonly figureAssetId?: string;
+}
+export function webStoryStartImageIds(entries: readonly WebStoryStart[] = []): string[] {
+  return entries.flatMap(row => [row.coverAssetId, row.figureAssetId].filter((id): id is string => !!id));
+}
+export const WEB_STORY_START_LIMIT = 16;
+export const WEB_STORY_START_TITLE_LIMIT = 48;
+export const WEB_STORY_START_DESCRIPTION_LIMIT = 180;
+
+function validStoryStarts(value: unknown): value is readonly WebStoryStart[] {
+  if (!Array.isArray(value) || value.length > WEB_STORY_START_LIMIT) return false;
+  const ids = new Set<string>();
+  return value.every(row => {
+    if (!row || typeof row.sceneId !== "string" || !row.sceneId.trim() || ids.has(row.sceneId) ||
+        typeof row.title !== "string" || !row.title.trim() || row.title.length > WEB_STORY_START_TITLE_LIMIT ||
+        typeof row.description !== "string" || row.description.length > WEB_STORY_START_DESCRIPTION_LIMIT ||
+        [row.coverAssetId, row.figureAssetId].some(id => id !== undefined && (typeof id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u.test(id)))) return false;
+    ids.add(row.sceneId);
+    return true;
+  });
+}
+export function readWebStoryStarts(project: CanonicalProject): readonly WebStoryStart[] {
+  const appearance = project.ui.preservedFields?.webPlayerAppearance;
+  if (!appearance || typeof appearance !== "object" || Array.isArray(appearance)) return [];
+  const { schemaVersion, storyStarts } = appearance as JsonObject;
+  return schemaVersion === 1 && validStoryStarts(storyStarts)
+    ? storyStarts.filter(row => project.scenes.some(scene => scene.id === row.sceneId)) : [];
 }
 export const DEFAULT_WEB_PLAYER_APPEARANCE: WebPlayerAppearance = {
   schemaVersion: 1, theme: "midnight", accent: "violet", titleTagline: "", coverAssetId: ""
@@ -26,12 +63,19 @@ export function isWebPlayerAppearance(value: unknown): value is WebPlayerAppeara
   return item.schemaVersion === 1 && typeof item.theme === "string" && ["midnight", "paper"].includes(item.theme) &&
     typeof item.accent === "string" && ["violet", "teal", "rose"].includes(item.accent) &&
     typeof item.titleTagline === "string" && item.titleTagline.length <= 200 &&
+    (item.landscapeFrame === undefined || item.landscapeFrame === "fit") &&
+    (item.storyStartLayout === undefined || item.storyStartLayout === "directory") &&
+    (item.newGameEntry === undefined || item.newGameEntry === "first") &&
     typeof item.coverAssetId === "string" && (item.coverAssetId === "" || /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(item.coverAssetId)) &&
     (item.skin === undefined || isWebPlayerSkin(item.skin));
 }
 export function readWebPlayerAppearance(project: CanonicalProject): WebPlayerAppearance | null {
   const value = project.ui.preservedFields?.webPlayerAppearance;
-  return isWebPlayerAppearance(value) ? { schemaVersion: 1, theme: value.theme, accent: value.accent, titleTagline: value.titleTagline, coverAssetId: value.coverAssetId, ...(value.skin ? { skin: JSON.parse(JSON.stringify(value.skin)) as WebPlayerSkin } : {}) } : null;
+  if (!isWebPlayerAppearance(value)) return null;
+  const starts = readWebStoryStarts(project);
+  return { schemaVersion: 1, theme: value.theme, accent: value.accent, titleTagline: value.titleTagline, coverAssetId: value.coverAssetId,
+    ...(value.landscapeFrame ? { landscapeFrame: value.landscapeFrame } : {}),
+    ...(starts.length ? { storyStarts: starts, ...(value.storyStartLayout ? {storyStartLayout:value.storyStartLayout} : {}), ...(value.newGameEntry ? {newGameEntry:value.newGameEntry} : {}) } : {}), ...(value.skin ? { skin: JSON.parse(JSON.stringify(value.skin)) as WebPlayerSkin } : {}) };
 }
 export function webPlayerCoverAssets(project: CanonicalProject): readonly JsonObject[] {
   return project.assets.assets.filter(asset => {
@@ -47,6 +91,15 @@ export function webPlayerCoverAssets(project: CanonicalProject): readonly JsonOb
 export function applyWebPlayerAppearance(project: CanonicalProject, value: WebPlayerAppearance): CanonicalProject {
   if (value?.skin?.layout !== undefined && !isWebPlayerLayout(value.skin.layout)) throw new Error(`请检查自由布局：偏移 -50～50、宽度 12～100、高度 8～90、安全间距 12～40，均为整数；每页最多${WEB_LAYOUT_COMPONENT_LIMIT}个组件，按钮文字最多 48 字，其他文字最多 200 字。动作需使用本页支持的功能。`);
   if (!isWebPlayerAppearance(value)) throw new Error("请检查玩家主题、配色、外观参数和标题简介（最多 200 字）。");
+  if (value.storyStarts !== undefined && (!validStoryStarts(value.storyStarts) ||
+      value.storyStarts.some(row => !project.scenes.some(scene => scene.id === row.sceneId)))) {
+    throw new Error("请选择有效且不重复的开始场景，并填写段落名称。");
+  }
+  if (value.storyStarts?.length) {
+    const images = new Set(webPlayerCoverAssets(project).map(asset => asset.assetId ?? asset.id));
+    const missing = value.storyStarts.find(entry => webStoryStartImageIds([entry]).some(id => !images.has(id)));
+    if (missing) throw new Error(`请为「${missing.title}」重新选择可用的章节封面或前景图。`);
+  }
   if (value.coverAssetId && !webPlayerCoverAssets(project).some(asset => String(asset.assetId ?? asset.id) === value.coverAssetId)) {
     throw new Error("封面素材缺失或不受支持，请重新选择。支持已检查、不超过 8 MB / 400 万像素的 PNG/JPEG/WebP。");
   }
@@ -89,7 +142,7 @@ export function applyWebPlayerAppearance(project: CanonicalProject, value: WebPl
       for(const state of WEB_LAYOUT_VISUAL_STATES) checkFrame(effectiveWebLayoutComponentImage(look,state),
         `按钮样式的${stateLabels[state]}状态`);
     }
-    if (webPlayerSkinImageReferences(value.skin).some(id => !images.has(id))) throw new Error("页面背景或按钮图片缺失或未通过检查，请重新选择图片或不使用图片。");
+    if (webPlayerSkinImageReferences(value.skin).some(id => !images.has(id))) throw new Error("界面图片缺失或未通过检查，请重新选择图片或改用纯色。");
     for(const row of webScreenImageFrames(value.skin.screens)){const asset=project.assets.assets.find(a=>(a.assetId??a.id)===row.assetId),inspection=(asset?.assetIndexMetadata as JsonObject|undefined)?.inspection as JsonObject|undefined;if(row.frame.left+row.frame.right>=Number(inspection?.width)||row.frame.top+row.frame.bottom>=Number(inspection?.height))throw Error(`原生部件“${row.label}”的九宫格切边超出图片尺寸。`);}
     const template = value.skin.template;
     if (template) {
@@ -103,5 +156,12 @@ export function applyWebPlayerAppearance(project: CanonicalProject, value: WebPl
   }
   return { ...project, ui: { ...project.ui, preservedFields: { ...project.ui.preservedFields,
     webPlayerAppearance: { schemaVersion: 1, theme: value.theme, accent: value.accent,
-      titleTagline: value.titleTagline.trim(), coverAssetId: value.coverAssetId, ...(value.skin ? { skin: JSON.parse(JSON.stringify(value.skin)) as JsonObject } : {}) } } } };
+      titleTagline: value.titleTagline.trim(), coverAssetId: value.coverAssetId,
+      ...(value.landscapeFrame ? { landscapeFrame: value.landscapeFrame } : {}),
+      ...(value.storyStarts?.length ? {
+        ...(value.storyStartLayout ? {storyStartLayout:value.storyStartLayout} : {}),
+        ...(value.newGameEntry ? {newGameEntry:value.newGameEntry} : {}),
+        storyStarts: value.storyStarts.map(({ sceneId, title, description, coverAssetId, figureAssetId }) =>
+          ({ sceneId, title: title.trim(), description: description.trim(), ...(coverAssetId ? { coverAssetId } : {}), ...(figureAssetId ? {figureAssetId} : {}) })) } : {}),
+      ...(value.skin ? { skin: JSON.parse(JSON.stringify(value.skin)) as JsonObject } : {}) } } } };
 }

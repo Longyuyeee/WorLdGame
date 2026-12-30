@@ -1,0 +1,215 @@
+.player-shell .player-choice-surface:has(> [data-testimony-statement=witness]) {
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end;
+  max-height:none; padding:0; overflow:visible; pointer-events:none;
+}
+.player-shell .player-choice-surface > .player-choice[data-testimony-statement=witness] {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr); width:100%; max-width:none;
+  min-width:0; margin:0; padding:0; gap:0; border:0; border-radius:0; background:transparent;
+  overflow:visible; box-shadow:none; pointer-events:auto;
+}
+.player-shell .player-choice-surface .player-choice[data-testimony-statement=witness] > #player-choice-prompt {
+  position:relative; display:grid; align-content:center; box-sizing:border-box; min-height:clamp(86px,22dvh,220px);
+  padding:clamp(10px,2dvh,23px) 20%; margin:0; border:0; border-block:1px solid #cad8e5a3; border-radius:0;
+  background:color-mix(in srgb,var(--witness-panel,#101629) 90%,transparent); color:var(--witness-text,#a4f086);
+  font:inherit; font-size:calc(clamp(18px,min(3.1vw,5.5dvh),48px) * var(--gal-font-scale,1)); line-height:1.4;
+  text-align:start; text-shadow:0 1px 1px #0009;
+}
+.player-choice[data-testimony-statement=witness] .player-testimony-status {
+  position:absolute; bottom:100%; left:8%; margin:0; align-items:center;
+  min-width:13%; max-width:80%; justify-content:center; padding:.12em .95em; color:white; background:var(--witness-plate,#24638e);
+  border-block:1px solid #d4e8f7; clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%);
+  font:600 clamp(13px,2.3dvh,22px)/1.2 var(--skin-font-name,system-ui),sans-serif;
+}
+.player-choice[data-testimony-statement=witness] .player-testimony-body { text-wrap:wrap; }
+.player-choice[data-testimony-statement=witness] .player-testimony-instruction { margin:4px 0 0; color:#ebedf0; }
+.player-choice[data-testimony-statement=witness] .player-testimony-identity > span:not(.player-testimony-revision,[data-visible-position]) {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+.player-witness-gauge { position:absolute; top:4%; right:3%; }
+.player-witness-gauge .player-testimony-meter { display:grid; text-align:end; color:white; gap:2px; font:600 12px/1.25 system-ui,sans-serif; text-shadow:0 1px 3px black; }
+.player-witness-gauge .player-testimony-meter meter {
+  appearance:none; width:clamp(92px,15vw,220px); height:clamp(11px,2.2dvh,22px); border:1px solid #edf5fc; background:#1e2e43;
+}
+.player-witness-gauge meter::-webkit-meter-bar { height:100%; border:0; border-radius:0; background:#1e2e43; }
+.player-witness-gauge meter::-webkit-meter-optimum-value { background:repeating-linear-gradient(118deg,var(--witness-gauge,#248dbc) 0 8px,#addbea 9px 10px); }
+.player-witness-gauge meter::-moz-meter-bar { background:var(--witness-gauge,#248dbc); }
+.player-choice[data-testimony-statement=witness] > .player-testimony-actions {
+  padding:0; border:0; border-radius:0; gap:0; background:var(--witness-panel,#101629);
+}
+.player-witness-commands { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:2px 8px; padding:2px 3%; background:#e3e9ed; color:#152a3d; }
+.player-witness-commands .player-testimony-command-row { padding:0; gap:3px; }
+.player-shell .player-choice[data-testimony-statement=witness] .player-testimony-controls .player-witness-commands button {
+  flex:0 1 auto; min-height:30px; width:auto; padding:2px 8px; font-size:clamp(13px,1.7dvh,18px); line-height:1.2;
+  background:var(--gameplay-button-fill,transparent); color:var(--gameplay-button-ink,#172e44); border:1px solid var(--gameplay-button-edge,transparent);
+  border-radius:var(--gameplay-button-radius,2px); font-weight:650;
+}
+.player-shell .player-choice[data-testimony-statement=witness] .player-witness-commands button:hover {
+  background:var(--gameplay-button-active-fill,#c8d6e0);
+}
+.player-witness-commands .gameplay-action-key { order:-1; }
+.player-stage:has([data-testimony-statement=witness]) .player-compact-toolbar:empty { display:none }
+.player-choice[data-testimony-statement=witness] .player-witness-commands {
+  box-sizing:border-box; margin-inline-start:auto; width:fit-content; min-width:min(43%,100%); max-width:100%;
+  padding-inline:max(24px,3%) 3%; background:linear-gradient(125deg,transparent 0 15px,#e3e9ed 16px);
+}
+.player-witness-commands button[aria-keyshortcuts="Escape"]::before {
+  content:"Esc"; margin-inline-end:.35em; padding:0 .28em; border:1px solid currentColor;
+  border-radius:3px; font:600 .82em/1.2 system-ui,sans-serif;
+}
+.player-choice[data-testimony-statement=witness] [data-edge-arrows] > .player-testimony-command-row { padding:0; }
+.player-choice[data-testimony-statement=witness] [data-edge-arrows] > .player-testimony-command-row button {
+  position:absolute; top:calc((100% - 34px) / 2); translate:0 -50%; transform:none; z-index:2; width:clamp(40px,7%,90px); min-height:44px;
+  padding:1px 6px; border:0; background:var(--gameplay-button-fill,transparent); color:var(--gameplay-button-ink,#ffe177);
+  border-radius:var(--gameplay-button-radius,0); line-height:1; font-weight:900; font-size:clamp(28px,6dvh,58px);
+}
+[data-edge-arrows] > .player-testimony-command-row [data-gameplay-action=testimonyPrevious] { left:3%; }
+[data-edge-arrows] > .player-testimony-command-row [data-gameplay-action=testimonyNext] { right:3%; }
+.player-choice[data-testimony-statement=witness] [data-edge-arrows] button:disabled { opacity:.27; }
+.player-stage:has([data-testimony-statement=witness]) .player-compact-toolbar:not([data-toolbar-geometry]) { top:2%; left:2%; right:auto; bottom:auto; }
+.player-stage:has([data-testimony-statement=witness]) .player-save-feedback[data-autosave] {
+  width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%);
+}
+.player-stage:has(> #player-reading-menu > [data-record-sheet]) [data-testimony-statement=witness] .player-testimony-actions,
+.player-stage:has(> #player-reading-menu > [data-record-sheet]) .player-witness-gauge { visibility:hidden; }
+.player-shell[data-settings-high-contrast=true] { --witness-text:white!important; --witness-panel:black!important; --witness-plate:#162f46!important; }
+@media(max-width:620px) {
+  .player-shell .player-choice-surface .player-choice[data-testimony-statement=witness] > #player-choice-prompt { padding-inline:15%; min-height:98px; }
+  .player-witness-commands { padding-bottom:max(3px,env(safe-area-inset-bottom)); }
+  .player-choice[data-testimony-statement=witness] .player-witness-commands button { min-height:40px; }
+}
+
+.player-choice #player-choice-prompt:has(.player-statement-read-target) {position:relative}
+.player-shell .player-choice #player-choice-prompt .player-statement-read-target {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; border-radius:0;
+  background:transparent; box-shadow:none; appearance:none; cursor:pointer; color:inherit;
+}
+.player-shell .player-choice #player-choice-prompt .player-statement-read-target:focus-visible {
+  outline:2px solid currentColor; outline-offset:-3px;
+}
+
+.player-choice:has([data-finish-statement]) [data-edge-arrows] button[data-gameplay-action=testimonyNext] .testimony-edge-symbol {
+  visibility:hidden;
+}
+.player-choice:has([data-finish-statement]) [data-edge-arrows] button[data-gameplay-action=testimonyNext]:has(.testimony-edge-symbol)::after {
+  content:"…"; position:absolute; inset:0; display:grid; place-items:center; font-size:.65em;
+}
+
+.player-choice[data-testimony-statement=witness] [data-visible-position] {
+  padding-inline-start:.62em; border-inline-start:1px solid #ffffff78; font-size:.88em;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.player-choice[data-testimony-statement=witness] [data-edge-arrows] button[data-edge-caption] {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  width:12%;min-height:52px;
+}
+[data-edge-arrows] button[data-edge-caption]::before {
+  content:attr(data-edge-caption);order:1;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font:600 clamp(12px,2.15dvh,18px)/1.25 var(--skin-font-ui,system-ui),sans-serif;
+}
+.player-choice:has([data-finish-statement]) [data-edge-arrows] button[data-gameplay-action=testimonyNext][data-edge-caption]::before {
+  content:"显示全文";
+}
+.player-choice:has([data-finish-statement]) [data-edge-arrows] button[data-edge-caption]:has(.testimony-edge-symbol)::after {
+  bottom:35%;
+}
+
+/* Keep the record shortcut in the same command area as cross-examination. */
+.player-stage .player-compact-toolbar[data-line-record-strip] {
+  position:absolute; inset:auto 0 0 auto; display:flex; flex-direction:row-reverse; align-items:center;
+  min-height:32px; padding:2px 2.5% 2px max(22px,2.5%); gap:.6em;
+  border:0; border-radius:0; background:linear-gradient(125deg,transparent 0 15px,#e3e9ed 16px);
+}
+.player-stage .player-compact-toolbar[data-line-record-strip] button {
+  width:auto; min-height:29px; padding:.15em .45em; border:0; border-radius:2px;
+  background:transparent; color:#162c43; font:650 clamp(14px,2dvh,21px)/1.2 system-ui,sans-serif;
+}
+.player-stage .player-compact-toolbar[data-line-record-strip] button:is(:hover,:focus-visible) { background:#c9d9e5; }
+button[data-line-record-key] kbd {
+  padding:.04em .28em; border:1px solid currentColor; border-radius:3px; font:600 .83em/1 system-ui,sans-serif;
+}
+
+.player-shell .player-testimony-controls [data-note-trigger] kbd,
+.testimony-notebook kbd {
+  border:1px solid currentColor; border-radius:3px; padding:0 .25em;
+  font:600 .88em/1.2 system-ui,sans-serif;
+}
+.player-shell .player-choice .player-testimony-controls dialog.testimony-notebook {
+  position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(82vw,760px);
+  height:fit-content; max-height:88dvh; padding:clamp(14px,3dvh,32px) clamp(18px,3vw,42px);
+  background:var(--witness-panel,#11182a); color:#f7faff; border:1px solid #679ac0;
+  border-top:4px solid #ffda87; border-radius:0; text-shadow:none; text-align:left;
+  line-height:1.5; font-size:clamp(15px,min(2.1vw,3.2dvh),24px); overflow-wrap:anywhere;
+}
+.testimony-notebook::backdrop { background:#060d1d9e; }
+.testimony-notebook header { display:flex; gap:1em; justify-content:space-between; font-size:.95em; }
+.testimony-notebook header strong { color:#ffda87; }
+.testimony-notebook dl { margin:.65em 0; }
+.testimony-notebook dt { margin:.6em 0 .12em; font-size:.78em; color:#b3d6ef; }
+.testimony-notebook dd { margin:0; }
+.testimony-notebook dd:last-child { color:var(--witness-text,#a4f086); }
+.player-shell .player-choice .player-testimony-controls dialog.testimony-notebook[open] button {
+  display:block; width:auto; margin-inline-start:auto; padding:.4em .75em;
+  background:#ffda87; color:#122039; font-size:.87em; border:1px solid transparent;
+  min-height:38px; border-radius:3px; font-weight:650; cursor:pointer;
+}
+.player-shell .player-choice .player-testimony-controls dialog.testimony-notebook[open] button:hover {
+  background:#ffe9b9; color:#122039;
+}
+.player-shell .player-choice .player-testimony-controls dialog.testimony-notebook button:focus-visible {
+  outline:2px solid white; outline-offset:3px;
+}
+
+/* An optional larger action row keeps the statement unobstructed. */
+.player-choice[data-testimony-statement=witness] .player-witness-commands[data-emphasis] {
+  background:var(--witness-panel,#112136);
+  color:#eef6ff;
+  border-top:1px solid #cca86e;
+  padding:clamp(4px,1dvh,10px) 3%;
+  width:100%;
+  gap:6px clamp(6px,1vw,16px);
+}
+.witness-command-hint {
+  margin-right:auto;
+  flex:1 1 14em;
+  overflow-wrap:anywhere;
+  font:500 clamp(14px,2.35dvh,22px)/1.4 var(--skin-font-ui,system-ui),sans-serif;
+}
+.player-shell .player-choice[data-testimony-statement=witness] .player-testimony-controls .player-witness-commands[data-emphasis] button {
+  min-height:clamp(38px,5.6dvh,60px);
+  padding:.25em .75em;
+  color:var(--gameplay-button-ink,#f1f7ff);
+  background:var(--gameplay-button-fill,#162b42);
+  border-color:var(--gameplay-button-edge,#567087);
+  font-size:clamp(15px,2.35dvh,23px);
+  border-radius:var(--gameplay-button-radius,4px);
+}
+.player-shell .player-choice[data-testimony-statement=witness] .player-testimony-controls .player-witness-commands[data-emphasis] button[data-gameplay-action=testimonyPress] {
+  background:var(--gameplay-button-fill,var(--witness-plate,#255782));
+  border-color:var(--gameplay-button-edge,#8abfef);
+}
+.player-shell .player-choice[data-testimony-statement=witness] .player-testimony-controls .player-witness-commands[data-emphasis]:not([data-guidance]) button[data-gameplay-action=testimonyPresent],
+.player-shell .player-choice[data-testimony-statement=witness] .player-testimony-controls .player-witness-commands[data-emphasis] button[data-gameplay-action][data-suggested-action] {
+  background:var(--gameplay-button-fill,#ffdc86);
+  color:var(--gameplay-button-ink,#1d2b3a);
+  border-color:var(--gameplay-button-edge,#ffe6ad);
+}
+.player-shell .player-choice[data-testimony-statement=witness] .player-testimony-controls .player-witness-commands[data-emphasis] button:is(:hover,:focus-visible):enabled {
+  outline:2px solid #fff;
+  outline-offset:2px;
+}
+.player-witness-commands[data-emphasis] .player-testimony-command-row {gap:clamp(8px,1vw,16px)}
+.player-choice[data-testimony-statement=witness] [data-edge-arrows]:has(.player-witness-commands[data-emphasis]) > .player-testimony-command-row button {
+  top:calc((100% - clamp(48px,7.6dvh,80px)) / 2);
+}
+@media(max-width:720px) {
+  .player-choice[data-testimony-statement=witness] .player-witness-commands[data-emphasis] {justify-content:center}
+  .witness-command-hint {flex-basis:100%;text-align:center}
+}
+
+.player-shell .player-choice[data-testimony-statement=witness] [data-edge-arrows] > .player-testimony-command-row button[data-suggested-action] {
+  color:var(--gameplay-button-ink,#ffdc86);
+  background:var(--gameplay-button-fill,#25334d);
+  box-shadow:inset 0 0 0 2px var(--gameplay-button-edge,#ffdc86);
+  border-radius:var(--gameplay-button-radius,5px);
+}
+.player-witness-commands button[data-suggested-action] {text-decoration:underline;text-underline-offset:.2em}

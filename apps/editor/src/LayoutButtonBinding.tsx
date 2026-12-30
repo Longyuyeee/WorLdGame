@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import {
-  WEB_LAYOUT_ACTION_LABELS, WEB_LAYOUT_SURFACE_LABELS, hasWebCredits, readWebCredits, webLayoutActions, webLayoutIsAdditional, webLayoutIsCollectionAction,
+  WEB_LAYOUT_ACTION_LABELS, WEB_LAYOUT_SURFACE_LABELS, hasWebCredits, readWebCredits, webLayoutActions, webLayoutIsAdditional, webLayoutIsCollectionAction, webLayoutLocationMenu,
   type CanonicalProject, type WebCustomPage, type WebLayoutAction, type WebLayoutComponent, type WebLayoutSurface,
 } from "@world-studio/project-domain";
 import { WorkspaceDialog } from "./WorkspaceDialog";
@@ -13,7 +13,9 @@ const hints: Record<Binding, ActionHint> = {
   load: { outcome: "打开档案并切到「读取进度」。玩家选择已有档位后读取，从剧情中读取时会先确认。", availability: "设备需支持本机存档。空档位不能读取。" },
   save: { outcome: "打开档案并切到「保存进度」。玩家选择档位后才会写入。", availability: "到达可保存的剧情节点才能使用。场景回想中不可保存。" },
   menu: { outcome: "打开阅读菜单。关闭后回到当前剧情。" },
-  history: { outcome: "打开本次游玩的剧情历史。关闭后回到当前剧情。", availability: "尚未记录对白时，会显示空状态。" },
+  history: { outcome: "沿用作品的历史入口设置。若已设置优先打开路线图，将先显示路线图。", availability: "尚未记录对白时，会显示空状态。" },
+  readingLog: { outcome: "显示本次游玩的文字记录。即使历史入口默认打开路线图，也会先显示文字。", availability: "尚未记录对白时，会显示空状态。" },
+  routeMap: { outcome: "打开当前作品的剧情路线图，由玩家选择位置和操作。", availability: "请先在页面工作台启用剧情路线图。场景回想中不可用。" },
   preferences: { outcome: "打开玩家设置。关闭后回到原来的内容。" },
   credits: { outcome: "打开制作名单。", availability: "先在作品里填写制作名单，玩家才可使用此按钮。" },
   additional: { outcome: "打开附加内容总览。各收藏项仍按作品进度解锁。", availability: "场景回想中不可打开。" },
@@ -24,6 +26,8 @@ const hints: Record<Binding, ActionHint> = {
   currentEnding: { outcome: "打开结局收集，定位并高亮本次剧情到达的结局。", availability: "正式结局已有收藏记录时可用。场景回想中不可打开。" },
   artwork: { outcome: "隐藏对白和阅读控件，查看当前舞台。", availability: "仅在阅读且当前画面允许时使用。" },
   resume: { outcome: "关闭当前界面，返回原来的内容。" },
+  caseMove: { outcome: "打开当前位置的移动菜单，沿用直达路线和进入条件。", availability: "到达已启用现场移动的调查地点时可用。在窄屏上会并入现场操作区。隐藏或不可用时显示原入口。" },
+  caseTalk: { outcome: "打开当前位置的交谈菜单，沿用话题条件和已交谈状态。", availability: "当前位置有可列出的话题时可用。在窄屏上会并入现场操作区。隐藏或不可用时显示原入口。" },
   "custom-page": { outcome: "打开选择的自定义页面。关掉它会回到原来的内容。", availability: "目标页面需要存在并启用。" },
   "custom-back": { outcome: "回到上一个自定义页面。只有一页时，关闭自定义页面。" },
 };
@@ -45,8 +49,13 @@ export function LayoutButtonBinding({ component, surface, surfaceLabel, resumeLa
   const inCustomPage = surfaceLabel !== undefined;
   const nativeActions = webLayoutActions(surface);
   const collectionOptions = nativeActions.filter(webLayoutIsCollectionAction);
-  const pageOptions: readonly Binding[] = [...nativeActions.filter(action => !webLayoutIsCollectionAction(action)), "custom-page", ...(inCustomPage || current === "custom-back" ? ["custom-back" as const] : [])];
-  const groups = [{ name: "页面动作", options: pageOptions }, ...(collectionOptions.length ? [{ name: "收藏与结局", options: collectionOptions }] : [])];
+  const investigationOptions = inCustomPage ? [] : nativeActions.filter(webLayoutLocationMenu);
+  const pageOptions: readonly Binding[] = [...nativeActions.filter(action => !webLayoutIsCollectionAction(action) && !webLayoutLocationMenu(action)), "custom-page", ...(inCustomPage || current === "custom-back" ? ["custom-back" as const] : [])];
+  const groups = [
+    { name: "页面动作", options: pageOptions },
+    ...(investigationOptions.length ? [{ name: "调查玩法", options: investigationOptions }] : []),
+    ...(collectionOptions.length ? [{ name: "收藏与结局", options: collectionOptions }] : []),
+  ];
   const destination = pages.find(page => page.id === (draft?.pageId ?? currentPage));
   const label = (action: Binding) => {
     if (action === "custom-page") return "打开自定义页面";

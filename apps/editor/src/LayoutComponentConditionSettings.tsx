@@ -4,7 +4,7 @@ import { variableOptionLabels } from "./variable-option-labels";
 import "./styles/layout-conditions.css";
 
 export function LayoutComponentConditionSettings({ component, project, onChange, onEditSelected, initialTarget, groupOnly = false, groupDescription, previewHint = '在真实预览的“状态试验”中切换测试值。' }: {
-  component: WebLayoutComponent; project: CanonicalProject; onChange: (conditions: WebLayoutComponentConditions | undefined) => void; onEditSelected?: (() => void) | undefined; initialTarget?: WebLayoutConditionTarget | undefined;
+  component: WebLayoutComponent | Pick<WebLayoutComponent,"id"|"kind"|"conditions">; project: CanonicalProject; onChange: (conditions: WebLayoutComponentConditions | undefined) => void; onEditSelected?: (() => void) | undefined; initialTarget?: WebLayoutConditionTarget | undefined;
   groupOnly?: boolean; groupDescription?: string; previewHint?: string;
 }) {
   const [target, setTarget] = useState<WebLayoutConditionTarget>(initialTarget ?? "visible");

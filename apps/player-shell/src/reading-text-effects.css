@@ -112,3 +112,7 @@
 .player-shell [data-reading-exit-disabled="true"] .player-reading-departure,
 .player-shell:is([data-skip-active="true"],[data-effective-reduce-motion="true"]) .player-reading-departure { animation:none !important; opacity:1; transform:none; filter:none; }
 @media(prefers-reduced-motion:reduce) { .player-reading-departure { animation:none !important; opacity:1; transform:none; filter:none; } }
+
+.player-shell[data-reading-motion-paused="true"] .player-dialogue :is(.player-reading-glyph,.player-reading-arrival,.player-reading-ink,.player-reading-departure,.player-reading-words,.player-dialogue__text) {
+  animation-play-state: paused !important;
+}

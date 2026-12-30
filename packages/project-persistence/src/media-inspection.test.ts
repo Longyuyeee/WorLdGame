@@ -252,6 +252,24 @@ describe("untrusted media inspection gate", () => {
     );
   });
 
+  it("accepts a self-contained GLB and rejects a model that reads texture URLs", () => {
+    const glb = (images: readonly unknown[]) => {
+      const json = JSON.stringify({ asset: { version: "2.0" }, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+        buffers: [{ byteLength: 36 }], bufferViews: [{ buffer: 0, byteLength: 36 }],
+        accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }], images });
+      const length = Math.ceil(json.length / 4) * 4, bin = 20 + length;
+      const bytes = new Uint8Array(bin + 8 + 36);
+      text(bytes, 0, "glTF"); setU32le(bytes, 4, 2); setU32le(bytes, 8, bytes.length);
+      setU32le(bytes, 12, length); text(bytes, 16, "JSON"); text(bytes, 20, json.padEnd(length));
+      setU32le(bytes, bin, 36); setU32le(bytes, bin + 4, 0x004e4942);
+      return bytes;
+    };
+    expect(inspectUntrustedMedia(glb([]), "", "other")).toMatchObject({ format: "GLB", mediaClass: "model", detectedMimeType: "model/gltf-binary" });
+    expect(() => inspectUntrustedMedia(glb([{ uri: "https://example.test/texture.png" }]), "model/gltf-binary", "other"))
+      .toThrowError(expect.objectContaining({ code: "UNSAFE_MEDIA" }));
+  });
+
   it("rejects invalid policy values instead of silently disabling a budget", () => {
     expect(() => inspectUntrustedMedia(png(16, 16), "image/png", "cg", {
       ...DEFAULT_MEDIA_INSPECTION_POLICY,

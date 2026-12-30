@@ -1,7 +1,7 @@
 import { createProjectTemplate, type CanonicalProject, type JsonObject, type SceneDocument, type ScriptDocument } from "@world-studio/project-domain";
 import type { AssetIndex } from "@world-studio/project-persistence";
 import type { Character, StoryProject, StoryScene, StoryStatement, StoryVariable } from "@world-studio/story-core";
-import { choiceAvailabilityMetadata } from "@world-studio/story-language";
+import { choiceAvailabilityMetadata, dialogueSourceHead } from "@world-studio/story-language";
 
 function character(value: JsonObject): Character {
   if (typeof value.id !== "string" || typeof value.displayName !== "string" || typeof value.color !== "string") throw new Error("Canonical character is not supported by the current editor projection");
@@ -24,7 +24,7 @@ function variable(value: JsonObject): StoryVariable {
 }
 function quote(value: string): string { return JSON.stringify(value); }
 function sourceLine(value: StoryStatement): string {
-  if (value.kind === "dialogue") return `${value.speakerId}: ${value.text} @sid(${value.id}) @id(${value.textId})`;
+  if (value.kind === "dialogue") return `${dialogueSourceHead(value.speakerId, value.text)} @sid(${value.id}) @id(${value.textId})`;
   if (value.kind === "narration") return `narrate ${quote(value.text)} @sid(${value.id}) @id(${value.textId})`;
   if (value.kind === "direction") return `@${value.command} ${value.summary} @id(${value.id})`;
   if (value.kind === "end") return `end ${quote(value.endingName)} @id(${value.id})`;

@@ -6,6 +6,11 @@ import type {
 } from "./model";
 import { choiceAvailabilityMetadata } from "./choice-availability";
 
+export function dialogueSourceHead(speakerId: string, text: string): string {
+  const needsQuotes = /[\r\n]/u.test(text) || text !== text.trim() || /(?:^|\s)@[A-Za-z_][A-Za-z0-9_.-]*\s*\(/u.test(text);
+  return needsQuotes ? `say ${speakerId} ${JSON.stringify(text)}` : `${speakerId}: ${text}`;
+}
+
 function withMetadata(id: string | undefined, trailingMetadata: string): string {
   return [id === undefined ? "" : `@id(${id})`, trailingMetadata]
     .filter((value) => value.length > 0)
@@ -26,7 +31,7 @@ function formatNode(node: StorySyntaxNode): string {
     case "directive":
       return `@${node.command}${node.argumentsRaw.length === 0 ? "" : ` ${node.argumentsRaw}`}${node.id === undefined ? "" : ` @id(${node.id})`}`;
     case "dialogue":
-      return `${node.speakerId}: ${node.textRaw}${node.trailingMetadata.length === 0 ? "" : ` ${node.trailingMetadata}`}${node.statementId === undefined ? "" : ` @sid(${node.statementId})`}${node.textId === undefined ? "" : ` @id(${node.textId})`}`;
+      return `${dialogueSourceHead(node.speakerId, node.textRaw)}${node.trailingMetadata.length === 0 ? "" : ` ${node.trailingMetadata}`}${node.statementId === undefined ? "" : ` @sid(${node.statementId})`}${node.textId === undefined ? "" : ` @id(${node.textId})`}`;
     case "narration":
       return `narrate ${node.textRaw}${node.trailingMetadata.length===0?"":` ${node.trailingMetadata}`}${node.statementId===undefined?"":` @sid(${node.statementId})`}${node.textId===undefined?"":` @id(${node.textId})`}`;
     case "choice": {

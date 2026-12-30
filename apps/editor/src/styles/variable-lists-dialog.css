@@ -1,0 +1,30 @@
+.vl-editor .vl-preview {
+  position:absolute;inset:5% 3% 5% 56%;display:grid;grid-template-rows:auto minmax(0,1fr);
+  padding:7px;border-radius:10px;background:#102a40ef;color:#ffdb99
+}
+.vl-editor .vl-preview>strong {font-size:14px;padding:4px 8px}
+.vl-editor .vl-preview[data-kind=records] {inset:33% 4% 4%}
+.vl-editor .vl-preview:is([data-kind=shelf],[data-kind=tasks]) {left:33%}
+.vl-editor .vl-preview .vl-panel[data-vl] button {margin:0;min-height:0;box-shadow:none}
+.vl-editor .vl-preview .vl-panel[data-vl] .vl-pages button {height:30px}
+.vl-editor .vl-preview .vl-panel[data-vl] .vl-tile {min-width:0}
+.vl-editor .rf-tools button {padding-inline:9px}
+.vl-editor .rf-editor aside button span {float:right;color:#147456}
+.vl-editor .rf-editor aside button {padding-inline:9px}
+@media (max-width:1060px) {
+  .vl-editor .vl-preview {left:37%}
+  .vl-editor .rf-editor {gap:8px}
+}
+.vl-editor .rf-editor fieldset .rf-check input[type=checkbox] {
+  flex:0 0 18px;width:18px;height:18px;min-height:0;margin:0;accent-color:#5944ce
+}
+.vl-editor .rf-editor fieldset .rf-check {gap:8px;padding:6px 0}
+
+.vl-editor .vl-preview[data-kind=shelf] {left:5%}
+.vl-editor .vl-split {display:grid;min-height:0;gap:5px;grid-template-rows:minmax(0,1fr) minmax(0,2fr)}
+.vl-editor .vl-split[data-preview=shelf] {grid-template-rows:minmax(0,1fr);grid-template-columns:34% minmax(0,1fr)}
+.vl-editor .vl-split>div {min-width:0;min-height:0}
+.vl-editor .vl-adjacent {display:grid;align-content:center;gap:4px;background:#19394b;padding:6px 12px;color:#ffe4ae;overflow-wrap:anywhere}
+.vl-editor .vl-adjacent small {color:white}
+.vl-editor .vl-split[data-preview=records] .vl-adjacent {display:flex;align-items:center;gap:16px}
+.vl-editor .vl-split[data-preview=records] .vl-adjacent small {white-space:nowrap}

@@ -2,4 +2,5 @@
 .player-background-stack { overflow:hidden; }
 .player-background-layer { will-change:opacity,transform,clip-path; }
 .player-background-artwork { position:absolute; inset:0; transform-origin:50% 50%; }
+.player-background-artwork > :is(img,canvas) { object-position:inherit; }
 .player-background-artwork > .player-stage-background { animation:none; }

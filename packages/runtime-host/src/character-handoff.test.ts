@@ -44,3 +44,13 @@ it("keeps an inherited exit at its original time when updating a reaction, and a
  const kept=mergeCharacterPresentationEffectV1(inherited,cue("keep",{action:"show",asset:"smile",motion:"none",motionHandoff:"keep"}));
  expect(kept.payload).toMatchObject({motionExitOrigin:"planned",motionExitStartDelay:2000});
 });
+
+it("retains the portrait orientation while moving a slot and honors an explicit turn or a replacement", () => {
+  const mirrored = cue("turn", { action: "show", slot: "main", asset: "actor", facing: "mirror" });
+  const move = { ...cue("move", { action: "move", slot: "main", asset: "actor", x: 72 }), kind: "show.move" };
+  const moved = mergeCharacterPresentationEffectV1(mirrored, move);
+  expect(moved.payload.facing).toBe("mirror");
+  const turned = mergeCharacterPresentationEffectV1(moved, { ...move, payload: { ...move.payload, facing: "original" } });
+  expect(turned.payload.facing).toBe("original");
+  expect(mergeCharacterPresentationEffectV1(mirrored, cue("new", { action: "show", slot: "main", asset: "other" })).payload.facing).toBeUndefined();
+});

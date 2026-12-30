@@ -13,6 +13,7 @@ it('opens around the current line, bounds rendering and keeps older/future lines
   fireEvent.click(screen.getByRole('button', { name: '当前主线：较早记录' }));
   fireEvent.click(screen.getByRole('button', { name: '当前主线：较早记录' }));
   expect(screen.getByText('段落 1')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '定位当前记录' })).toHaveFocus();
   expect(screen.getByRole('button', { name: '当前主线：较早记录' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: '定位当前记录' }));
   expect(screen.getByText('段落 91')).toBeInTheDocument();

@@ -43,10 +43,22 @@ export function ButtonNineSliceDialog({ value, onClose, onApply }: {
 }
 export function PlayerSkinTemplateSettings({ project, value, mode, onChange, windowAssetId = "", onWindowAssetChange }: { project: CanonicalProject; value: WebPlayerSkinTemplate; mode: "reading" | "window" | "name"; onChange: (value: WebPlayerSkinTemplate) => void; windowAssetId?: string; onWindowAssetChange?: (id: string) => void }) {
   const frame = (key: keyof WebPlayerSkinTemplate["frames"], label: string) => <Frame label={label} value={value.frames[key]} onChange={next => onChange({ ...value, frames: { ...value.frames, [key]: next } })} />;
-  if (mode === "window") return <><ImageSelect project={project} label="窗体九宫格图片" value={windowAssetId} onChange={id => onWindowAssetChange?.(id)} />{frame("window", "对白窗体")}</>;
+  const dialogueFrame = <label>对白窗构图<select aria-label="对白窗构图" value={value.dialogueFrame ?? "window"} onChange={event => {
+    const {dialogueFrame: _frame, ...template} = value;
+    onChange(event.currentTarget.value === "band" ? {...template, dialogueFrame:"band"} : template);
+  }}><option value="window">浮动文本框</option><option value="band">舞台底部全宽对白带</option></select></label>;
+  if (mode === "window") return <>{dialogueFrame}<ImageSelect project={project} label="窗体九宫格图片" value={windowAssetId} onChange={id => onWindowAssetChange?.(id)} />{frame("window", "对白窗体")}</>;
   const characters = project.characters.characters.filter(row => typeof row.id === "string" && typeof row.displayName === "string"), portrait = value.portrait;
-  return <>{mode === "reading" && <><ImageSelect project={project} label="窗体九宫格图片" value={windowAssetId} onChange={id => onWindowAssetChange?.(id)} />{frame("window", "对白窗体")}</>}<section className="skin-page-images" aria-label="姓名框与角色头像模板"><h4>姓名框与角色头像</h4>
-    <label>姓名框样式<select aria-label="姓名框样式" value={value.name.mode} onChange={event => onChange({ ...value, name: { ...value.name, mode: event.target.value as "inline" | "badge" } })}><option value="inline">行内姓名</option><option value="badge">独立姓名框</option></select></label>
+  return <>{mode === "reading" && <>{dialogueFrame}<ImageSelect project={project} label="窗体九宫格图片" value={windowAssetId} onChange={id => onWindowAssetChange?.(id)} />{frame("window", "对白窗体")}</>}<section className="skin-page-images" aria-label="姓名框与角色头像模板"><h4>姓名框与角色头像</h4>
+    <label>姓名框样式<select aria-label="姓名框样式" value={value.name.mode} onChange={event => onChange({ ...value, name: { ...value.name, mode: event.target.value as WebPlayerSkinTemplate["name"]["mode"] } })}><option value="inline">行内姓名</option><option value="badge">正文框内的姓名徽标</option><option value="plate">正文框上方的姓名牌</option></select></label>
+    <label>阅读快捷操作<select aria-label="阅读快捷操作" value={value.readingControls ?? "stage"} onChange={event => {
+      const { readingControls: _previous, ...template } = value;
+      onChange(event.currentTarget.value === "menu" ? { ...template, readingControls: "menu" } : template);
+    }}><option value="stage">显示在舞台</option><option value="menu">收进菜单</option></select></label>
+    <label>阅读点击区域<select aria-label="阅读点击区域" value={value.advanceOnStage ? "stage" : "text"} onChange={event => {
+      const {advanceOnStage, ...template} = value;
+      onChange(event.currentTarget.value === "stage" ? {...template, advanceOnStage:true} : template);
+    }}><option value="text">台词框</option><option value="stage">场景和台词框</option></select></label>
     <label>姓名框对齐<select aria-label="姓名框对齐" value={value.name.align} onChange={event => onChange({ ...value, name: { ...value.name, align: event.target.value as "left" | "right" } })}><option value="left">左侧</option><option value="right">右侧</option></select></label>
     <ImageSelect project={project} label="姓名框图片" value={value.name.backgroundAssetId} onChange={backgroundAssetId => onChange({ ...value, name: { ...value.name, backgroundAssetId } })} />
     <Range label="姓名框内边距" value={value.name.padding} max={24} onChange={padding => onChange({ ...value, name: { ...value.name, padding } })} />

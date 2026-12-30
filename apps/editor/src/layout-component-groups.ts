@@ -7,7 +7,7 @@ const clone=<T,>(value:T):T=>structuredClone(value),same=(a:unknown,b:unknown)=>
 const title=(row:WebLayoutComponent)=>row.name??row.text;
 export const LAYOUT_GROUP_SCOPES={layout:'布局与响应规则',appearance:'外观与状态',content:'文字与素材',behavior:'动作与变量',motion:'动效',display:'显示与锁定'} as const;
 export type LayoutGroupScope=keyof typeof LAYOUT_GROUP_SCOPES;
-export interface LayoutGroupPlan{mode:'insert'|'replace';enabled:readonly string[];mapping:Readonly<Record<string,string>>;scopes:readonly LayoutGroupScope[];memberScopes:Readonly<Record<string,readonly LayoutGroupScope[]>>;actions:Readonly<Record<string,string>>;navigation:Readonly<Record<string,string>>;device:'desktop'|'mobile'|'both';dx:number;dy:number;replaceMissing:boolean;allowMissingVariables:boolean;}
+export interface LayoutGroupPlan{insertIds?:readonly string[];mode:'insert'|'replace';enabled:readonly string[];mapping:Readonly<Record<string,string>>;scopes:readonly LayoutGroupScope[];memberScopes:Readonly<Record<string,readonly LayoutGroupScope[]>>;actions:Readonly<Record<string,string>>;navigation:Readonly<Record<string,string>>;device:'desktop'|'mobile'|'both';dx:number;dy:number;replaceMissing:boolean;allowMissingVariables:boolean;}
 export const emptyLayoutGroupPlan=(group:WebLayoutComponentGroup,page:WebPageLayout):LayoutGroupPlan=>({mode:'insert',enabled:group.components.map(row=>row.id),mapping:suggestLayoutGroupMapping(group,page),scopes:['appearance','motion'],memberScopes:{},actions:{},navigation:{},device:'both',dx:0,dy:0,replaceMissing:false,allowMissingVariables:false});
 export function layoutGroupName(name:string):string{const value=name.trim();if(!value||value.length>60)throw Error('组合名称需要1—60个字。');return value;}
 export function nextLayoutGroupId(library:readonly WebLayoutComponentGroup[]):string{let n=1;while(library.some(row=>row.id==='component_group_'+n))n++;return 'component_group_'+n;}
@@ -54,12 +54,14 @@ export interface LayoutGroupResult{page:WebPageLayout;ids:readonly string[];chan
 export function applyLayoutComponentGroup(base:WebPageLayout,surface:WebLayoutSurface,group:WebLayoutComponentGroup,plan:LayoutGroupPlan,project:CanonicalProject,boundActionIds:readonly string[]=[],reservedIds:readonly string[]=[]):LayoutGroupResult{
  if(!isWebLayoutComponentGroup(group))throw Error('所选组合无效。');if(!Number.isInteger(plan.dx)||!Number.isInteger(plan.dy)||Math.abs(plan.dx)>100||Math.abs(plan.dy)>100)throw Error('整体偏移需要填写-100～100的整数。');
  const rows=group.components.filter(row=>plan.enabled.includes(row.id));if(!rows.length)return {page:base,ids:[],changes:[],skipped:[],missingVariables:[]};
- if(plan.mode==='insert'&&base.components.length+rows.length>WEB_LAYOUT_COMPONENT_LIMIT)throw Error(`本页已有${base.components.length}个组件，本次加入${rows.length}个将超过${WEB_LAYOUT_COMPONENT_LIMIT}个；请缩小组合范围或改为替换已有组件。`);
+ const inserting=(id:string)=>plan.mode==='insert'||!!plan.insertIds?.includes(id);
+ const insertCount=rows.filter(row=>inserting(row.id)).length;
+ if(base.components.length+insertCount>WEB_LAYOUT_COMPONENT_LIMIT)throw Error(`本页已有${base.components.length}个组件，本次加入${insertCount}个将超过${WEB_LAYOUT_COMPONENT_LIMIT}个；请缩小组合范围或改为替换已有组件。`);
  let page=base;const containerMapping=new Map<string,string>();const ids:string[]=[],changes:{id:string;label:string;fields:string[]}[]=[],skipped:string[]=[],missing=new Set<string>(),used=new Set<string>();
  for(const source of rows){
   const scopes=plan.memberScopes[source.id]??plan.scopes;if(plan.mode==='replace'&&!scopes.length){skipped.push(`${title(source)}：保留全部类别`);continue;}
   let next:WebLayoutComponent,old:WebLayoutComponent|undefined;
-  if(plan.mode==='insert'){
+  if(inserting(source.id)){
    const incoming=behavior(clone(source),surface,project,plan),usedIds=new Set([...page.components.map(row=>row.id),...reservedIds]);let index=1;while(usedIds.has('layout_'+index))index++;const id='layout_'+index;
    containerMapping.set(source.id,id);next={...incoming,id};if(plan.dx||plan.dy)next=geometry(next,incoming,plan);page={...page,enabled:true,components:[...page.components,next]};
   }else{

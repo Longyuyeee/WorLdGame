@@ -7,6 +7,12 @@ export type { LayoutStatePreview, LayoutMotionPreview } from "./layout-component
 
 export interface LayoutRect { readonly left: number; readonly top: number; readonly width: number; readonly height: number; }
 export interface ResolvedLayoutComponent {area?:LayoutRect;compact?:boolean;component:WebLayoutComponent;rect:LayoutRect;inline:boolean;container?:ResolvedLayoutContainer|undefined;}
+// Keep absolute choice-surface controls clear of the native panel and its scrolling lane.
+export function choiceButtonNeedsInlinePlacement({ area, rect, inline }: Pick<ResolvedLayoutComponent, "area" | "rect" | "inline">): boolean {
+  if (inline || !area) return true;
+  const gutter = Math.max(0, (area.width - 736) / 2);
+  return rect.left < area.left + area.width - gutter && rect.left + rect.width > area.left + gutter;
+}
 export interface LayoutIssue { readonly target: string; readonly reason: "overlap" | "clamped"; readonly with: readonly string[]; }
 export const layoutOverlap = (a: LayoutRect, b: LayoutRect) => a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top;
 export const layoutComponentVisible = (component: WebLayoutComponent, compact: boolean) => !component.hidden && (!component.visibility || component.visibility === "all" || component.visibility === (compact ? "mobile" : "desktop"));

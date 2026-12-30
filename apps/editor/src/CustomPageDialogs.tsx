@@ -156,10 +156,10 @@ export function CustomPageSettingsDialog({ page, pages, project, entries, incomi
       <fieldset>
         <legend>导航栏</legend>
         <label>页面导航方式<select aria-describedby="custom-page-header-hint" aria-label="页面导航方式" value={style.headerMode}
-          onChange={event => setStyle({ ...style, headerMode: event.target.value === "compact" ? "compact" : "full" })}>
-          <option value="full">完整标题栏</option><option value="compact">简洁导航</option>
+          onChange={event => setStyle({ ...style, headerMode: event.target.value === "keypad" ? "keypad" : event.target.value === "phone" ? "phone" : event.target.value === "compact" ? "compact" : "full" })}>
+          <option value="full">完整标题栏</option><option value="compact">简洁导航</option><option value="phone">手机窗口</option><option value="keypad">按键手机</option>
         </select></label>
-        <small id="custom-page-header-hint">简洁导航把标题交给画布。右上角保留关闭入口，多级页面也可退回上一页。</small>
+        <small id="custom-page-header-hint">简洁导航把标题交给画布。手机窗口使用窄屏布局，横屏时靠右显示，关闭后回到原场景。</small>
       </fieldset>
       <fieldset disabled={dirty || deleteConfirm}>
         <legend>游戏入口</legend>

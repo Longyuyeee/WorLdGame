@@ -49,8 +49,9 @@ export function applyWebAssetSources(project: CanonicalProject, value: WebAssetS
 /** Internal evidence/contact details stay in the editable source, never in player payloads or build identity. */
 export function withoutWebAuthoringMetadata(project: CanonicalProject): CanonicalProject {
   let result=project;
-  if(project.manifest.preservedFields?.[key]!==undefined){
-    const { [key]: _sources, ...fields } = project.manifest.preservedFields;
+  const authorFields = project.manifest.preservedFields;
+  if (authorFields && (authorFields[key] !== undefined || authorFields.webFirstTrial !== undefined)) {
+    const { [key]: _sources, webFirstTrial: _trial, ...fields } = authorFields;
     const { preservedFields: _old, ...manifest } = project.manifest;
     result={...result,manifest:Object.keys(fields).length?{...manifest,preservedFields:fields}:manifest};
   }

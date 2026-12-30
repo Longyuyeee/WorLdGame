@@ -54,6 +54,7 @@ export interface PlayerStageCharacterV1 extends PlayerStageImageV1 {
   readonly y: number;
   readonly scale: number;
   readonly rotation: number;
+  readonly mirrored?: true;
   readonly anchorX: number;
   readonly anchorY: number;
   readonly z: number;
@@ -64,6 +65,8 @@ export interface PlayerStageAudioV1 {
   readonly displayName: string;
   readonly url: string;
   readonly bus: string;
+  readonly gainBus?: "ui" | "sfx";
+  readonly fadeInMs?: number;
   readonly loop: boolean;
   readonly volume: number;
   readonly status: "playing" | "paused";
@@ -193,6 +196,7 @@ export function derivePlayerStagePresentationV1(
         y: number(effect, "y", 100),
         scale: number(effect, "scale", 1),
         rotation: number(effect, "rotation", 0),
+        ...(text(effect, "facing") === "mirror" ? { mirrored: true as const } : {}),
         anchorX: number(effect, "anchorX", 0.5),
         anchorY: number(effect, "anchorY", 1),
         z: number(effect, "z", 0),

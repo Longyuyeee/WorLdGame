@@ -1,0 +1,38 @@
+dialog.pocket-use-dialog {
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(420px,91vw);
+  max-height:94dvh;overflow:auto;padding:clamp(16px,3.4vh,28px);
+  border:1px solid #779494;background:#142d36;color:#fff8e6;
+  box-shadow:0 16px 56px #00151fa8;font:500 clamp(15px,1.28vw,18px)/1.5 var(--skin-font-ui,system-ui),sans-serif;
+}
+dialog.pocket-use-dialog::backdrop {background:#03101db0}
+/* The modal already announces this transaction. Keep the map behind it still. */
+.player-shell:has(> dialog.pocket-use-dialog[open]) .player-layout-variable-notice {display:none}
+dialog.pocket-use-dialog h2 {font-size:1.36em;line-height:1.3;margin:0 0 .5em;overflow-wrap:anywhere}
+dialog.pocket-use-dialog p {margin:0;padding:.55em 0;border-bottom:1px solid #41626c;display:flex;gap:.8em;justify-content:space-between;overflow-wrap:anywhere}
+dialog.pocket-use-dialog b {color:#93efd5;flex-shrink:0;max-width:60%;font-variant-numeric:tabular-nums}
+dialog.pocket-use-dialog [role=status]>div {min-height:3em;margin:1em 0;color:#c6dce5;font-size:.9em;overflow-wrap:anywhere}
+dialog.pocket-use-dialog footer {display:flex;justify-content:space-between;gap:1em}
+dialog.pocket-use-dialog button {font:inherit;border:0;min-height:42px;padding:.42em 1.15em;background:#31515c;color:white;cursor:pointer}
+dialog.pocket-use-dialog button:last-child {background:#ffdc96;color:#132936;font-weight:700;margin-left:auto}
+dialog.pocket-use-dialog button:is(:hover,:focus-visible) {outline:2px solid #ffdc96;outline-offset:3px}
+.player-shell .phone-entries article:has([data-pocket-use]) {gap:.2em}
+.player-shell [data-phone-screen="contacts"] .pocket-actions {display:contents}
+.player-shell [data-phone-screen="items"] .phone-entries .pocket-actions {display:flex;gap:.32em;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.player-shell .player-custom-page .phone-entries .pocket-actions button[data-pocket-use], .player-shell .activity-pocket-items button[data-pocket-use] {
+  font:inherit;font-weight:650;color:#152836;background:#ffdc96;padding:.32em .58em;border:0;cursor:pointer;line-height:1.38
+}
+.player-shell .activity-itinerary[data-missions] .activity-pocket-items .activity-pocket-stock:has([data-pocket-use]) {
+  gap:.22em;
+  padding:.2em;
+  font-size:.92em;
+}
+.player-shell .activity-pocket-items button[data-pocket-use] {
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.88em
+}
+.player-shell .activity-pocket-items button[data-pocket-use]:focus-visible {outline:2px solid #1b5162}
+.player-shell .phone-entries .pocket-actions [data-pocket-use][data-keypad-current] {outline:2px solid #fff;outline-offset:1px}
+@media(max-height:440px){
+  dialog.pocket-use-dialog {padding:12px 18px;font-size:14px}
+  dialog.pocket-use-dialog p {padding:.32em 0}
+  dialog.pocket-use-dialog [role=status]>div {margin:.5em 0}
+}

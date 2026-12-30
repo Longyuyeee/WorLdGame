@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { StudioLauncher } from "./studio-launcher";
+import { ShowcasePlayer } from "./ShowcasePlayer";
+import { isShowcaseId } from "./showcase-catalog";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/motion.css";
@@ -29,8 +31,9 @@ if (root === null) {
   throw new Error("Missing #root element");
 }
 
+const showcase = new URLSearchParams(location.search).get("showcase");
 createRoot(root).render(
   <StrictMode>
-    <StudioLauncher />
+    {isShowcaseId(showcase) ? <ShowcasePlayer id={showcase}/> : <StudioLauncher />}
   </StrictMode>
 );

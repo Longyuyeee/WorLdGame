@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   parseStory,
+  formatStory,
   patchDialogueText,
   projectStoryScene,
   semanticSnapshot
@@ -104,7 +105,6 @@ describe("stable-ID local dialogue patch", () => {
   it("rejects text that the line grammar cannot represent losslessly", () => {
     const storyDocument = parseStory(preservedSource);
     const cases = [
-      ["第一行\n第二行", "PATCH_MULTILINE_TEXT_UNSUPPORTED"],
       ["正文 @mood(happy)", "PATCH_RESERVED_METADATA_SYNTAX"],
       [" 尾部空格 ", "PATCH_SURROUNDING_WHITESPACE_UNSUPPORTED"]
     ] as const;
@@ -117,6 +117,19 @@ describe("stable-ID local dialogue patch", () => {
         })
       );
     }
+  });
+
+  it("preserves authored line breaks through editing, formatting, reopening and returning to a single line", () => {
+    const text = '第一行的"签字"\n第二行的\\记录';
+    const changed = patchDialogueText(preservedSource, parseStory(preservedSource), "stmt_patch", text);
+    if (!changed.ok) throw Error(changed.error.message);
+    expect(changed.source.split("\r\n")).toHaveLength(preservedSource.split("\r\n").length);
+    const formatted = formatStory(changed.storyDocument);
+    const restored = parseStory(formatted);
+    expect(restored.nodes.find(n => n.kind === "dialogue")).toMatchObject({textRaw:text,textId:"txt_patch",trailingMetadata:"@mood(happy)"});
+    const next = patchDialogueText(formatted, restored, "stmt_patch", "已核实");
+    if (!next.ok) throw Error(next.error.message);
+    expect(next.source).toContain("xia: 已核实 @mood(happy)");
   });
 
   it("rejects stale source/document pairs and documents with parser errors", () => {

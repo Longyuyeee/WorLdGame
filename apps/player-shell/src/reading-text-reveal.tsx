@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+export { OrderedReadingText } from "./OrderedReadingText";
 import { parsePlayerRichTextV1 } from "./player-typography";
 import { galTextRevealDurationMillisecondsV1, type GalSettingsApplicationV1 } from "@world-studio/gal-settings";
 import { DEFAULT_WEB_READING_REVEAL_TRANSFORM, webReadingEmphasisMatches, type WebReadingReveal, type WebReadingEmphasisRule, type WebReadingTextMotion, type WebReadingRevealPhrase, type WebReadingRevealPartStyle, type WebReadingTextEntrance } from "@world-studio/project-domain";
@@ -54,7 +55,11 @@ function localInkStyle(value: WebReadingRevealPartStyle | undefined): CSSPropert
 export function readingRevealPlan(text: string, glyphs: readonly ReadingGlyph[] | null, config: WebReadingReveal | undefined, application: GalSettingsApplicationV1, preference: "project" | "instant" | "typewriter", reduced = false, speed = 1, locale = "und"): ReadingRevealPlan {
   const legacy = (duration: number): ReadingRevealPlan => ({ effect: "legacy", duration, interval: 0, glyphDuration: 0 });
   if (!text || reduced || application.accessibility.reduceMotion || preference === "instant") return legacy(0);
-  if (!config) return legacy(galTextRevealDurationMillisecondsV1(application, text));
+  if (!config) {
+    const duration = galTextRevealDurationMillisecondsV1(application, text);
+    if (!duration || !glyphs?.length) return legacy(duration);
+    return { effect: "typewriter", duration, interval: duration / glyphs.length, glyphDuration: 1 };
+  }
   if (config.effect === "instant" && preference !== "typewriter") return legacy(0);
   const interval = config.interval / speed;
   if (!glyphs) return legacy(Math.min(30000, galTextRevealDurationMillisecondsV1({ ...application, text: { ...application.text, revealMode: "typewriter", charactersPerSecond: 1000 / interval } }, text)));

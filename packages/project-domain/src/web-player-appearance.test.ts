@@ -1,7 +1,23 @@
 import { expect, it } from "vitest";
 import { createProjectTemplate, loadProject, saveProject } from "./index";
 import { applyWebPlayerAppearance, DEFAULT_WEB_PLAYER_APPEARANCE, readWebPlayerAppearance } from "./web-player-appearance";
+import { defaultWebPlayerSkin, remapWebPlayerSkinReferences, webPlayerSkinImageReferences } from "./web-player-skin";
 const project = () => createProjectTemplate("Story", "018f08d8-71a1-7bc2-a627-2f4a843ee150");
+it("keeps chapter covers on their scene and remaps title artwork with the skin", () => {
+  const original = project();
+  const image = {assetId:"art", source:{mimeType:"image/png",byteLength:80}, assetIndexMetadata:{inspection:{status:"pass",width:20,height:20}}};
+  const source = {...original, assets:{...original.assets, assets:[...original.assets.assets, image]}};
+  const base = defaultWebPlayerSkin();
+  const skin = {...base, title:{...base.title, composition:"poster" as const, logoAssetId:"art", foreground:{assetId:"art", align:"right" as const, width:55}}};
+  const entry = {sceneId:source.scenes[0]!.id, title:"第一章",description:"", coverAssetId:"art",figureAssetId:"art"};
+  const applied = applyWebPlayerAppearance(source, {...DEFAULT_WEB_PLAYER_APPEARANCE,skin,newGameEntry:"first",storyStartLayout:"directory",storyStarts:[entry]});
+  expect(readWebPlayerAppearance(loadProject(saveProject(applied)))).toMatchObject({storyStarts:[entry], newGameEntry:"first", storyStartLayout:"directory", skin:{title:skin.title}});
+  expect(webPlayerSkinImageReferences(skin)).toContain("art");
+  expect(remapWebPlayerSkinReferences(skin, () => "replacement").title.logoAssetId).toBe("replacement");
+  expect(remapWebPlayerSkinReferences(skin, () => "replacement").title.foreground).toEqual({...skin.title.foreground,assetId:"replacement"});
+  expect(() => applyWebPlayerAppearance(source, {...DEFAULT_WEB_PLAYER_APPEARANCE,storyStarts:[{...entry,figureAssetId:"missing"}]})).toThrow("前景");
+  expect(() => applyWebPlayerAppearance(source, {...DEFAULT_WEB_PLAYER_APPEARANCE,storyStarts:[{...entry,coverAssetId:"missing"}]})).toThrow("章节封面");
+});
 it("roundtrips player appearance separately from editor and other UI fields", () => {
   const original = { ...project(), ui: { schemaVersion: 1 as const, screens: [], preservedFields: { unknown: "keep" } } };
   const updated = applyWebPlayerAppearance(original, { ...DEFAULT_WEB_PLAYER_APPEARANCE, theme: "paper", accent: "rose", titleTagline: "雨停后，再出发。" });

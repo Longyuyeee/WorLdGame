@@ -25,3 +25,18 @@ it('seeks to the retained range, ends once, and can replay the same slice or loo
     disposePlayerAudioClip(audio);
   }
 });
+
+it('restores the retained playhead without repeating a completed sound or moving the replay start', () => {
+  for (const ended of [false, true]) {
+    const audio = document.createElement('audio');
+    Object.defineProperties(audio, { duration:{value:2}, readyState:{value:4} });
+    const start = vi.fn(), end = vi.fn();
+    attachPlayerAudioClip(audio, {from:150, to:980}, false, start, end, {elapsed:550, ended});
+    expect(preparePlayerAudioClip(audio)).toBe(!ended);
+    expect(audio.currentTime).toBe(ended ? 0 : .55);
+    expect(end).not.toHaveBeenCalled();
+    replayPlayerAudioClip(audio);
+    expect(audio.currentTime).toBe(.15);
+    disposePlayerAudioClip(audio);
+  }
+});

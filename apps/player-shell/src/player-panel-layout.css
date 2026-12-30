@@ -107,3 +107,10 @@
 
 .player-shell [data-skin-screen][data-screen-secondary-color="true"][data-panel-layout] > [data-panel-region="secondary"] > header > button {color:var(--skin-text,var(--player-text));}
 @media (max-width:800px),(max-height:480px) { .player-shell [data-skin-screen][data-screen-mobile-secondary-color="true"][data-panel-layout] > [data-panel-region="secondary"] > header > button {color:var(--skin-text,var(--player-text));} }
+
+/* A shallow authored menu header can fit the pause hint next to its controls. */
+.player-shell [data-panel-layout="menu"] > [data-panel-region="secondary"] { container: menu-heading / size; }
+@container menu-heading (height < 78px) and (width >= 450px) {
+  .player-shell [data-panel-layout="menu"] .player-reading-menu-heading > span { flex: 1 1 0; order: 0; }
+  .player-shell [data-panel-layout="menu"] .player-reading-menu-heading > strong { order: 1; }
+}

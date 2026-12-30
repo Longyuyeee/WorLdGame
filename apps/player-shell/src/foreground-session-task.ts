@@ -34,7 +34,8 @@ export function applyForegroundSessionWorkerResult(task: ForegroundSessionTask, 
   if (task.kind === 'load' && reply.kind === 'load') {
     if (!reply.result.ok) return { kind: 'load', result: reply.result };
     const { patch, ...result } = reply.result;
-    return { kind: 'load', result: { ...result, state: { ...task.state,
+    const { itemSourceFeedback: _previous, ...state } = task.state;
+    return { kind: 'load', result: { ...result, state: { ...state,
       status: patch.status, runtimeState: patch.runtimeState, historySession: patch.historySession,
       schedulerSession: patch.schedulerSession, playback: patch.playback, hostState: patch.hostState,
       currentEvent: patch.currentEvent, diagnostics: patch.diagnostics, replayEntries: patch.replayEntries,

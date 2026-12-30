@@ -11,6 +11,8 @@ export interface PlayerPortraitFace {
   readonly paused: boolean;
   readonly lineTime: (now: number) => number;
   readonly speaking: boolean;
+  readonly readingReply?: boolean;
+  readonly revealing?: boolean;
   readonly glyphs: number;
   readonly marks?: readonly PortraitMouthMark[] | undefined;
   readonly voice?: { assetId: string; url: string; read: () => HTMLAudioElement | undefined } | undefined;
@@ -156,9 +158,19 @@ export function useCharacterFace(face: PlayerPortraitFace | undefined, target: R
           rhythm = "voice";
           opened = wave !== "loading" && !!track && !track.paused && !track.ended && !track.seeking && track.dataset.sceneVoicePendingSeek !== "true"
             && portraitVoiceMouthAt(wave, track.currentTime * 1000, faceSettings.mouth.sensitivity);
+        } else if (faceSettings.mouth.source === "reveal" && current.marks && !current.readingReply) {
+          rhythm = current.revealing ? "marks" : "still";
+          opened = !!current.revealing && portraitMouthAt(faceSettings.mouth,current.lineTime(now),current.glyphs,current.marks);
+        } else if (!current.marks && faceSettings.mouth.source === "reveal") {
+          const moving=current.readingReply || current.revealing;
+          rhythm=moving ? "reveal" : "still";
+          opened=!!moving && portraitMouthAt(faceSettings.mouth,current.lineTime(now)%faceSettings.mouth.cadenceMs,1);
         } else {
           rhythm = current.marks ? "marks" : "text";
-          opened = portraitMouthAt(faceSettings.mouth, current.lineTime(now), current.glyphs, current.marks);
+          const elapsed = current.lineTime(now);
+          opened = current.readingReply
+            ? portraitMouthAt(faceSettings.mouth, elapsed % faceSettings.mouth.cadenceMs, 1)
+            : portraitMouthAt(faceSettings.mouth, elapsed, current.glyphs, current.marks);
         }
       }
       const key = `${closed}/${opened}/${rhythm}`;

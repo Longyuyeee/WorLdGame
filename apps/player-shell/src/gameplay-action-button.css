@@ -1,0 +1,40 @@
+.gameplay-action-icon { margin-inline-end:.45em; }
+.gameplay-action-icon-image {
+  display:inline-block; inline-size:1.27em; block-size:1.27em; object-fit:contain;
+  margin-inline-end:.45em; vertical-align:-.21em; pointer-events:none;
+}
+.gameplay-action-icon[data-icon-fallback] { display:none; }
+.player-shell[data-settings-high-contrast="true"] .gameplay-action-icon-image { display:none; }
+.player-shell[data-settings-high-contrast="true"] .gameplay-action-icon[data-icon-fallback] { display:inline; }
+:is(.player-shell:not([data-settings-high-contrast="true"]) :is(.player-investigation-dialog,.player-item-book,.player-testimony-controls),.app-shell .skin-editor .gameplay-layout-stage,.item-inspection-wipe-style .gameplay-layout-stage) {
+  button[data-gameplay-fill] { background-color:var(--gameplay-button-fill); }
+  button[data-gameplay-ink] { color:var(--gameplay-button-ink); }
+  button[data-gameplay-edge] { border-color:var(--gameplay-button-edge); }
+  button[data-gameplay-radius] { border-radius:var(--gameplay-button-radius); }
+  button[data-gameplay-active-fill]:not([data-gameplay-preview]):is(:hover,:focus-visible,:active,[aria-pressed=true]):not(:is(:disabled,[aria-disabled=true])),
+  button[data-gameplay-active-fill]:is([data-gameplay-preview=hover],[data-gameplay-preview=pressed],[data-gameplay-preview=selected]) {
+    background-color:var(--gameplay-button-active-fill);
+  }
+  button[data-gameplay-textures] {
+    background-image:var(--gameplay-state-image,var(--layout-normal-image));
+    background-size:var(--layout-normal-image-size);
+    background-position:center;
+    background-repeat:no-repeat;
+  }
+  button[data-gameplay-textures]:is([data-gameplay-preview=selected],:not([data-gameplay-preview],:disabled,[aria-disabled=true])[aria-pressed=true]) {
+    --gameplay-state-image:var(--layout-selected-image);
+  }
+  button[data-gameplay-textures]:is([data-gameplay-preview=hover],[data-gameplay-hover-texture]:not([data-gameplay-preview],:disabled,[aria-disabled=true]):is(:hover,:focus-visible)) {
+    --gameplay-state-image:var(--layout-hover-image);
+  }
+  button[data-gameplay-textures]:is([data-gameplay-preview=pressed],[data-gameplay-press-texture]:not([data-gameplay-preview],:disabled,[aria-disabled=true]):active) {
+    --gameplay-state-image:var(--layout-pressed-image);
+  }
+  button[data-gameplay-textures]:is([data-gameplay-preview=disabled],:not([data-gameplay-preview]):is(:disabled,[aria-disabled=true])) {
+    --gameplay-state-image:var(--layout-disabled-image);
+  }
+}
+.gameplay-region[data-gameplay-region^="button:"] button[data-gameplay-action] {
+  box-sizing:border-box; max-width:100%; min-height:44px; overflow-wrap:anywhere;
+}
+.gameplay-region[data-gameplay-region^="button:"][data-region-align="fill"] button[data-gameplay-action] { width:100%; }

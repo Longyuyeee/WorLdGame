@@ -1,0 +1,609 @@
+.player-shell .player-choice-surface[data-scene-commands]:has(> [data-field-ribbon]) {
+  inset:0; padding:0; display:block; overflow:hidden; border-radius:inherit;
+}
+.player-choice-surface[data-scene-commands] > .player-investigation-panel[data-field-ribbon] { display:contents; }
+[data-field-ribbon] .player-field-location > strong, .player-field-guidance-text,
+.player-stage:has([data-field-ribbon]) .player-save-feedback[data-autosave] {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); padding:0;
+}
+.player-shell [data-field-ribbon] .player-investigation-preview {
+  position:absolute; inset:0; z-index:-1; width:100%; height:100%; max-height:none; border:0; border-radius:0;
+}
+.player-shell [data-field-ribbon] .player-investigation-preview::after { content:none; }
+.player-field-command-band {
+  position:absolute; inset:auto 0 10%; min-height:15%; display:flex; flex-wrap:wrap;
+  box-sizing:border-box; align-items:center; justify-content:center; gap:6px 2%; padding:5px 4%;
+  border-block:1px solid #b6ccd94a; background:rgba(19,27,38,.72);
+}
+.player-shell .player-field-command-band .player-investigation-launch {
+  flex:0 1 18%; min-width:0; min-height:clamp(34px,5.1dvh,58px); padding:.14em .45em;
+  border:1px solid var(--investigation-command-edge,var(--layout-border-color,#b3d9e6)); border-radius:1px;
+  background:var(--investigation-command-background,var(--layout-background,#22658a));
+  color:var(--investigation-command-ink,var(--layout-color,#f5faff));
+  font:550 clamp(17px,3.3dvh,36px)/1.16 var(--skin-font-ui,system-ui),sans-serif;
+  box-shadow:inset 0 0 0 2px #fff1; overflow-wrap:anywhere;
+}
+.player-field-command-band .player-investigation-launch:is(:hover,:focus-visible):enabled {
+  outline:3px solid #ffc450; outline-offset:2px;
+}
+.player-shell [data-field-ribbon] .player-field-location, .player-shell [data-command-ribbon][data-scene-command] .player-scene-command-bar {
+  position:absolute; inset:auto 0 2% auto; width:auto; max-width:100%; display:flex; align-items:center; justify-content:flex-end;
+  gap:4px; padding:0 1.8% 0 2.7%; background:#edf1f4; color:#193245;
+  border:0; clip-path:polygon(10px 0,100% 0,100% 100%,0 100%);
+}
+.player-shell [data-field-ribbon] .player-field-location { padding-right:clamp(85px,7.5vw,130px); }
+.player-shell [data-field-ribbon] .player-field-location > button,
+.player-shell [data-command-ribbon][data-scene-command] .player-scene-command-bar button,
+.player-shell .player-stage:has([data-field-ribbon]) .player-compact-toolbar:not([data-toolbar-geometry]):not([data-media-problem=true]) > button:only-child {
+  display:inline-flex; align-items:center; justify-content:center; gap:.3em; padding:2px .45em; min-height:32px;
+  background:transparent; color:#193245; border:1px solid transparent; border-radius:0; box-shadow:none; font:600 clamp(13px,1.9dvh,19px)/1.3 system-ui,sans-serif;
+}
+.player-shell [data-field-ribbon] .player-field-location button span { color:inherit; }
+.player-shell .player-stage:has([data-field-ribbon]) .player-compact-toolbar:not([data-toolbar-geometry]):not([data-media-problem=true]):has(> button:only-child) {
+  inset:auto 1% 2% auto; background:#edf1f4; padding:0;
+}
+.player-shell .player-choice-surface:has(> [data-field-ribbon]) > .player-choice:has(> button,.player-choice-unavailable) {
+  position:absolute; inset:auto 3% 33% auto; width:min(80%,24rem); max-height:50%; overflow:auto;
+}
+.player-stage:has(dialog[data-scene-command][open],#player-reading-menu[data-open=true]) .player-field-command-band { visibility:hidden; }
+.player-shell .player-investigation-dialog[data-command-ribbon][data-scene-command] { grid-template-rows:minmax(0,1fr); }
+.player-shell [data-command-ribbon][data-scene-command] .player-scene-command-bar { z-index:4; }
+.player-shell [data-command-ribbon][data-scene-command] .player-scene-command-bar > span { display:none; }
+.player-shell [data-command-ribbon][data-scene-command] > header { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.player-shell [data-command-ribbon][data-scene-command] .player-investigation-detail { inset:auto 0 11%; padding-inline:8%; }
+.player-shell [data-command-ribbon][data-scene-command] .player-location-destinations button:focus-visible { outline:2px solid #ffc450; outline-offset:1px; }
+.player-investigation-lens {
+  position:absolute; z-index:12; pointer-events:none; box-sizing:border-box; width:27px; height:27px;
+  color:#82d7ff; border:3px solid currentColor; border-radius:50%; filter:drop-shadow(0 1px 2px #121c22); transform:translate(-50%,-50%);
+}
+.player-investigation-lens::after {
+  content:""; position:absolute; left:83%; top:95%; width:13px; height:4px; border-radius:1px; background:currentColor; transform:rotate(45deg);
+}
+.player-investigation-lens:is([data-target=found],[data-target=seen]) { color:#ffcf55; background:#ffca3038; }
+.player-investigation-lens[data-target=locked] { color:#c0cbd2; }
+.player-investigation-map[data-probe-map]:focus-visible { outline:0; }
+.player-probe-help { position:absolute; z-index:3; bottom:2%; left:0; max-width:42%; pointer-events:none;
+  padding:.32em .9em .32em .75em; background:#101825d9; color:#f2f5f9;
+  font:500 clamp(12px,1.8dvh,17px)/1.35 var(--skin-font-ui,system-ui),sans-serif; }
+.player-probe-help > :last-child { display:none; }
+.player-investigation-workarea:is([inert],:has(.player-investigation-detail,.player-object-commands)) :is(.player-probe-help,.player-investigation-lens) { visibility:hidden; }
+@media (pointer:coarse) {
+  .player-probe-help > :first-child { display:none; }
+  .player-probe-help > :last-child { display:inline; }
+}
+@media (max-width:640px) {
+  .player-probe-help { bottom:auto; top:2%; }
+}
+.player-shell [data-command-ribbon][data-scene-command=investigate] .player-investigation-detail {
+  inset:auto 0 4%; min-height:21%; max-height:70%; padding:1.2% 8%;
+  align-content:center; column-gap:5%; border-radius:0; border:0; border-block:1px solid #c7d7e7a8;
+  color:#f5f8fa; background:color-mix(in srgb,var(--witness-panel,#101629) 94%,transparent);
+}
+.player-shell [data-command-ribbon][data-scene-command=investigate] .player-investigation-detail h3 {
+  justify-self:start; width:fit-content; padding:.12em .95em; margin:0 0 .3em;
+  border-block:1px solid #cbdeec; background:var(--witness-plate,#24638e); color:white;
+  font-size:clamp(13px,2.4dvh,24px); clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,5px 100%,0 50%);
+}
+.player-shell [data-command-ribbon][data-scene-command=investigate] .player-investigation-detail p { font-size:clamp(16px,3.2dvh,32px); line-height:1.45; }
+.player-shell [data-command-ribbon][data-scene-command=investigate] .player-investigation-confirm {
+  align-self:center; border:1px solid #b5c9d6; border-radius:2px; padding:.4em .8em;
+  color:#fff3b3; background:#1a3047; font-size:clamp(15px,2.4dvh,23px);
+}
+.player-investigation-workarea:has(> .player-object-commands) { position:relative; }
+.player-inspection-dialogue { position:absolute; inset:0; z-index:16; isolation:isolate; container-type:size; }
+.player-inspection-portrait { position:absolute; left:50%; bottom:-3%; width:64%; height:97%; object-fit:contain; object-position:center bottom; transform:translateX(-50%); pointer-events:none; }
+.player-inspection-portrait[data-position=left] { left:30%; }
+.player-inspection-portrait[data-position=right] { left:70%; }
+.player-shell .player-inspection-advance {
+  position:absolute; inset:0; width:100%; height:100%; padding:0; border:0; background:transparent; box-shadow:none;
+  border-radius:0; color:#f8f7f2; text-align:start; cursor:pointer;
+}
+.player-inspection-line {
+  position:absolute; inset:auto 0 4%; box-sizing:border-box; min-height:22%; display:grid; align-content:center;
+  padding:1.4% 11% 1.4% 8%; border-block:1px solid #c3d0d99e; background:color-mix(in srgb,var(--witness-panel,#101629) 94%,transparent);
+  font:500 clamp(16px,3.5cqh,38px)/1.5 var(--skin-font-name,system-ui),sans-serif;
+}
+.player-inspection-copy { position:relative; overflow:clip; white-space:pre-wrap; overflow-wrap:anywhere; }
+.player-inspection-measure { position:absolute; visibility:hidden; pointer-events:none; inset:0 0 auto; }
+.player-inspection-line strong { position:absolute; left:7%; bottom:100%; min-width:10%; max-width:80%; text-align:center;
+  padding:.09em 1em; border-block:1px solid #cbd7e0; background:var(--witness-plate,#24638e);
+  clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,5px 100%,0 50%);
+  font-size:clamp(13px,2.5cqh,24px); line-height:1.2; overflow-wrap:anywhere; }
+.player-inspection-line i { position:absolute; right:5%; bottom:12%; color:#ffd359; font:bold clamp(18px,4cqh,38px)/1 system-ui; }
+.player-shell .player-inspection-advance:focus-visible { outline:0; }
+.player-inspection-advance:focus-visible .player-inspection-line { outline:2px solid #edbe58; outline-offset:-3px; }
+.player-shell .player-inspection-back { position:absolute; right:0; bottom:0; max-width:50%; padding:.1em 1em .1em 1.4em;
+  border:0; border-radius:0; background:#edf1f4; color:#193245; box-shadow:none; font:600 clamp(13px,2cqh,20px)/1.5 system-ui;
+  clip-path:polygon(9px 0,100% 0,100% 100%,0 100%); }
+.player-shell .player-object-commands {
+  position:absolute; z-index:20; box-sizing:border-box; width:max-content; max-width:calc(100% - 8px);
+  max-height:90%; overflow:auto; padding:5px 8px 7px;
+  border:1px solid #bba571; border-radius:7px; background:#191912f5; color:#f4ecd6;
+  box-shadow:0 3px 12px #0009; font:500 clamp(14px,2.2dvh,22px)/1.2 var(--skin-font-ui,system-ui),sans-serif;
+}
+.player-object-commands strong { display:block; margin:1px 5px 4px; color:#eddb9c; font-size:.9em; }
+.player-object-commands > div { display:flex; flex-wrap:wrap; gap:4px; }
+.player-shell .player-object-commands button {
+  display:inline-flex; align-items:center; gap:.4em; width:auto; min-height:38px; margin:0;
+  border:1px solid transparent; border-radius:3px; background:transparent; padding:.32em .55em; color:inherit; font:inherit;
+}
+.player-shell .player-object-commands button:is(:focus,:hover):enabled { outline:1px solid #edcf84; outline-offset:-1px; background:#4b4230; }
+.player-object-commands button:disabled { opacity:.6; }
+.player-object-commands svg { width:1.15em; height:1.15em; }
+@media(pointer:coarse) { .player-shell .player-object-commands button { min-height:44px; } }
+.player-investigation-lens[data-target=seen]::before { content:"✓"; display:grid; place-items:center; color:#aeefba; font:bold 17px/20px system-ui,sans-serif; }
+.player-investigation-probe-message { position:absolute; bottom:12%; left:50%; transform:translateX(-50%); padding:.35em .75em; background:#142333e6; color:white; pointer-events:none; }
+@media (hover:hover) and (pointer:fine) {
+  .player-shell [data-command-ribbon] .player-investigation-map[data-probe-map]:not([data-place-probe]),
+  .player-shell [data-command-ribbon] .player-investigation-map[data-probe-map]:not([data-place-probe]) > button { cursor:none; }
+  .player-shell [data-command-ribbon] .player-investigation-map[data-place-probe],
+  .player-shell [data-command-ribbon] .player-investigation-map[data-place-probe] > button { cursor:default; }
+  .player-investigation-map[data-probe-map][data-scene-markers=rings] > button:not(:focus-visible)::before { visibility:hidden; }
+  .player-investigation-map[data-probe-map][data-scene-markers=rings] > button:not(:focus-visible) .player-scene-marker-label { display:none; }
+}
+@media (max-width:620px) {
+  .player-shell .player-field-command-band .player-investigation-launch { flex-basis:21%; min-height:44px; }
+  .player-field-command-band { padding-inline:2%; }
+}
+
+.player-shell [data-field-ribbon] .player-field-command-band button[data-investigation-next]:not(:hover,:focus) {
+  outline:none; box-shadow:inset 0 0 0 2px #fff1;
+}
+.player-field-command-band:not(:has(button:hover)) button:focus { outline:3px solid #ffc450; outline-offset:2px; }
+.player-shell [data-pinned-step] .field-step-label {
+  position:absolute;top:4%;left:3%;z-index:4;pointer-events:none;display:flex;align-items:baseline;
+  max-width:60%;box-sizing:border-box;gap:.9em;padding:.64em 1em;
+  border-left:.19em solid #ffce73;box-shadow:0 .2em 1em #0a121b38;background:#101f30ed;color:#fff;
+  font:500 clamp(13px,2.6dvh,28px)/1.45 var(--skin-font-ui,system-ui),sans-serif;overflow-wrap:anywhere;
+}
+.player-shell [data-pinned-step] .field-step-label[data-side=right] {left:auto;right:3%;}
+.field-step-label strong {color:#ffdc89;max-width:11em;flex-shrink:0;}
+.player-shell [data-field-ribbon][data-pinned-step] .player-field-command-band button[data-investigation-next],
+.player-shell dialog[data-pinned-step] .player-location-destinations button[data-investigation-next]:not([data-option-step],[data-topic-confirm]) {
+  box-shadow:inset .32em 0 #ffd174,inset 0 0 0 2px #ffd174;
+}
+.player-shell [data-field-ribbon][data-pinned-step] .player-field-command-band button[data-investigation-next]>span::before {
+  content:"";display:inline-block;width:.36em;height:.36em;vertical-align:.2em;
+  margin-right:.5em;background:#ffda85;transform:rotate(45deg);
+}
+@media(max-aspect-ratio:1/1) {
+  .player-shell [data-pinned-step] .field-step-label {font-size:clamp(11px,2.65vw,18px);max-width:82%;gap:.5em;padding:.4em .65em;}
+  .field-step-label strong {max-width:5em;}
+}
+.player-shell [data-command-ribbon] .player-investigation-map[data-probe-map][data-scene-markers=rings] button[data-investigation-area]:not(:focus-visible) {
+  border:0; background:transparent; outline:none; box-shadow:none;
+}
+.player-shell .player-choice-surface dialog[data-command-ribbon]:is([data-scene-command=talk],[data-scene-command=move])[open] {
+  background:#0c162a68; grid-template: minmax(0,1fr) / minmax(0,1fr);
+}
+.player-shell [data-command-ribbon]:is([data-scene-command=move],[data-scene-command=talk]) .player-location-destinations {
+  position:absolute; margin:0; padding:5px; display:grid; align-content:center; align-content:safe center;
+  grid-area:auto; align-self:stretch; justify-self:stretch;
+  grid-template-columns:minmax(0,1fr); gap:clamp(4px,1.2dvh,12px);
+}
+.player-shell [data-command-ribbon][data-scene-command=talk] .player-location-destinations {
+  inset:12% 28% auto; width:auto; height:49%; max-height:none;
+}
+.player-shell [data-command-ribbon][data-scene-command=move] .player-location-destinations {
+  inset:16% 4% 16% 52%; width:auto; max-height:none;
+}
+.player-shell [data-command-ribbon][data-scene-command] .player-location-destinations button:not([data-return-overview]) {
+  position:relative; display:grid; justify-items:center; text-align:center; min-height:clamp(34px,5.5dvh,58px); padding:3px 10%;
+  grid-template-columns:minmax(0,1fr); justify-content:normal;
+  border:1px solid #acd4e4; border-radius:0; color:white; background:#22658a;
+  font:550 clamp(15px,2.8dvh,30px)/1.24 var(--skin-font-ui,system-ui),sans-serif;
+}
+.player-shell [data-command-ribbon][data-scene-command=talk] .player-location-destinations:has(button:focus-visible) button:enabled:hover:not(:focus) {
+  outline:none;
+  filter:brightness(1.1);
+}
+.player-shell [data-command-ribbon][data-scene-command=talk] .player-location-destinations:not(:has(button:focus-visible)) button:enabled:hover,
+.player-shell [data-command-ribbon][data-scene-command=move] .player-location-destinations button[data-destination-selected] {
+  outline:2px solid #ffc450; outline-offset:1px;
+}
+.player-shell [data-command-ribbon] .player-location-destinations button[data-topic-read] .player-location-locked {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+.player-shell [data-command-ribbon] button[data-topic-read]::before { content:"✓"; position:absolute; left:4%; top:50%; transform:translateY(-50%); color:#f6e6a0; }
+.player-shell [data-command-ribbon][data-scene-command=move] .player-location-current { display:none; }
+.player-destination-photo {
+  position:absolute; box-sizing:border-box; top:50%; left:5%; width:43%; max-height:72%; aspect-ratio:16/9;
+  transform:translateY(-50%); margin:0; display:grid; place-items:center; overflow:hidden;
+  background:#243440; border:2px solid #b9dfef; box-shadow:0 2px 12px #0008; color:white; font-size:clamp(28px,8dvh,80px);
+}
+.player-destination-photo > :is(img,canvas) { display:block; height:100%; width:100%; object-fit:contain; }
+@media(max-width:620px) and (orientation:portrait) {
+  .player-shell [data-command-ribbon][data-scene-command=talk] .player-location-destinations { inset-inline:10%; }
+  .player-destination-photo { top:5%; left:16%; width:68%; max-height:38%; transform:none; }
+  .player-shell [data-command-ribbon][data-scene-command=move] .player-location-destinations { inset:46% 10% 13%; }
+}
+
+.player-shell .player-investigation-map[data-object-icons] > button {
+  display:grid; place-items:center; border:0; background:transparent; box-shadow:none; cursor:pointer;
+}
+.player-shell .player-investigation-map[data-object-icons] > button::before { content:none; }
+.player-investigation-map[data-object-icons] > button > svg {
+  width:clamp(19px, 1.8cqw, 30px); height:auto; color:#fff;
+  filter:drop-shadow(0 1px 2px #16120f) drop-shadow(0 0 2px #17130f);
+  pointer-events:none;
+}
+.player-investigation-map[data-object-icons] > button:is(:hover,:focus-visible,[aria-pressed="true"]) > svg { color:var(--investigation-accent); }
+.player-investigation-map[data-object-icons] > button[data-completed] > svg { opacity:.7; }
+.player-shell .player-investigation-map[data-object-icons][data-scene-markers] > button:is(:hover,:focus,[aria-pressed]) {
+  outline:none; box-shadow:none; background:transparent; border:0;
+}
+.player-investigation-map[data-object-icons] > button:focus-visible > svg {
+  outline:2px solid currentColor; outline-offset:3px; border-radius:4px;
+}
+.player-investigation-map[data-object-icons] .player-scene-marker-label {
+  left:50%; right:auto; bottom:calc(50% + 16px); transform:translateX(-50%); top:auto;
+  padding:2px 10px; border-radius:1em; background:#15150eed; color:#fff4d4;
+}
+.player-investigation-map[data-object-icons] .player-scene-marker-label[data-edge=left] { transform:translateX(-15%); }
+.player-investigation-map[data-object-icons] .player-scene-marker-label[data-edge=right] { transform:translateX(-85%); }
+.player-investigation-map[data-object-icons] .player-scene-marker-label[data-below] { bottom:auto; top:calc(50% + 16px); }
+.player-investigation-map[data-object-icons]:not(:has(> button:hover)) > button:focus .player-scene-marker-label {
+  display:block;
+}
+.player-investigation-workarea:has(.player-object-commands[data-compact-actions]) [data-object-icons] > button[aria-pressed=true] .player-scene-marker-label {display:block;}
+.player-shell .player-object-commands[data-compact-actions] {
+  display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:3px 10px 3px 4px;
+  border:1px solid #a9986b; border-radius:24px; background:#151512f5; color:#faedcb;
+}
+.player-shell .player-object-commands[data-compact-actions] button {min-width:36px; min-height:36px; justify-content:center; padding:3px; border-radius:50%;}
+.player-object-commands[data-compact-actions] button[data-object-action] > span {display:none;}
+.player-shell .player-object-commands[data-compact-actions] > .player-object-current-action {display:grid; border-radius:12px;}
+.player-object-current-action > span {grid-area:1 / 1; visibility:hidden;}
+.player-object-current-action > span[data-current] {visibility:visible;}
+@media (hover:none), (pointer:coarse) {
+  .player-shell .player-object-commands[data-compact-actions] {padding:3px 5px;}
+  .player-shell .player-object-commands[data-compact-actions] button {min-height:44px; padding-inline:8px; border-radius:20px;}
+  .player-object-commands[data-compact-actions] button[data-object-action] > span {display:inline;}
+  .player-shell .player-object-commands[data-compact-actions] > .player-object-current-action {display:none;}
+}
+.player-investigation-place-badge {
+  position: absolute; top: 5%; z-index: 12; display: grid; justify-items: start;
+  max-width: 35%; pointer-events: none;
+}
+.player-investigation-place-badge[data-corner=left] { left: 2%; }
+.player-investigation-place-badge[data-corner=right] { right: 2%; justify-items: end; }
+.player-investigation-place-badge :is(img,canvas) {
+  display: block; width: clamp(44px,7vw,96px); aspect-ratio: 1.7; object-fit: cover;
+  border: 1px solid #d2c399; box-shadow: 0 1px 4px #000a;
+}
+.player-investigation-place-badge span {
+  position: relative; margin: -.27em .35em 0; padding: .05em .8em;
+  border: 1px solid #ba9b61; border-radius: 1em; color: #fff7df; background: #15120deb;
+  font: 700 clamp(12px,1.3vw,21px)/1.35 serif; overflow-wrap: anywhere;
+}
+.player-shell .player-choice-surface dialog.player-investigation-dialog[data-live-contact][open],
+.player-shell .player-investigation-dialog[data-live-contact] :is(.player-investigation-workarea,.player-investigation-panel,.player-investigation-map) {
+  background:transparent;
+}
+.player-investigation-dialog[data-live-contact] .player-investigation-map > :is(img,canvas) { visibility:hidden; }
+.player-shell .player-investigation-dialog[data-talk-layout] .player-location-current { display:none; }
+.player-shell .player-investigation-dialog[data-talk-layout][data-scene-command=talk] .player-location-destinations {
+  position:absolute; inset:23% 31% auto; height:auto; max-height:40%; width:auto; margin:0;
+  align-content:start; gap:clamp(5px,1.8dvh,16px); padding:5px; overflow:auto; overscroll-behavior:contain;
+}
+.player-shell .player-investigation-dialog[data-talk-layout=left][data-scene-command=talk] .player-location-destinations {
+  inset:16% 65% auto 5%;
+}
+.player-shell .player-investigation-dialog[data-talk-layout=right][data-scene-command=talk] .player-location-destinations {
+  inset:16% 5% auto 65%;
+}
+.player-shell .player-investigation-dialog[data-talk-skin=ink] .player-location-destinations button:not([data-return-overview]) {
+  color:#fff2d5; background:#191816ed; border:1px solid #bda577; border-radius:6px; text-align:start; justify-items:start;
+}
+.player-conversation-prompt {
+  position:absolute; inset:auto 4% 10%; color:#fff; background:#091528ed; border:1px solid #a9c5d6;
+  padding:clamp(7px,1.7dvh,16px) 2.2%; font:500 clamp(16px,3dvh,30px)/1.45 var(--skin-font-ui,system-ui),sans-serif;
+}
+.player-conversation-prompt strong {
+  position:absolute; left:-1px; bottom:100%; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  padding:1px .8em; color:white; background:#18466d; border:1px solid #b1cddd; font-size:.86em;
+}
+.player-conversation-prompt p { margin:0; max-height:19dvh; overflow:auto; overflow-wrap:anywhere; white-space:pre-line; }
+.player-shell .player-choice-surface dialog[data-scene-command=talk][data-talk-layout]:not([data-talk-skin])[open] { background:#09112366; }
+[data-talk-layout]:not([data-talk-skin]) .player-conversation-prompt {
+  box-sizing:border-box; inset:auto 0 3%; height:24%; padding:clamp(9px,2dvh,18px) 9% 4px 19%;
+  background:#11172bf5; border:0; border-block:1px solid #598296; color:white;
+}
+[data-talk-layout]:not([data-talk-skin]) .player-conversation-prompt strong {
+  inset:auto auto 93% 8%; min-width:8%; padding-inline:1em; text-align:center;
+  border:0; background:linear-gradient(90deg,#15688f,#489bbf,#15688f); clip-path:polygon(.55em 0,calc(100% - .55em) 0,100% 50%,calc(100% - .55em) 100%,.55em 100%,0 50%);
+}
+[data-talk-skin=ink] .player-conversation-prompt { background:#191816ef; border-color:#ad9364; }
+[data-talk-skin=ink] .player-conversation-prompt strong { background:#28231a; border-color:#ad9364; color:#fff1cb; }
+@media (orientation:portrait) {
+  .player-shell .player-investigation-dialog[data-talk-layout][data-scene-command=talk] .player-location-destinations { inset:5% 8% auto; }
+  .player-conversation-prompt { bottom:16%; }
+}
+[data-talk-layout=center]:not([data-talk-skin])[data-command-ribbon][data-scene-command=talk].player-investigation-dialog .player-location-destinations {
+  inset-block-start:5%; height:49%; max-height:49%; align-content:safe center;
+}
+.player-shell .player-investigation-dialog[data-talk-layout] .player-location-destinations:not(:has(button:hover)) button[data-topic-focus]:focus {
+  outline:2px solid #ffc450; outline-offset:1px;
+}
+.player-shell [data-command-ribbon][data-talk-layout]:not([data-talk-skin]) button[data-topic-read]::before {
+  inset:0 auto 0 0; transform:none; display:grid; place-items:center; width:clamp(24px,4vw,50px);
+  padding-right:.3em; background:#f5f6ed; color:#9c382d; font-weight:800;
+  clip-path:polygon(0 0,100% 0,76% 100%,0 100%);
+}
+
+.player-probe-caption:not(:empty) {
+  position:absolute; bottom:100%; left:100%; padding:.25em .7em; margin-inline:.3em;
+  width:max-content; max-width:min(38vw,24ch); overflow-wrap:anywhere;
+  color:white; background:#122033f2; border-inline-start:3px solid #ffc951;
+  font:600 clamp(13px,2dvh,19px)/1.3 var(--skin-font-ui,system-ui),sans-serif;
+}
+.player-investigation-lens[data-align=left] .player-probe-caption { left:auto; right:100%; }
+.player-investigation-lens[data-below=true] .player-probe-caption { bottom:auto; top:100%; }
+
+
+.player-shell [data-pinned-step] button.field-step-label[data-locate-step] {
+  width:fit-content;min-height:0;height:auto;pointer-events:auto;align-items:center;
+  text-align:left;border-radius:0;border-block:0;border-right:0;cursor:pointer;
+}
+.player-shell [data-pinned-step] button.field-step-label[data-locate-step]:is(:hover,:focus-visible) {
+  outline:2px solid #ffda85;outline-offset:2px;background:#142844;
+}
+button.field-step-label[data-locate-step] b {
+  padding:.22em .64em;flex-shrink:0;background:#ffda85;color:#15253a;white-space:nowrap;
+}
+.player-shell dialog[data-command-ribbon][data-located-step] .player-investigation-map[data-scene-markers] button[data-investigation-option][data-investigation-next] {
+  outline:2px dashed #ffda85;outline-offset:2px;box-shadow:0 0 0 3px #101f30aa;
+  background:#ffdc8917;
+}
+.player-shell dialog[data-located-step] .player-investigation-map[data-scene-markers] button[data-investigation-next] .player-scene-marker-label {
+  display:block;color:#ffda85;background:#101f30;padding:.25em .6em;pointer-events:none;
+}
+
+:is(.player-investigation-map,.field-object-shortcuts) .investigation-prop {
+  position:absolute;z-index:1;pointer-events:none;filter:drop-shadow(0 .2em .2em #080f18b8);
+}
+:is(.player-investigation-map,.field-object-shortcuts) .investigation-prop :is(img,canvas) {width:100%;height:100%;display:block;object-fit:contain;}
+
+/* The upper corners hold objectives and notebook controls. Avoid flashing a
+   second label there when the scene is already drawn and only the preview loads. */
+.player-shell:has([data-field-ribbon]) .player-art-pending {
+  --art-pending-x:50%;
+  --art-pending-y:50%;
+  translate:-50% -50%;
+  width:max-content;
+  animation:field-art-wait .4s step-end backwards;
+}
+@keyframes field-art-wait { from { opacity:0; } to { opacity:1; } }
+
+/* Share the artwork's coordinate system, below the command band and HUD. */
+.field-object-shortcuts {
+  position:absolute; inset:0; isolation:isolate; pointer-events:none;
+}
+.player-shell .field-object-shortcuts button[data-field-object] {
+  position:absolute; transform:translate(-50%,-50%); z-index:2; border:0; padding:0; pointer-events:auto;
+  display:grid; place-items:center; background:transparent; box-shadow:none; cursor:zoom-in;
+  font:600 clamp(14px,2.3dvh,26px)/1.35 var(--skin-font-ui,system-ui),sans-serif;
+}
+.field-object-shortcuts button > span {
+  display:none; align-items:center; gap:.55em; border:1px solid #ffdc93; border-radius:2em;
+  background:#101d32f2; color:#fff2cf; padding:.45em .85em; max-width:min(16em,55vw);
+  width:max-content; overflow-wrap:anywhere; box-shadow:0 2px 10px #0006;
+}
+.field-object-shortcuts button > span i,.field-object-shortcuts [data-guided]::before {
+  box-sizing:border-box; width:.8em; height:.8em; flex:none; border-radius:50%;
+  background:#ffdc85; border:.18em solid #192e43; box-shadow:0 0 0 1px #ffe6ac;
+}
+.field-object-shortcuts [data-guided]::before {
+  content:""; width:1.2em; height:1.2em; box-shadow:0 0 0 2px #fff2be,0 0 0 7px #16253899;
+}
+.field-object-shortcuts button:is(:hover,:focus-visible) {z-index:3;}
+.field-object-shortcuts button:is(:hover,:focus-visible)::before {display:none;}
+.field-object-shortcuts button:is(:hover,:focus-visible) > span {display:flex;}
+
+.field-object-shortcuts [data-on-prop][data-guided]::before {position:absolute;top:0;right:0;}
+.field-object-shortcuts [data-talk-shortcut][data-guided]::before {position:absolute;top:63%;right:8%;}
+.field-object-shortcuts [data-talk-shortcut] > span {position:absolute;top:60%;left:50%;transform:translateX(-50%);}
+
+/* On a menu the recommended option is itself the action. */
+.player-shell dialog[data-command-ribbon][data-scene-command] .player-location-destinations button[data-option-step]:not([data-return-overview]) {
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:.45em;
+  padding:.34em .58em .34em .86em;
+  text-align:left;
+  justify-items:start;
+}
+.player-shell dialog[data-command-ribbon][data-scene-command] .player-location-destinations button[data-option-step][data-topic-read] {
+  padding-left:clamp(30px,5vw,58px);
+}
+.player-shell .field-option-step {
+  padding:.2em .55em;
+  font:700 .72em/1.25 var(--skin-font-ui,system-ui),sans-serif;
+  background:#ffdc89;
+  color:#122841;
+  max-width:7em;
+  overflow-wrap:anywhere;
+}
+.player-shell:has(.player-item-book) [data-field-ribbon] .field-step-label {visibility:hidden}
+
+/* Keep the action visible on the current lead, including on a touch screen. */
+.field-object-shortcuts[data-show-action] {container-type:inline-size}
+.field-object-shortcuts[data-show-action] button[data-guided]::before {display:none}
+.field-object-shortcuts[data-show-action] button[data-guided] > span {
+  display:flex; position:absolute; border-radius:.32em; color:#fff;
+  border-color:#ffdf9c; padding:.5em .8em; line-height:1.3;
+}
+.field-object-shortcuts[data-show-action] button[data-guided]:not([data-talk-shortcut]) > span {
+  bottom:55%;
+}
+.field-object-shortcuts[data-show-action] button[data-guided] > span[data-below] {top:55%; bottom:auto}
+.field-object-shortcuts[data-show-action] button[data-guided] > span {
+  left:50%;
+  transform:translateX(clamp(calc(.5em - var(--lead-x)), -50%, calc(100cqw - var(--lead-x) - 100% - .5em)));
+}
+.field-object-shortcuts[data-show-action] button[data-guided] > span i {display:none}
+.field-object-shortcuts[data-show-action] button[data-guided] > span::after {content:"›";color:#ffdf9c}
+.field-object-shortcuts[data-show-action] button[data-guided]:is(:hover,:focus-visible) > span {
+  background:#ffdf9c; color:#102338;
+}
+.field-object-shortcuts[data-show-action] button[data-guided]:is(:hover,:focus-visible) > span::after {color:inherit}
+
+.player-shell dialog.player-investigation-dialog[data-command-ribbon][data-scene-command=talk] .player-location-destinations button[data-topic-confirm]:enabled:not([data-return-overview]) {
+  margin-top:.5em;
+  align-items:center;
+  background:#ffdf94;
+  color:#102036;
+  border:1px solid #ffefc8;
+  text-shadow:none;
+}
+[data-command-ribbon][data-scene-command=talk] .player-location-destinations button[data-topic-confirm]>b:not(.field-option-step) {
+  position:absolute;
+  right:5%;
+  top:50%;
+  transform:translateY(-50%);
+}
+.player-shell dialog.player-topic-confirm {
+  margin:auto;
+  inset:0;
+  width:min(88vw,30em);
+  max-height:90dvh;
+  box-sizing:border-box;
+  padding:1.4em 1.6em;
+  color:#fff4db;
+  background:linear-gradient(125deg,#173a50,#0a1c32);
+  border:1px solid #d9b377;
+  border-radius:10px;
+  font-size:clamp(15px,2.3vmin,21px);
+  box-shadow:0 12px 50px #02091880;
+  overflow-wrap:anywhere;
+}
+.player-shell dialog.player-topic-confirm::backdrop {background:#010914a8}
+.player-topic-confirm h2 {margin:0;font-size:1.3em;color:#ffdf94}
+.player-topic-confirm p {margin:1em 0 1.5em;line-height:1.65;white-space:pre-wrap}
+.player-topic-confirm div {display:grid;grid-template-columns:1fr 1fr;gap:.8em}
+.player-shell .player-topic-confirm button {
+  font:inherit;font-weight:650;min-height:44px;padding:.6em;
+  color:inherit;background:#183c53;border:1px solid #84acbd;border-radius:5px;cursor:pointer;
+}
+.player-shell .player-topic-confirm button:last-child {background:#ffdf94;color:#102036;border-color:#ffdf94}
+.player-shell .player-topic-confirm button:is(:hover,:focus-visible) {outline:2px solid #fff;outline-offset:3px}
+
+@media (prefers-reduced-motion:no-preference) {
+  .player-shell[data-effective-reduce-motion=false] .player-topic-confirm[open] {
+    animation:field-confirm-enter 150ms ease-out;
+  }
+  .player-shell[data-effective-reduce-motion=false] .player-investigation-dialog[data-command-ribbon][data-scene-command] .player-location-destinations {
+    animation:field-actions-enter 155ms ease-out;
+  }
+  .player-shell[data-effective-reduce-motion=false] .player-investigation-dialog[data-command-ribbon] .player-inspection-dialogue {
+    animation:field-actions-enter 140ms ease-out;
+  }
+}
+@keyframes field-actions-enter {from {opacity:.68;translate:0 4px}}
+@keyframes field-confirm-enter {from {opacity:.78;translate:0 6px}}
+
+/* Leave the scene unobstructed during destination decode. The frame and
+   photograph arrive together, independently of the interactive choices. */
+.player-destination-photo[aria-busy=true] {
+  background:transparent; border-color:transparent; box-shadow:none;
+}
+.player-destination-photo[aria-busy=true] > :is(img,canvas) {visibility:hidden;}
+@media (prefers-reduced-motion:no-preference) {
+  .player-shell[data-effective-reduce-motion=false] .player-destination-photo[aria-busy=false] {
+    animation:field-photo-enter 140ms ease-out;
+  }
+}
+@keyframes field-photo-enter {from {opacity:0}}
+
+/* On a short screen the guide can still float above the scene. Its DOM
+   position stays the same so resizing never replaces the focused button. */
+.player-field-command-band[data-guide-band] .field-step-place {display:none}
+.player-field-command-band[data-guide-band] .player-investigation-launch svg {display:none}
+@media (min-width:800px) and (orientation:landscape) {
+  .player-shell [data-field-ribbon] .player-field-command-band[data-guide-band] {
+    gap:1.2%; padding:1.2vh 4%; min-height:17%; background:#0d2033f2;
+    border-top:1px solid #99bed57a; flex-wrap:wrap;
+  }
+  .player-shell [data-field-ribbon] .player-field-command-band[data-guide-band] .field-step-label {
+    position:relative; inset:auto; flex:1 1 31%; max-width:none; min-width:0;
+    box-shadow:none; background:none; padding:.12em .75em; text-align:left;
+    display:grid; gap:.15em .6em; grid-template-columns:minmax(0,1fr) auto;
+    font:600 clamp(14px,min(1.56vw,2.8vh),28px)/1.34 var(--skin-font-ui,system-ui),sans-serif;
+  }
+  .player-shell [data-field-ribbon] .player-field-command-band[data-guide-band] button.field-step-label:is(:hover,:focus-visible) {
+    background:#25465e;outline:2px solid #ffda8c;outline-offset:2px;
+  }
+  .player-field-command-band[data-guide-band] .field-step-place {display:inline}
+  .player-field-command-band[data-guide-band] strong {font-size:.78em;max-width:none;grid-column:1/-1}
+  .player-shell .player-field-command-band[data-guide-band] .field-step-label b {
+    font-size:.75em;color:#ffda8c;padding:0;background:none;
+  }
+  .player-shell [data-field-ribbon] .player-field-command-band[data-guide-band] .player-investigation-launch {
+    flex:0 1 13%; display:inline-flex;justify-content:center;align-items:center;gap:.45em;
+    padding:.56em .32em; min-height:44px; font-size:clamp(15px,min(1.65vw,3vh),30px); border-radius:5px;
+  }
+  .player-field-command-band[data-guide-band] .player-investigation-launch svg {display:block; width:1.07em;height:1.07em;flex:none}
+  .player-shell [data-field-ribbon] .player-field-command-band[data-guide-band] .player-investigation-launch:not([data-investigation-command-appearance]) {
+    background:#204561;color:#f2f8ff;border-color:#608297;
+  }
+  .player-shell [data-field-ribbon] .player-field-command-band[data-guide-band] .player-investigation-launch[data-investigation-next]:not([data-investigation-command-appearance]) {
+    background:#ffda8c;color:#102539;border-color:#ffe3a6;box-shadow:none;
+  }
+  .player-shell [data-field-ribbon][data-pinned-step] .player-field-command-band[data-guide-band] button[data-investigation-next]>span::before {display:none}
+}
+@media (max-width:799px), (orientation:portrait) {
+  .player-choice-surface[data-scene-commands]:has(.player-field-command-band[data-guide-band]) {container-type:size}
+  .player-shell [data-field-ribbon] .player-field-command-band[data-guide-band] .field-step-label {
+    top:calc(100% - 86cqh);bottom:auto;left:3%;max-width:94%;
+  }
+}
+
+/* Make the guided action the first tab stop in the band. The other commands
+   are still reachable, including free inspection and non-guided topics. */
+.player-shell [data-field-ribbon] .player-field-command-band[data-guide-band] .field-step-label[data-primary-step] b {
+  background:#ffda8c;color:#102539;border-radius:5px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;min-height:44px;line-height:1.22;
+  font-size:1em;padding:.45em .8em;max-width:15em;white-space:normal;overflow-wrap:anywhere;
+}
+.player-shell .field-step-label[data-primary-step]:is(:hover,:focus-visible) b {box-shadow:0 0 0 2px #fff5d4;}
+@media (min-width:800px) and (orientation:landscape){
+  .player-shell [data-field-ribbon] .player-field-command-band[data-guide-band] .field-step-label[data-primary-step] {
+    grid-template-columns:minmax(0,1fr) minmax(5.4em,auto);padding-right:0;
+  }
+  .player-field-command-band[data-guide-band] .field-step-label[data-primary-step] strong {grid-column:1}
+  .player-field-command-band[data-guide-band] .field-step-label[data-primary-step] b {grid-column:2;grid-row:1/3;max-width:10em}
+}
+
+.player-shell dialog[data-command-ribbon] button[data-topic-confirm][data-guided-topic] .field-option-step {
+  background:#152f4c;
+  color:#fff4cf;
+  white-space:nowrap;
+}
+.player-shell dialog[data-command-ribbon] button[data-topic-confirm][data-guided-topic]:focus-visible {
+  outline:2px solid #ffdf94;
+  outline-offset:3px;
+}
+
+.field-object-shortcuts[data-names] button:not([data-guided]) > span {
+  display:flex;position:absolute;top:50%;left:50%;transform:translate(
+    clamp(calc(.5em - var(--lead-x)), -50%, calc(100cqw - var(--lead-x) - 100% - .5em)), -50%);
+  border-radius:.3em;padding:.4em .72em;max-width:27cqw;border-color:#b1cadd;
+}
+.field-object-shortcuts[data-names] button:not([data-guided]):is(:hover,:focus-visible) > span {
+  background:#fff0ca;color:#102338;
+}
+
+.field-object-shortcuts[data-beacon] button[data-guided]::before {
+  width:1.36em;height:1.36em;border:.22em solid #172536a8;
+  box-shadow:0 0 0 .1em #fff3c8,0 0 0 .38em #13152160;
+}
+.field-object-shortcuts[data-beacon]:not([data-names]) button[data-guided]:is(:hover,:focus-visible) > span {
+  position:absolute;bottom:58%;color:#fff8df;background:#0a2234ed;
+}
+.player-inspection-line[data-finish] {padding-right:26%;}
+.player-inspection-line[data-finish] i[data-operation] {
+  right:4%;bottom:50%;transform:translateY(50%);max-width:20%;background:#ffdf94;color:#102036;
+  font:700 clamp(13px,2.45cqh,26px)/1.4 var(--skin-font-ui,system-ui),sans-serif;
+  box-sizing:border-box;padding:.4em .78em;border-radius:.2em;overflow-wrap:anywhere;text-align:center;
+}
+.player-inspection-advance:is(:hover,:focus-visible) [data-finish] i[data-operation] {background:#fff0c9;}

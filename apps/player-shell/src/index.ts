@@ -63,3 +63,6 @@ export { live2dMappingError, packLive2dFiles, readLive2dPackage, type Live2dPack
 export { readExternalModelPackage, packModelFiles, type ExternalModelPackage } from "./external-model-package";
 export { spineMappingError } from "./spine-package";
 export { useExternalPortrait } from "./use-external-portrait";
+export { GameplayRegionGrid, gameplayWindowBoxStyle } from "./GameplayRegionGrid";
+export { GameplayActionButton } from "./GameplayActionButton";
+export { ItemBookTile, ItemBookTileBoard, ItemBookTileGrid } from "./ItemBookTile";

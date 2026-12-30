@@ -1,3 +1,8 @@
+import { readStoryEvents, storyEventProblem, type StoryEvent } from "./story-events";
+import { readSharedInventory, sharedInventoryProblem, type SharedInventory } from "./shared-items";
+import { applyWebPlayerAppearance, type WebPlayerAppearance } from "./web-player-appearance";
+import { applyWebAssetSources, includesWebAssetCredit, readWebAssetSources, type WebAssetSourceRecord } from "./web-asset-sources";
+import { applyWebCredits, readWebCredits } from "./web-credits";
 import { applyGalSettingsEdits, GalSettingsError, type GalSettingsEdit, type GalSettingsEditLayer } from "@world-studio/gal-settings";
 import { loadProject, saveProject, semanticHash } from "./codec";
 import { sha256 } from "./sha256";
@@ -5,8 +10,12 @@ import type { CanonicalProject, JsonObject, ProjectFiles } from "./types";
 
 interface CommandBase { readonly commandId: string; readonly expectedRevision: number; }
 export type ProjectCommand =
+  | (CommandBase & { readonly kind: "project.story-events"; readonly events: readonly StoryEvent[] })
+  | (CommandBase & { readonly kind: "project.shared-inventory"; readonly config: SharedInventory })
+  | (CommandBase & { readonly kind: "project.item-command-presentation"; readonly appearance?: WebPlayerAppearance | undefined; readonly assets: readonly JsonObject[]; readonly records: readonly WebAssetSourceRecord[] })
   | (CommandBase & { readonly kind: "chapter.create"; readonly chapterId: string; readonly title: string; readonly index?: number })
   | (CommandBase & { readonly kind: "chapter.rename"; readonly chapterId: string; readonly title: string })
+  | (CommandBase & { readonly kind: "chapter.set-gameplay"; readonly chapterId: string; readonly recipe: JsonObject })
   | (CommandBase & { readonly kind: "chapter.delete"; readonly chapterId: string })
   | (CommandBase & { readonly kind: "chapter.move"; readonly chapterId: string; readonly index: number })
   | (CommandBase & { readonly kind: "scene.create"; readonly chapterId: string; readonly sceneId: string; readonly title: string; readonly index?: number; readonly makeEntry?: boolean })
@@ -83,6 +92,36 @@ function applyOne(project: CanonicalProject, command: ProjectCommand): {project:
     if(!result.hasChanges)throw new NoProjectChangesError("settings edit made no changes");
     return {project:{...project,settings:result.document},changed:project.manifest.projectId};
   }
+  if(command.kind==="project.story-events"){
+    const next={...project,variables:{...project.variables,preservedFields:{...project.variables.preservedFields,storyEvents:command.events}}};
+    const problem=storyEventProblem(next,readStoryEvents(next));
+    if(problem)throw Error(problem);
+    return {project:next,changed:project.manifest.projectId};
+  }
+  if(command.kind==="project.shared-inventory"){
+    const next={...project,variables:{...project.variables,preservedFields:{...project.variables.preservedFields,sharedInventory:command.config}}};
+    const problem=sharedInventoryProblem(next,readSharedInventory(next));
+    if(problem)throw Error(problem);
+    return {project:next,changed:project.manifest.projectId};
+  }
+  if(command.kind==="project.item-command-presentation"){
+    const used=new Set(project.assets.assets.map(asset=>asset.assetId??asset.id));
+    for(const asset of command.assets){
+      if(typeof asset.assetId!=="string"||!ID.test(asset.assetId)||used.has(asset.assetId)||hasId(project,asset.assetId))throw Error("道具插画的标识无效或已被使用。");
+      used.add(asset.assetId);
+    }
+    let next=command.assets.length ? {...project,assets:{...project.assets,assets:[...project.assets.assets,...command.assets]}} : project;
+    if(command.appearance)next=applyWebPlayerAppearance(next,command.appearance);
+    if(command.records.length){
+      next=applyWebAssetSources(next,{schemaVersion:1,records:[...readWebAssetSources(next).records,...command.records]});
+      const credits=readWebCredits(next);
+      let acknowledgements=credits.acknowledgements;
+      for(const {credit} of command.records)if(!includesWebAssetCredit(acknowledgements,credit))
+        acknowledgements=[acknowledgements,credit.trim()].filter(Boolean).join("\n\n");
+      if(acknowledgements!==credits.acknowledgements)next=applyWebCredits(next,{...credits,acknowledgements});
+    }
+    return {project:next,changed:project.manifest.projectId};
+  }
   if(command.kind.endsWith(".create")){const candidate=command.kind==="chapter.create"?command.chapterId:command.kind==="scene.create"?command.sceneId:command.kind==="character.create"?command.character.id:command.kind==="variable.create"?command.variable.id:command.kind==="asset.create"?command.asset.id:undefined;if(typeof candidate==="string"&&hasId(project,candidate))throw new Error(`duplicate ID ${candidate}`);}
   if(command.kind.startsWith("character.")){let nextProject=project;if(command.kind==="character.delete"&&references(project,command.characterId)){if(command.replacementCharacterId===undefined)throw new Error(`referenced entity ${command.characterId}`);if(command.replacementCharacterId===command.characterId||!project.characters.characters.some((item)=>item.id===command.replacementCharacterId))throw new Error(`character ${command.replacementCharacterId} was not found`);nextProject=replaceReferences(project,command.characterId,command.replacementCharacterId) as CanonicalProject;}const result=collectionCommand(nextProject.characters.characters,command,"character");return {project:{...nextProject,characters:{...nextProject.characters,characters:result.items}},changed:result.changed};}
   if(command.kind.startsWith("variable.")){let nextProject=project;if(command.kind==="variable.delete"&&references(project,command.variableId)){if(command.replacementVariableId===undefined)throw new Error(`referenced entity ${command.variableId}`);if(command.replacementVariableId===command.variableId||!project.variables.variables.some((item)=>item.id===command.replacementVariableId))throw new Error(`variable ${command.replacementVariableId} was not found`);nextProject=replaceReferences(project,command.variableId,command.replacementVariableId) as CanonicalProject;}const result=collectionCommand(nextProject.variables.variables,command,"variable");return {project:{...nextProject,variables:{...nextProject.variables,variables:result.items}},changed:result.changed};}
@@ -91,6 +130,11 @@ function applyOne(project: CanonicalProject, command: ProjectCommand): {project:
   const chapterAt="chapterId" in command?project.chapters.findIndex(x=>x.id===command.chapterId):-1;
   if(command.kind.startsWith("chapter.")&&chapterAt<0)throw new Error(`chapter ${"chapterId" in command?command.chapterId:""} was not found`);
   if(command.kind==="chapter.rename")return {project:{...project,chapters:replaceAt(project.chapters,chapterAt,{...project.chapters[chapterAt]!,title:command.title})},changed:command.chapterId};
+  if(command.kind==="chapter.set-gameplay"){
+    const chapter=project.chapters[chapterAt]!;
+    const updated={...chapter,preservedFields:{...chapter.preservedFields,interactiveCaseV1:command.recipe}};
+    return {project:{...project,chapters:replaceAt(project.chapters,chapterAt,updated)},changed:chapter.id};
+  }
   if(command.kind==="chapter.delete"){if(project.chapters[chapterAt]!.scenePaths.length>0)throw new Error(`referenced entity ${command.chapterId}`);return {project:{...project,manifest:{...project.manifest,chapterPaths:project.manifest.chapterPaths.filter((_,i)=>i!==chapterAt)},chapters:project.chapters.filter((_,i)=>i!==chapterAt)},changed:command.chapterId};}
   if(command.kind==="chapter.move")return {project:{...project,manifest:{...project.manifest,chapterPaths:move(project.manifest.chapterPaths,chapterAt,command.index)},chapters:move(project.chapters,chapterAt,command.index)},changed:command.chapterId};
   if(command.kind==="scene.create"){if(chapterAt<0||!ID.test(command.sceneId)||command.title.trim()==="")throw new Error("scene input is invalid");const scenePath=`scenes/${command.sceneId}.json`,scriptPath=`scripts/${command.sceneId}.json`,layoutPath=`layouts/${command.sceneId}.json`;const chapter=project.chapters[chapterAt]!;const sceneIndex=index(command.index,chapter.scenePaths.length);const flatIndex=project.chapters.slice(0,chapterAt).reduce((sum,item)=>sum+item.scenePaths.length,0)+sceneIndex;const nextChapter={...chapter,scenePaths:insert(chapter.scenePaths,scenePath,sceneIndex)};return {project:{...project,manifest:{...project.manifest,...((project.scenes.length===0||command.makeEntry)?{entrySceneId:command.sceneId}:{})},chapters:replaceAt(project.chapters,chapterAt,nextChapter),scenes:insert(project.scenes,{schemaVersion:1,id:command.sceneId,title:command.title,scriptPath,layoutPath},flatIndex),scripts:{...project.scripts,[command.sceneId]:{schemaVersion:1,sceneId:command.sceneId,statements:[]}},layouts:{...project.layouts,[command.sceneId]:{schemaVersion:1,sceneId:command.sceneId,nodes:[]}}},changed:command.sceneId};}

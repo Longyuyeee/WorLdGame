@@ -1,0 +1,166 @@
+/* The list occupies the space assigned by the phone or the journal. The scene never sizes to its contents. */
+.vl-panel[data-vl] {
+  box-sizing:border-box;min-height:0;min-width:0;width:var(--vl-width);height:100%;
+  margin-inline:var(--vl-left) var(--vl-right);padding:6px;display:grid;
+  grid-template-rows:minmax(0,1fr) auto;gap:5px;container-type:size;
+  color:#f3f8fc;background:#102a40;font:500 15px/1.4 system-ui,sans-serif;
+}
+.vl-panel[data-vl] .vl-grid {display:grid;grid-template-columns:repeat(var(--vl-cols),minmax(0,1fr));
+  grid-template-rows:repeat(var(--vl-rows),minmax(0,1fr));gap:min(var(--vl-gap),3.4cqh)}
+.vl-panel[data-vl] button {
+  display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;
+  border:1px solid #ffffff35;border-radius:7px;background:#214359;color:inherit;
+  padding:6px 10px;font:inherit;cursor:pointer;white-space:normal;line-height:1.35;
+}
+.vl-panel[data-vl] .vl-tile {
+  display:flex;gap:6px;align-items:center;justify-content:flex-start;text-align:start;overflow:hidden;
+  width:100%;height:100%;padding:clamp(3px,1.6cqh,12px) clamp(6px,2cqw,14px);border:2px solid transparent;
+}
+.vl-panel[data-vl] .vl-tile>span {display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
+.vl-panel[data-vl] .vl-tile :is(b,small) {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  color:inherit;font:600 clamp(13px,4.6cqh,17px)/1.25 system-ui;overflow:hidden;margin:0}
+.vl-panel[data-vl] .vl-tile small {font-size:clamp(11px,3.7cqh,14px);font-weight:400;-webkit-line-clamp:1}
+.vl-panel[data-vl] .vl-tile[data-unavailable] {border:1px dashed var(--vl-disabled);
+  color:color-mix(in srgb,var(--vl-disabled),white 25%);background:#142637}
+.vl-panel[data-vl] .vl-tile:is([data-vl-current],:hover) {border-color:var(--vl-selected);
+  background:color-mix(in srgb,var(--vl-selected) 21%,#102a40);color:#fff}
+.vl-panel[data-vl] button:focus-visible {outline:2px solid white;outline-offset:-5px}
+.vl-panel[data-vl] .vl-pages {display:flex;align-items:center;justify-content:space-between;color:#c4e9ef;font-size:13px;gap:4px;text-align:center}
+.vl-panel[data-vl] .vl-pages button {min-width:36px;min-height:32px;font-size:21px;padding:0 9px}
+.vl-panel[data-vl] .vl-pages button:disabled {opacity:.42;cursor:default}
+.vl-panel[data-vl] .vl-empty {grid-row:1/-1;display:grid;align-content:center;justify-items:center;padding:10px;overflow:auto;overflow-wrap:anywhere;text-align:center}
+.vl-panel[data-vl] .vl-open {grid-row:1/-1;display:grid;gap:6px;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.vl-panel[data-vl] .vl-open>[data-vl-back]{justify-self:start;color:#ffde9d}
+.vl-panel[data-vl] .vl-scroll {overflow:auto;min-height:0;overflow-wrap:anywhere;overscroll-behavior:contain;padding:8px;
+  display:grid;align-content:start;gap:9px}
+.vl-panel[data-vl] .vl-scroll>strong {font-size:18px}
+.vl-panel[data-vl] .vl-scroll>small {color:#abd4e7}
+.vl-panel[data-vl] .vl-scroll :is(p,small){margin:0;white-space:normal;overflow-wrap:anywhere}
+.vl-panel[data-vl] .vl-scroll button {min-height:38px;padding:7px 12px;white-space:normal;width:auto}
+.vl-panel[data-vl] .vl-scroll button:disabled {opacity:.64;cursor:default}
+.vl-panel[data-vl] .vl-scroll .phone-shifts {position:static;display:grid;align-content:start;gap:8px;height:auto;padding:0;overflow:visible}
+.vl-panel[data-vl] .vl-scroll .phone-shifts .shift-person strong {display:none}
+.vl-panel[data-vl] .vl-scroll .phone-shifts .shift-person{overflow-wrap:anywhere}
+.player-custom-page[data-custom-header]>.player-custom-page-body:has(>.vl-panel) {background:#102a40}
+.player-custom-page[data-custom-header] .vl-panel[data-vl] button[data-keypad-current] {
+  outline:2px solid var(--vl-selected);outline-offset:-2px
+}
+.vl-panel[data-vl] .vl-scroll .phone-shifts .shift-times {overflow:visible;max-height:none}
+.vl-panel[data-vl] .vl-scroll .phone-shifts .shift-times li {white-space:normal}
+.vl-panel[data-vl] .vl-scroll button[data-home-target]:enabled {background:#ffda92;color:#12283a}
+.vl-panel[data-vl] .vl-tile>.activity-mission-photo {width:42px;height:42px;object-fit:cover;flex:none}
+@container (height < 350px) {
+  .vl-panel[data-vl] .vl-tile b {-webkit-line-clamp:1}
+  .vl-panel[data-vl] .vl-tile small {font-size:11px}
+}
+@container (height < 286px) {
+  .vl-panel[data-vl] .vl-tile small {display:none}
+}
+
+.player-custom-page-body>.vl-panel[data-vl] {position:absolute;inset:0}
+.vl-panel[data-vl] .vl-scroll :is([data-phone-action],.mission-info,.journal-action) {
+  display:grid;justify-content:stretch;gap:7px;text-align:start;overflow-wrap:anywhere
+}
+.vl-panel[data-vl] .vl-scroll [data-phone-action] b {color:#ffda92}
+.activity-map .activity-itinerary[data-journal]>.vl-panel[data-vl] {grid-area:list}
+.activity-map .activity-itinerary>.vl-panel .vl-scroll .journal-action {display:flex;flex-wrap:wrap;align-items:center}
+.vl-panel[data-vl] .vl-scroll .journal-action button {background:#214359;color:white}
+@container (width < 360px) {
+  .vl-panel[data-vl] .vl-tile>.activity-mission-photo {width:36px;height:36px}
+  .vl-panel[data-vl][data-columns="2"] .vl-tile {flex-direction:column;align-items:center;text-align:center;justify-content:center}
+  .vl-panel[data-vl][data-columns="2"] .vl-tile>span {max-width:100%}
+  .vl-panel[data-vl]:is([data-rows="1"],[data-rows="2"]) .vl-tile>.activity-mission-photo {width:min(19cqw,13cqh);height:min(19cqw,13cqh)}
+}
+.vl-panel[data-vl] .vl-tile>.activity-mission-photo {
+  border-radius:6px;overflow:hidden;display:grid;place-items:center;background:#142637;align-self:center
+}
+.vl-panel[data-vl] .activity-mission-photo :is(img,canvas) {display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+@container (width < 360px) and (height < 410px) {
+  .vl-panel[data-vl][data-columns="2"]:is([data-rows="3"],[data-rows="4"]) .vl-tile>.activity-mission-photo {display:none}
+}
+@container (height < 275px) {
+  .vl-panel[data-vl] .vl-tile>.activity-mission-photo {width:28px;height:28px}
+}
+.player-activity-board[data-shelf-grid] .activity-shelf-items[data-vl-shelf],
+.player-item-book[data-record-strip] nav[data-vl-record] {
+  width:var(--vl-width);margin-inline:var(--vl-left) var(--vl-right)
+}
+.player-activity-board[data-shelf-grid] .activity-shelf-items[data-vl-shelf] {gap:min(var(--vl-gap),2cqh)}
+.activity-shelf-items[data-vl-shelf]>p {grid-area:1/1/-1/-1;place-self:center;overflow-wrap:anywhere}
+.player-activity-board[data-shelf-grid] [data-vl-shelf] button[data-shelf-item] .shelf-caption strong {
+  display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+.player-activity-board[data-shelf-grid] [data-vl-shelf] button[data-shelf-item][aria-disabled=true],
+.player-item-book[data-record-strip] nav[data-vl-record] .player-record-strip__slots > button[data-vl-readonly] {
+  color:var(--vl-disabled);border:1px dashed var(--vl-disabled);opacity:1
+}
+.player-activity-board[data-shelf-grid] [data-vl-shelf] button[data-shelf-item][data-active],
+.player-item-book[data-record-strip] nav[data-vl-record] .player-record-strip__slots > button:is([aria-pressed=true],[data-record-preview]) {
+  border-color:var(--vl-selected);box-shadow:inset 0 0 0 1px var(--vl-selected);
+  background:color-mix(in srgb,var(--vl-selected) 25%,#0e263b);color:white
+}
+.player-item-book[data-record-strip] nav[data-vl-record] .player-record-strip__slots {
+  display:grid;grid-auto-flow:row;grid-template-columns:repeat(var(--record-columns), minmax(0,1fr));
+  grid-template-rows:repeat(var(--vl-rows),minmax(0,1fr));gap:min(var(--vl-gap),1.5cqh);
+}
+.player-item-book[data-record-strip] nav[data-vl-record] .player-record-strip__slots::before {content:none}
+.player-item-book[data-record-strip] nav[data-vl-record] .player-record-strip__slots>:is(button,span) {
+  grid-column:auto;width:100%;height:clamp(36px,calc(12cqh / var(--vl-rows)),86px)
+}
+.player-item-book[data-record-presentation=belt] nav[data-vl-record] .player-record-strip__slots>:is(button,span) {
+  width:min(100%,9cqh);height:auto
+}
+
+.activity-itinerary[data-missions]>.vl-panel[data-vl] {
+  position:absolute;inset:39% 33% 4% 4%;width:calc(var(--vl-width) * .63);height:auto
+}
+@media (orientation:portrait) {
+  .activity-itinerary[data-missions]>.vl-panel[data-vl] {
+    inset:44% 2% 9%;width:calc(var(--vl-width) * .96)
+  }
+}
+
+.activity-map dialog.activity-itinerary .vl-scroll .mission-info small {font:inherit;display:block;color:#c5e2f4}
+.activity-map dialog.activity-itinerary .vl-scroll .journal-action {padding:12px 0;gap:8px;justify-content:flex-start}
+.activity-map dialog.activity-itinerary .vl-scroll .journal-action button {padding:8px 14px;background:#204866;color:white;border-radius:5px}
+.activity-map dialog.activity-itinerary .vl-scroll .journal-action button.activity-mission-travel {color:#13293b;background:#ffda92}
+.activity-map dialog.activity-itinerary .vl-scroll .journal-action button small {color:inherit;margin-left:8px}
+.activity-map dialog.activity-itinerary .vl-panel[data-vl] .vl-tile span:has(b) {gap:6px}
+.activity-map dialog.activity-itinerary .vl-panel[data-vl] .vl-tile>.activity-mission-photo {width:min(11cqw,18cqh,84px);height:min(11cqw,18cqh,84px)}
+@media (prefers-reduced-motion:no-preference) {
+  .player-shell[data-effective-reduce-motion=false] .player-custom-page[data-phone-motion=slide] .vl-panel>:is(.vl-grid,.vl-open) {animation:phone-page-enter 155ms ease-out}
+  .player-shell[data-effective-reduce-motion=false] .player-custom-page[data-phone-motion=fade] .vl-panel>:is(.vl-grid,.vl-open) {animation:phone-page-fade 150ms ease-out}
+  .player-shell .player-custom-page[data-phone-motion] .vl-panel .activity-phone-home.phone-shifts {animation:none}
+}
+
+.activity-contacts-paper:has(>.vl-panel) {grid-template-rows:minmax(0,1fr)}
+.player-item-book:has([data-vl-record]) .player-item-book__item-copy h3,
+.player-activity-board:has([data-vl-shelf]) .activity-note h2 {overflow-wrap:anywhere}
+.player-item-book[data-record-sheet]:has([data-vl-record]) .player-record-frame>article {max-height:31cqh;overflow:auto}
+.vl-panel[data-vl][data-columns="2"][data-rows="4"] .vl-tile b {-webkit-line-clamp:1}
+.player-activity-board[data-shelf-grid] [data-vl-shelf] button[data-shelf-item] .shelf-caption small {
+  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.player-activity-board[data-shelf-grid] [data-vl-shelf] button[data-shelf-item] .shelf-thumb {max-width:32%;max-height:100%}
+.activity-map dialog.activity-itinerary .vl-panel[data-vl][data-rows="4"] .vl-tile>.activity-mission-photo {max-height:100%;object-fit:cover}
+.vl-panel[data-vl] .vl-tile>span:not([aria-hidden]) {overflow:hidden}
+
+.player-activity-board:has([data-vl-shelf]) [data-select-product] span {
+  display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:23cqw;vertical-align:middle
+}
+.player-activity-board:has([data-vl-shelf]) .activity-note {overflow:auto;overscroll-behavior:contain}
+.player-activity-board:has([data-vl-shelf]) .activity-checkout :is(h2,button) {overflow-wrap:anywhere}
+
+.vl-panel[data-vl="shift-contacts"]:is([data-rows="1"],[data-rows="2"]) .vl-tile small {
+  display:-webkit-box;white-space:pre-line;-webkit-line-clamp:3;line-height:1.36;
+}
+/* On short landscape screens the portrait carries the name and task.
+   Leave both stops and the destination action in view. */
+@container (height < 420px) {
+  .vl-panel[data-vl="shift-contacts"] .vl-scroll {padding:3px 5px;gap:0}
+  .vl-panel[data-vl="shift-contacts"] .vl-scroll > :is(strong,small) {display:none}
+  .vl-panel[data-vl="shift-contacts"] .vl-scroll .phone-shifts {gap:4px}
+  .vl-panel[data-vl="shift-contacts"] .vl-scroll .phone-shifts .shift-person strong {display:inline;font-size:1.15em}
+  .vl-panel[data-vl="shift-contacts"] .vl-scroll .shift-person strong+div {display:inline;margin-left:8px}
+  .vl-panel[data-vl="shift-contacts"] .vl-scroll .phone-shifts .shift-times li {padding:2px 7px}
+}

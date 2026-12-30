@@ -68,7 +68,8 @@ export function NativeContent({children,surface}:{children:ReactNode;surface?:We
 }
 /** One responsive subscription for the player. Changing order never imperatively moves React-owned DOM. */
 export function NativeObjectStructure({screens,children,activeSurfaces,media=noMedia,values=noValues,preview}:{screens:WebPlayerScreens|undefined;children:ReactNode;activeSurfaces?:readonly WebNativeRegionSurface[];media?:readonly PlayerMediaAssetSourceV1[];values?:WebLayoutVariableValues;preview?:NativeContentPreview|undefined}){
- const mobile=useReadingMediaQuery('(max-width:800px), (max-height:480px)'),surfacesKey=activeSurfaces?.join('|'),active=useMemo(()=>surfacesKey===undefined?undefined:new Set(surfacesKey.split('|') as WebNativeRegionSurface[]),[surfacesKey]),value=useMemo(()=>({screens,mobile,media,values,preview,activeSurfaces:active}),[screens,mobile,media,values,preview,active]);
+ const mobile = useReadingMediaQuery(screens ? '(max-width:800px), (max-height:480px)' : null);
+ const surfacesKey=activeSurfaces?.join('|'),active=useMemo(()=>surfacesKey===undefined?undefined:new Set(surfacesKey.split('|') as WebNativeRegionSurface[]),[surfacesKey]),value=useMemo(()=>({screens,mobile,media,values,preview,activeSurfaces:active}),[screens,mobile,media,values,preview,active]);
  return <Context.Provider value={value}><NativeContent>{children}</NativeContent></Context.Provider>;
 }
 export function nativeContentPreviewBlocks(target:EventTarget|null,preview:NativeContentPreview|undefined):boolean {return !!preview&&isWebNativeObjectId(preview.id)&&target instanceof Element&&!!target.closest(`[data-native-object="${preview.id}"]`);}

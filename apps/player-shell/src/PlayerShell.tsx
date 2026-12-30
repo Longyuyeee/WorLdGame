@@ -1,4 +1,33 @@
+import { previewRuntimeItemUseV1 } from "@world-studio/runtime";
+import { caseLocationPresentationOrigin,commandAtChoice,isSharedItemInspectionPointVisible,itemCommandHasHeldItems,itemCommandRoutesForTarget,readSharedInventory,sharedItemHolding,type ItemInspectionRecordResult } from "@world-studio/project-domain";
+import { SharedItemBook, type ItemRecordCursor } from "./SharedItemBook";
+import { ItemResultFeedback, type ItemResultMeterChange, type ReplyPerformance, type ReplyShotPhase } from "./ItemResultFeedback";
+import { resolveItemBookAppearance, feedbackAfterItemUse, formatItemSourceFeedback, hasItemFeedbackText, type ItemFeedbackCue } from "@world-studio/project-domain";
 import type { WebReadingToolbarFlow } from "@world-studio/project-domain";
+import { CaseChoicePrompt, CaseChoiceSurface, caseLocationMenus, testimonyDirection, type OpenCaseLocationMenu } from "./CaseChoiceSurface";
+import type { PlannerDeparture } from "./ActivityWeekPlanner";
+import type { PendingMissionReturn } from "./ActivityMissionSheet";
+import type { ShelfPosition } from "./PagedCounter";
+import { boardPocketActions, resolveRelationship, type WebLayoutVariableAction as PocketVariableAction } from "@world-studio/project-domain";
+import {checkoutBonus,storyBonus,storyRewards} from "./story-receipt";
+import { ActivityBoardView } from "./ActivityBoard";
+import { useMapDeparture } from "./useMapDeparture";
+import { QuestionMaterials } from "./QuestionMaterials";
+import { resolveActivityRoster, activityDate, activityText, readActivityBoard, readActivityCalendar, readBranchInvestigation } from "@world-studio/project-domain";
+import type { TalkDeparture } from "./investigation-topic-return";
+import "./stage-question.css";
+import "./narration-card.css";
+import {CallHandset,IncomingCallView} from "./IncomingCall";
+import { readReadingStatus, readNarrationCard } from "@world-studio/project-domain";
+import { NarrationHeadline } from "./NarrationHeadline";
+import { questionRecordPair, stageQuestionMaterials, readStageQuestionLayout, readTestimonyChoiceBindings, readTestimonyChoiceDisplay, testimonyOptionAction, testimonyShortcuts, type TestimonyAction } from "@world-studio/project-domain";
+import { TestimonyReadingLine } from "./TestimonyReadingLine";
+import { visibleTestimonyNote } from "@world-studio/project-domain";
+import { TestimonyReview, type HeardLine } from "./TestimonyReview";
+import { TestimonyNotebook, TestimonyControls, TestimonyMeter, TestimonyStatus, type TestimonyChoiceControl } from "./TestimonyControls";
+import { ChoiceInterjectionPlayer } from "./ChoiceInterjection";
+import { readChoiceInterjection, type ChoiceInterjection } from "@world-studio/project-domain";
+import { useGameplayLayout } from "./GameplayRegionGrid";
 import { webButtonLookPreviewId, type WebSaveButtonSample } from "@world-studio/project-domain";
 import { useLayoutComponentMotion } from "./use-layout-component-motion";
 import { ReadingToolbarButton } from "./ReadingToolbarButton";
@@ -8,7 +37,8 @@ import {nativeObject} from './native-object';
 import {nativePartStyles,nativePartPreviewBlocks,playerButtonLookStyles} from './native-part-styles';
 import {hasWebReadingViewportLayout,resolveWebReadingDeviceSkin,resolveWebReadingViewportLayout,resolveWebReadingViewportSkin} from '@world-studio/project-domain';
 import {isWebReadingEventSource,type WebReadingEventSource,type ReadingEventSignal,type ReadingEventUsage} from '@world-studio/project-domain';
-import {useConditionalStageClock} from './use-conditional-stage-clock';
+import {useConditionalStageClock,useStageClocks} from './use-conditional-stage-clock';
+import { itemFeedbackStagePresentation, itemResultFadeGain } from "./item-feedback-stage-presentation";
 import {conditionalStagePresentation} from './conditional-stage-presentation';
 import {useReadingEvents} from './use-reading-events';
 import {useReadingEventExecution,type ReadingEventView} from './use-reading-event-execution';
@@ -34,7 +64,8 @@ import "./reading-choice-feedback.css";
 import { PlayerReadingIndicator, readingIndicatorLabel, readingChoiceNumber } from "./PlayerReadingIndicator";
 import { readingGlyphs, readingRevealPlan, readingRevealPhraseMatches, readingPartHasInk, readingTextEntranceStyle, readingTextEntranceTiming, ReadingTextGlyphs } from "./reading-text-reveal";
 import { readingObjectProps, type ReadingObjectPreview } from "./player-reading-objects";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { PosterTitleMenu } from "./PosterTitleMenu";
 import { focusPlayerReturn } from "./PlayerLayoutExcerpt";
 import { releaseAnimationsOnDetach } from "./owned-animations";
 import { storyMotionStyle } from "./story-motion-style";
@@ -60,7 +91,14 @@ import { PlayerPreferencesPanel } from './PlayerPreferencesPanel';
 import { PlayerPublicationTools } from './PlayerPublicationTools';
 import { PlayerCreditsPanel } from './PlayerCreditsPanel';
 import { PlayerVersionPanel } from './PlayerVersionPanel';
+import { createHistoryLogView } from './history-log-view';
+import { historyItemChanges, type HistoryReturnPreview } from './HistoryReturnDialog';
 import { PlayerHistoryContent } from './PlayerHistoryContent';
+import { hasRouteReturn, PlayerRouteMap } from './PlayerRouteMap';
+import { matchesRouteReminder, RouteDepartureDialog } from './RouteDepartureDialog';
+import { PlayerStoryStartDialog } from './PlayerStoryStartDialog';
+import './stage-reading-polish.css';
+import { makePlayerRouteBookmark, type PlayerRouteBookmark } from './player-route-bookmarks';
 import { cycleHistoryPanelFocus } from './history-panel-focus';
 import { historyChoiceSelections } from './history-reading-context';
 import { historyVoiceReferences } from './history-voice';
@@ -71,6 +109,7 @@ import { cancelPlayerAudioRequest, requestPlayerAudioPlayback, cancelPlayerMedia
 import { attachPlayerAudioClip, disposePlayerAudioClip, preparePlayerAudioClip, replayPlayerAudioClip } from './player-audio-clip';
 import { playerAudioFailureHint, playerAudioHasFailure } from './audio-failure';
 import { PlayerCharacterImage } from "./PlayerCharacterImage";
+import { ForegroundCharacterPlane } from "./ForegroundCharacterPlane";
 import { DeferredAtlasImage } from "./DeferredAtlasImage";
 import {
   createGalSettingsApplicationV1,
@@ -89,6 +128,7 @@ import {
   createPlayerCore,
   canEnterPlayerCoreReplayV1,
   createPlayerCoreSnapshotV1,
+  restartPlayerCoreWithProgress,
   configurePlayerCoreLocaleV1,
   configurePlayerCoreHistoryPolicyV1,
   dispatchPlayerCoreIntentV1,
@@ -98,7 +138,7 @@ import {
   type PlayerCorePlaybackPolicyV1,
   type PlayerCoreIntentV1
 } from "@world-studio/player-core";
-import { derivePlayerStagePresentationV1, type PlayerMediaAssetSourceV1, type PlayerStageAudioV1 } from "./player-presentation-adapter";
+import { derivePlayerStagePresentationV1, type PlayerMediaAssetSourceV1, type PlayerStageAudioV1, type PlayerStagePresentationV1 } from "./player-presentation-adapter";
 import { PlayerBackground } from "./PlayerBackground";
 import { PlayerStageEffects,type StageEffectPreview } from "./PlayerStageEffects";
 import type { BackgroundTransitionPreview } from "./background-transition";
@@ -111,7 +151,8 @@ import { awaitPlayerBackupValue } from './backup-operation';
 import { resolvePlayerLocalizedMediaV1 } from "./player-localized-media";
 import { EXTERNAL_PORTRAIT_MIMES, externalPortraitOf, layeredPortraitBindings, layeredPortraitDefaults, layeredPortraitOf, portraitMouthCues } from "@world-studio/project-domain";
 import { usePortraitLineClock } from "./use-character-face";
-import { parsePlayerRichTextV1, resolvePlayerTypographyV1 } from "./player-typography";
+import { resolvePlayerTypographyV1 } from "./player-typography";
+import { OrderedReadingText, PlayerRichText } from "./OrderedReadingText";
 import { usePlayerSkinFonts } from "./use-player-skin-fonts";
 import { playerSkinStyle } from "./player-skin";
 import { playerScreenProps } from "./player-screen-skin";
@@ -154,15 +195,25 @@ import "./player-skin.css";
 import "./player-screen-skin.css";
 import "./player-skin-images.css";
 import { useSkinButtonFeedback } from "./use-skin-button-feedback";
+import { frameActor } from "@world-studio/project-domain";
+import { readingBar, readingPanelStyle } from "./reading-frame";
+import { primeReadingArtwork, restoredArtwork, upcomingPortraits } from "./reading-artwork";
+import "./reading-frame.css";
+import type { SystemAction } from "@world-studio/project-domain";
+import { ListProvider } from "./VariableList";
+import { SystemMenu, SystemConfirmation, SystemLoadWait } from "./SystemMenu";
 import { PlayerDialogueIdentity } from "./PlayerDialogueIdentity";
 import { captureBrowserSavePreview } from "./browser-save-preview";
 import { saveReadingExcerpt } from "./save-reading-excerpt";
-import { PlayerLayoutBox, PlayerLayoutComponents, usePlayerLayout } from "./PlayerLayout";
+import "./contextual-stage-buttons.css";
+import { choiceButtonNeedsInlinePlacement } from "./player-layout";
+import { resolveWebLayoutConditions } from "@world-studio/project-domain";
+import { PlayerLayoutBox, PlayerLayoutComponents, usePlayerLayout, type LayoutContextAction } from "./PlayerLayout";
 import type { LayoutStatePreview } from "./layout-component-appearance";
 import { webLayoutVariableValues, type WebLayoutVariableValues } from "@world-studio/project-domain";
-import { applyWebLayoutVariableActions, planWebLayoutInteraction, type WebLayoutComponent } from "@world-studio/project-domain";
-import { canApplyPlayerCoreLayoutVariablesV1 } from "@world-studio/player-core";
-import { webLayoutActions, webLayoutIsAdditional, webLayoutIsCollectionAction, WEB_ADDITIONAL_LAYOUT_LABELS, WEB_LAYOUT_COLLECTION_VIEWS, type WebAdditionalLayoutSurface, type WebLayoutAction, type WebLayoutCollectionAction } from "@world-studio/project-domain";
+import { applyWebLayoutVariableActions, planWebLayoutInteraction, type WebLayoutComponent, type WebLayoutInteraction } from "@world-studio/project-domain";
+import { applyPlayerCoreItemUseV1, canApplyPlayerCoreLayoutVariablesV1 } from "@world-studio/player-core";
+import { webLayoutActions, webLayoutInteractionContinues, webLayoutIsAdditional, webLayoutIsCollectionAction, webLayoutLocationMenu, WEB_ADDITIONAL_LAYOUT_LABELS, WEB_LAYOUT_COLLECTION_VIEWS, type WebAdditionalLayoutSurface, type WebLayoutAction, type WebLayoutCollectionAction } from "@world-studio/project-domain";
 import { PlayerPanelRegion, usePlayerPanelLayout, type PlayerLayoutPanel } from "./PlayerPanelLayout";
 import "./player-skin-template.css";
 // Load after the legacy page templates so opted-in viewport layouts keep their geometry.
@@ -172,7 +223,10 @@ import "./player-reading-objects.css";
 import "./reading-text-effects.css";
 import "./reading-object-details.css";
 
-export interface PlayerEditorPreviewOptions {readonly sceneRange?:SceneRangePreview; readonly appearanceFlow?:boolean; readonly appearanceSample?:AppearanceFlowSample; readonly initialSaveIntent?:"save"|"load"; readonly initialSavePosition?: {view: "manual" | "auto" | "quick" | "checkpoint" | "backup"; page: 0 | 1}; readonly saveLookSample?:WebSaveButtonSample; readonly nativeContentPreview?:NativeContentPreview; readonly initialCustomPage?:string; readonly initialCustomListItem?:import("@world-studio/project-domain").CustomItemOrigin; readonly characterPlayback?:CharacterPlaybackCommand; readonly readingLineContext?:import("@world-studio/project-domain").WebReadingMotionContext;readonly readingLineBase?:"native"|"base"; readonly readingLineDraft?:boolean; readonly ignoreReadingLineOverrides?:boolean;readonly useProjectTextReveal?:boolean; readonly readingTimingPreview?: ReadingTimingPreview; readonly stageEffectPreview?:StageEffectPreview; readonly backgroundTransitionPreview?: BackgroundTransitionPreview; readonly autoStart: boolean; readonly readingObject?: ReadingObjectPreview; readonly readingObjectPicking?: boolean; readonly initialPanel?: WebPlayerScreenId; readonly initialAdditionalView?: Exclude<WebAdditionalLayoutSurface, "additional">; readonly layoutComponentState?: LayoutStatePreview; readonly layoutMotionPaused?: boolean; readonly layoutVariableValues?: WebLayoutVariableValues; readonly layoutVariablePreviewToken?: string; readonly readingEventTrace?: boolean; readonly readingEventStory?: boolean; }
+export interface PlayerEditorPreviewOptions {
+  /** Display only. The isolated choice snippet has no restock scenes or real destinations. */
+  readonly activityTrial?: {sceneId:string; choiceId:string; board:import("@world-studio/project-domain").ActivityBoard};
+  readonly itemFeedback?: ItemFeedbackCue; readonly itemFeedbackItem?: Pick<import("@world-studio/project-domain").SharedItem,"name"|"detail"|"image">; readonly sceneRange?:SceneRangePreview; readonly appearanceFlow?:boolean; readonly appearanceSample?:AppearanceFlowSample; readonly initialSaveIntent?:"save"|"load"; readonly initialSavePosition?: {view: "manual" | "auto" | "quick" | "checkpoint" | "backup"; page: 0 | 1}; readonly saveLookSample?:WebSaveButtonSample; readonly nativeContentPreview?:NativeContentPreview; readonly initialCustomPage?:string; readonly initialCustomListItem?:import("@world-studio/project-domain").CustomItemOrigin; readonly characterPlayback?:CharacterPlaybackCommand; readonly readingLineContext?:import("@world-studio/project-domain").WebReadingMotionContext;readonly readingLineBase?:"native"|"base"; readonly readingLineDraft?:boolean; readonly ignoreReadingLineOverrides?:boolean;readonly useProjectTextReveal?:boolean; readonly readingTimingPreview?: ReadingTimingPreview; readonly stageEffectPreview?:StageEffectPreview; readonly backgroundTransitionPreview?: BackgroundTransitionPreview; readonly autoStart: boolean; readonly readingObject?: ReadingObjectPreview; readonly readingObjectPicking?: boolean; readonly initialPanel?: WebPlayerScreenId; readonly initialAdditionalView?: Exclude<WebAdditionalLayoutSurface, "additional">; readonly layoutComponentState?: LayoutStatePreview; readonly layoutMotionPaused?: boolean; readonly layoutVariableValues?: WebLayoutVariableValues; readonly layoutVariablePreviewToken?: string; readonly readingEventTrace?: boolean; readonly readingEventStory?: boolean; }
 
 export interface PlayerShellProps {
   readonly project: CanonicalProject;
@@ -215,12 +269,6 @@ export interface WorldPlayerPreviewCaptureV1 {
   readonly version: "1.0.0";
   readonly owner: "player-host-compositor";
   capture(request: WorldPlayerPreviewCaptureRequestV1): Promise<WorldPlayerPreviewCaptureResultV1 | null>;
-}
-
-function PlayerRichText({ text, locale }: { readonly text: string; readonly locale: string }) {
-  return <>{parsePlayerRichTextV1(text).map((segment, index) => segment.kind === "text"
-    ? <Fragment key={`text:${index}`}>{segment.text}</Fragment>
-    : <ruby key={`ruby:${index}`} lang={locale}>{segment.base}<rp>（</rp><rt>{segment.annotation}</rt><rp>）</rp></ruby>)}</>;
 }
 
 export function PlayerSavePreview({ projectId, slot, store }: { readonly projectId: string; readonly slot: WorldPlayerSaveSummaryV3 | undefined; readonly store: WorldPlayerSaveStoreV3 }) {
@@ -281,10 +329,16 @@ function storePlayerLocalePreference(projectId: string, locale: string): void {
 }
 
 const EMPTY_MEDIA_ASSETS: readonly PlayerMediaAssetSourceV1[] = [];
+function isSceneSound({dataset}: HTMLAudioElement) {
+  return Boolean(dataset.sceneVoiceOwner || dataset.audioBus?.startsWith('scene-voice-mark:')
+    || (dataset.audioBus === 'sfx' && dataset.clipFrom !== undefined));
+}
+
 export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_MEDIA_ASSETS, onRetryMedia, hostActivity = "active", platform = "web", saveStore, recoveryStore, previewCapture, now = Date.now, playbackPolicy = DEFAULT_WORLD_PLAYER_PLAYBACK_POLICY_V1, memoryPressureRequest, onReleaseIdleResources, editorPreview }: PlayerShellProps) {
   const characterPreviewStage=useRef<HTMLDivElement>(null);
   useCharacterPlaybackPreview(characterPreviewStage,editorPreview?.characterPlayback,editorPreview?.layoutVariablePreviewToken,project.manifest.projectId,hostActivity!=="active");
   const liveReadingTiming = useReadingTimingPreview(editorPreview?.readingTimingPreview, editorPreview?.layoutVariablePreviewToken, project.manifest.projectId);
+  const questRewards=useMemo(()=>storyRewards(project),[project]);
   const projectAppearance = useMemo(() => readWebPlayerAppearance(project), [project]);
   const { style: flowStyle, picking: flowPicking } = useAppearanceFlowStyle(!!editorPreview?.appearanceFlow, editorPreview?.layoutVariablePreviewToken, project.manifest.projectId);
   const storedAppearance = flowStyle ? flowStyle.appearance : projectAppearance;
@@ -296,12 +350,18 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   ]}} : project,[project,flowStyle?.assets]);
   const libraryOnly = editorPreview?.readingLineBase ?? storedAppearance?.skin?.libraryOnly;
   const appearance = libraryOnly === "native" && !liveReadingTiming ? null : storedAppearance;
+  const storyStarts = appearance?.storyStarts;
+  const startFirst = appearance?.newGameEntry === "first";
   const baseSkin = libraryOnly && !liveReadingTiming ? undefined : appearance?.skin;
   const skin = useMemo(() => baseSkin && liveReadingTiming?.value ? { ...baseSkin, readingObjects: { ...baseSkin.readingObjects, text: liveReadingTiming.value.object } } : baseSkin, [baseSkin, liveReadingTiming?.value?.object]);
   const nativeScreens = skin?.screens ?? storedAppearance?.skin?.screens;
+  const gameplayLayouts = storedAppearance?.skin?.gameplayLayouts;
+  const routeMapSettings = storedAppearance?.skin?.routeMap;
   const coverAllowed = appearance !== null && webPlayerCoverAssets(styleProject).some(asset => String(asset.assetId ?? asset.id) === appearance.coverAssetId);
   const cover = coverAllowed ? mediaAssets.find(asset => asset.assetId === appearance?.coverAssetId && ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType)) : undefined;
   const [failedCover, setFailedCover] = useState<string | null>(null);
+  const [loadedBackdrop, setLoadedBackdrop] = useState<string | null>(null);
+  const releaseBackdrop = useCallback(()=>setLoadedBackdrop(null), []);
   const personal = usePlayerPreferences(project.manifest.projectId, !editorPreview, editorPreview?.appearanceSample?.preferences);
   const effectiveMuted = !!editorPreview || personal.preferences.muted;
   const baseSettings = useMemo(() => createGalSettingsApplicationV1(project.settings, platform), [platform, project.settings]);
@@ -325,6 +385,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const [state, setState] = useState(initialScene.state);
   const [rangeCompleted,setRangeCompleted]=useState(false);
   const [conditionalEpoch,setConditionalEpoch]=useState(0);
+  const lastTalk = useMemo<{ current:TalkDeparture | null }>(() => ({ current:null }), [project, conditionalEpoch]);
   const [sceneRestore,setSceneRestore]=useState<{epoch:number;position:ScenePlaybackPosition}|undefined>();
   const restoredVoiceOwner=useRef<string|undefined>(undefined);
   const [readingEventTimeline,setReadingEventTimeline]=useState<{usage?:ReadingEventUsage}>({});
@@ -334,6 +395,11 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const replayArchive = usePlayerReplayArchive(state, setState, !editorPreview);
   const liveState = useRef(state);
   liveState.current = state;
+  const itemFeedbackSequence = useRef(0);
+  const lastVisibleStage = useRef<PlayerStagePresentationV1 | null>(null);
+  const [itemFeedback, setItemFeedback] = useState<{ id: number; runtime: NonNullable<PlayerCoreState["runtimeState"]>;
+    cue: ItemFeedbackCue; outgoingStage?: PlayerStagePresentationV1 | null; dismissed?: boolean; meterChange?: ItemResultMeterChange; sourceItemId?: string; usedItemId?: string; returnOptionId?: string } | null>(() =>
+    editorPreview?.itemFeedback && state.runtimeState ? { id: 0, runtime: state.runtimeState, cue: editorPreview.itemFeedback, ...(editorPreview.itemFeedback.look?.dialogue?.meterTrailMs ? {meterChange:{label:"预览量表",before:3,after:2,maximum:3}} : {}) } : null);
   const [layoutVariablePending, setLayoutVariablePending] = useState(false), [layoutVariableMessage, setLayoutVariableMessage] = useState("");
   const layoutVariableController = useRef<AbortController | null>(null);
   const [layoutPreviewValues, setLayoutPreviewValues] = useState<WebLayoutVariableValues>({});
@@ -350,6 +416,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const [audioAttempts, setAudioAttempts] = useState<Readonly<Record<string, number>>>({});
   const [mediaGeneration, setMediaGeneration] = useState(0);
   const [imageAttempt, setImageAttempt] = useState(0);
+  const mapCover=useRef<HTMLCanvasElement>(null);
   const imageGeneration = `${mediaGeneration}:${imageAttempt}`;
   const [imageReadiness, setImageReadiness] = useState<Record<string, string>>({});
   const reportImage = useCallback((key: string, status: string) => setImageReadiness(current => {
@@ -368,10 +435,38 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const [textRevealBypassed, setTextRevealBypassed] = useState(false);
   const [textRevealOffset, setTextRevealOffset] = useState(0);
   const textRevealClock = useRef({ startedAt: 0, offset: 0 });
-  const compactReading = useCompactReadingLayout();
-  const readingMobileDevice=useReadingMediaQuery("(max-width: 800px), (max-height: 480px)");
   const reducedReadingMotion = useReadingMediaQuery('(prefers-reduced-motion: reduce)');
+  const sharedInventory = useMemo(() => readSharedInventory(project), [project]);
+  const [itemCall,setItemCall]=useState<{requestId:string;optionId:string;revision:number;commandId?:string;retryItem?:string;questionItem?:string}|null>(null);
+  const itemSubmitted=useRef(false);
+  const lastGuardedClick = useRef<{ x: number; y: number; time: number; route?: boolean } | null>(null);
+  function repeatedGuardedClick(event: { detail: number; clientX: number; clientY: number }) {
+    const prior = lastGuardedClick.current;
+    return event.detail > 0 && prior && (performance.now() - prior.time < 350 || (prior.route && event.detail > 1)) &&
+      Math.hypot(event.clientX - prior.x, event.clientY - prior.y) < 12;
+  }
+  const recordCursor = useRef<{ scope: string; cursor: ItemRecordCursor } | null>(null);
+  const [showItemBook, setShowItemBook] = useState(false);
   const [readingMenuOpen, setReadingMenuOpen] = useState(editorPreview?.initialPanel === 'menu');
+  const systemMenu = skin?.systemMenu;
+  const [bookOrigin, setBookOrigin] = useState<{call: typeof itemCall} | null>(null);
+  const moreReturn = useRef<HTMLElement | null>(null);
+  const [systemPage, setSystemPage] = useState<SystemAction>();
+  const [systemFocus, setSystemFocus] = useState<SystemAction>();
+  const systemHome = !!systemMenu && readingMenuOpen && !showItemBook && systemPage !== "more";
+  const restoreHub = useCallback((...actions: SystemAction[]) => {
+    if (systemPage === "more" && !actions.includes("more")) {
+      moreReturn.current = actions.includes("preferences") ? infoTrigger.current
+        : actions.includes("history") ? historyDialogTrigger.current : saveDialogTrigger.current;
+      setReadingMenuOpen(true);
+      return true;
+    }
+    if (!systemPage || !actions.includes(systemPage)) return false;
+    setSystemFocus(systemPage);
+    setSystemPage(undefined);
+    setReadingMenuOpen(true);
+    return true;
+  }, [systemPage]);
   const [customTrail,setCustomTrail]=useState<readonly string[]>(()=>editorPreview?.initialCustomPage?[editorPreview.initialCustomPage]:[]);
   const customPageOpen=customTrail.length>0, customPageTrigger=useRef<HTMLButtonElement|null>(null);
   const closeCustomPages=useCallback(()=>setCustomTrail([]),[]);
@@ -392,6 +487,10 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const [skipSpeed, setSkipSpeed] = useState<WorldPlayerSkipSpeedV1>(() => playbackPolicy.skip?.defaultSpeed ?? DEFAULT_WORLD_PLAYER_PLAYBACK_POLICY_V1.skip.defaultSpeed);
   const [videoPolicyStopReason, setVideoPolicyStopReason] = useState<"none" | "unreadBoundary">("none");
   const [historyPanelOpen, setHistoryPanelOpen] = useState(editorPreview?.initialPanel === 'history');
+  const [logView, setLogView] = useState(createHistoryLogView);
+  const [historyView, setHistoryView] = useState<'log' | 'route'>('log');
+  const [routeReturnIssue, setRouteReturnIssue] = useState(false);
+  const [routeBookmarks, setRouteBookmarks] = useState<readonly PlayerRouteBookmark[]>([]);
   const historySelections = useMemo(() => historyPanelOpen ? historyChoiceSelections(state.historySession) : undefined, [historyPanelOpen, state.historySession]);
   const historyVoices = useMemo(() => historyPanelOpen ? historyVoiceReferences(state.historySession) : undefined, [historyPanelOpen, state.historySession]);
   const [additionalContentOpen, setAdditionalContentOpen] = useState(editorPreview?.initialPanel === 'additional');
@@ -423,6 +522,9 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const saveDialogTrigger = useRef<HTMLElement | null>(null);
   const publicationBackupReturn = useRef<{ projectId: string; menu: boolean; manager: boolean; panels: HTMLDetailsElement[] } | null>(null);
   const historyDialogTrigger = useRef<HTMLElement | null>(null);
+  const frameHistoryButton = useRef<HTMLButtonElement>(null);
+  const historyFromFrame = useRef(false);
+  const restoreHistoryFocus = useRef(false);
   const titleSaveTrigger = useRef<HTMLButtonElement | null>(null);
   const titlePreferencesTrigger = useRef<HTMLButtonElement | null>(null);
   const titleAdditionalContentTrigger = useRef<HTMLButtonElement | null>(null);
@@ -431,10 +533,19 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const [recoveryOperation, setRecoveryOperation] = useState<"scanning" | "idle" | "available" | "ready" | "loaded" | "error">("scanning");
   const [recoveryMessage, setRecoveryMessage] = useState("正在检查恢复记录…");
   const [recoveryErrorAction, setRecoveryErrorAction] = useState<"clear" | "retry" | "load" | null>(null);
-  const [newStoryConfirmation, setNewStoryConfirmation] = useState(false);
+  const [newStoryConfirmation, setNewStoryConfirmation] = useState<Extract<PlayerCoreIntentV1, { kind: "primary" | "start-at" }> | null>(null);
+  const [storyStartsOpen, setStoryStartsOpen] = useState(false);
+  const storyStartOrigin = useRef<HTMLElement | null>(null);
   const [recoveryScanAttempt, setRecoveryScanAttempt] = useState(0);
   const recoveryGeneration = useRef(0);
   const choiceButtons = useRef<Array<HTMLButtonElement | null>>([]);
+  const phoneShortcutPin = useRef<HTMLButtonElement | null>(null);
+  const missionReturn=useRef<PendingMissionReturn|null>(null);
+  const plannerDeparture = useRef<PlannerDeparture | null>(null);
+  const shelfPosition = useRef<ShelfPosition["current"]>(undefined);
+  const investigationLauncher = useRef<HTMLButtonElement>(null);
+  const investigationDialog = useRef<HTMLDialogElement>(null);
+  const openLocationMenu = useRef<OpenCaseLocationMenu>(null);
   const choiceSpacePress=useRef<{element:HTMLButtonElement;optionId:string;key:string}|null>(null);
   const choiceFeedbackRoot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -475,20 +586,23 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const historyVoiceOwner = useRef<{ element: HTMLAudioElement | null; resume: boolean } | null>(null);
   const [historyVoicePlaying, setHistoryVoicePlaying] = useState(false);
   const [, refreshAudioTransport] = useState(0);
-  const audioActivity = useRef({ hostActivity, skipActive: skipMode !== null });
-  audioActivity.current = { hostActivity, skipActive: skipMode !== null };
+  const panelPaused = !!(artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen);
+  const revealPaused = panelPaused || hostActivity !== 'active';
+  const audioActivity = useRef({ hostActivity, panelPaused, skipActive: skipMode !== null });
+  audioActivity.current = { hostActivity, panelPaused, skipActive: skipMode !== null };
   const audioFailed = useCallback((element: HTMLAudioElement, error?: unknown) => {
     if (!element.isConnected || audioElements.current.get(element.dataset.audioBus ?? '') !== element) return;
     element.dataset.playerPlayback = 'error';
     element.dataset.audioFailureCode = String(element.error?.code ?? (error instanceof DOMException && error.name === 'NotSupportedError' ? 4 : 0));
     if (element.dataset.audioBus === 'voice') { element.dataset.voiceFailed = 'true'; setVoicePlaying(false); notifyPlayerAutoVoiceFailure(element); }
     const id = element.dataset.assetId;
-    if (id) setMediaErrors(current => current.includes(id) ? current : [...current, id]);
+    if (id && !element.dataset.itemResultSound) setMediaErrors(current => current.includes(id) ? current : [...current, id]);
     refreshAudioTransport(revision => revision + 1);
   }, []);
   const requestAudio = useCallback((element: HTMLAudioElement, reason: "resuming" | "resuming-after-skip" = "resuming") => {
     const isCurrent = () => element.isConnected && audioElements.current.get(element.dataset.audioBus ?? "") === element
       && audioActivity.current.hostActivity === "active" && !audioActivity.current.skipActive && element.dataset.shouldPlay === 'true'
+      && !(audioActivity.current.panelPaused && isSceneSound(element))
       && element.dataset.sceneVoicePendingSeek !== 'true'
       && !(element.dataset.sceneVoiceOwner && element.dataset.voiceCompleted === 'true')
       && !playerAudioHasFailure(element)
@@ -510,6 +624,11 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     if (!element || !element.isConnected || audioElements.current.get('voice') !== element) return;
     if (playerAudioHasFailure(element)) { delete element.dataset.historyVoiceInterrupted; element.dataset.playerPlayback = 'error'; refreshAudioTransport(value => value + 1); return; }
     if (element.ended || element.dataset.voiceCompleted === 'true') return;
+    if (element.dataset.panelHeld) {
+      delete element.dataset.historyVoiceInterrupted;
+      element.dataset.playerPlayback = 'panel-paused';
+      return;
+    }
     if (owner.resume && audioActivity.current.hostActivity === 'active' && settingsApplication.audio.resumeAfterInterruption) requestAudio(element);
     else { element.dataset.playerPlayback = 'paused-by-policy'; refreshAudioTransport(value => value + 1); }
   }, [requestAudio, settingsApplication.audio.resumeAfterInterruption]);
@@ -555,8 +674,71 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   useEffect(()=>()=>recoverySessionRunner.releaseIdle(),[recoverySessionRunner]);
   useEffect(()=>{if(hostActivity!=="active"){sessionRunner.releaseIdle();recoverySessionRunner.releaseIdle();}},[hostActivity,sessionRunner,recoverySessionRunner]);
   useEffect(()=>{if(memoryPressureRequest!==undefined){sessionRunner.releaseIdle();recoverySessionRunner.releaseIdle();}},[memoryPressureRequest,sessionRunner,recoverySessionRunner]);
+  const currentItemFeedback = itemFeedback?.runtime === state.runtimeState ? itemFeedback : null;
+  const shownSourceFeedback = useRef(new WeakSet<object>());
+  useLayoutEffect(() => {
+    const receipt = state.itemSourceFeedback, runtime = state.runtimeState;
+    if (!receipt || shownSourceFeedback.current.has(receipt)) return;
+    shownSourceFeedback.current.add(receipt);
+    if (!runtime || skipMode !== null || state.status === "error" || editorPreview?.itemFeedback) return;
+    const source = sharedInventory.sources.find((row) => row.id === receipt.sourceId);
+    const item = source && sharedInventory.items.find((row) => row.id === source.item);
+    const authored = source?.feedback?.[receipt.status];
+    if (!authored || !item) return;
+    const cue = formatItemSourceFeedback(authored, item.name, receipt);
+    const id = ++itemFeedbackSequence.current;
+    const outgoingStage = cue.look?.replyShot ? lastVisibleStage.current : null;
+    setItemFeedback(previous => previous?.runtime === runtime ? previous : { id, runtime, cue, sourceItemId:item.id, outgoingStage });
+  }, [editorPreview?.itemFeedback, sharedInventory, skipMode, state.itemSourceFeedback, state.runtimeState, state.status]);
+  const itemFeedbackSuspended = readingMenuOpen || savePanelOpen || historyPanelOpen || preferencesOpen ||
+    additionalContentOpen || customPageOpen || artworkView || hostActivity !== "active" || layoutVariablePending;
+  const visibleItemFeedback = currentItemFeedback && !currentItemFeedback.dismissed && hasItemFeedbackText(currentItemFeedback.cue) ? currentItemFeedback : null;
+  const receiptItem = visibleItemFeedback?.cue.look?.showItemCard && (editorPreview?.itemFeedbackItem ?? sharedInventory.items.find(item => item.id === (visibleItemFeedback.usedItemId ?? visibleItemFeedback.sourceItemId)));
+  const resultDialogOpen = !itemFeedbackSuspended && visibleItemFeedback?.cue.look?.acknowledgement === true;
+  const resultActionButton = useRef<HTMLButtonElement>(null);
+  const [shotProgress, setShotProgress] = useState<{ id: number; phase: ReplyShotPhase } | null>(null);
+  const feedbackId = visibleItemFeedback?.id;
+  const [replyPerformance, setReplyPerformance] = useState<{ id:number; reply:ReplyPerformance }>();
+  const trackReply = useCallback((reply: ReplyPerformance | undefined) => {
+    setReplyPerformance(feedbackId !== undefined && reply ? {id:feedbackId, reply} : undefined);
+  }, [feedbackId]);
+  const activeReply = replyPerformance && replyPerformance.id === feedbackId ? replyPerformance.reply : undefined;
+  const trackShot = useCallback((phase: ReplyShotPhase) => {
+    if (feedbackId !== undefined) setShotProgress(previous => previous?.id === feedbackId && previous.phase === phase ? previous : { id: feedbackId, phase });
+  }, [feedbackId]);
+  const shot = visibleItemFeedback?.cue.look?.replyShot;
+  const quietShot = reducedReadingMotion || settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing;
+  const leadIn = visibleItemFeedback?.cue.look?.dialogue?.leadInMs;
+  const shotPhase = (shot || leadIn) && !quietShot ? (shotProgress && shotProgress.id === feedbackId ? shotProgress.phase :
+    visibleItemFeedback?.cue.look?.interjection ? "intro" : shot && shot.motion !== "cut" ? "leave" : leadIn ? "hold" : "reply") : undefined;
+  const holdOutgoing = shotPhase === "intro" || shotPhase === "leave";
+  const beforeSpeech = !!leadIn && !quietShot && shotPhase !== "reply";
+  const resultStage = currentItemFeedback?.cue.stage;
+  const resultClock = useStageClocks(!holdOutgoing && resultStage && currentItemFeedback ? [{ id: "item", key: String(currentItemFeedback.id),
+    times: [0, ...resultStage.cues.map(cue => cue.at)] }] : [], !itemFeedbackSuspended).item;
+  useEffect(() => {
+    if (itemFeedback && !currentItemFeedback) {
+      const id = itemFeedback.id;
+      setItemFeedback(previous => previous?.id === id ? null : previous);
+    }
+  }, [itemFeedback, currentItemFeedback]);
   const snapshot = useMemo(() => createPlayerCoreSnapshotV1(state), [state]);
-  const layoutVariableValues = webLayoutVariableValues(project.variables.variables, { ...webLayoutVariableValues(project.variables.variables, state.runtimeState?.variables), ...(editorPreview?.readingEventStory?{}:editorPreview?.layoutVariableValues), ...(editorPreview && !editorPreview.readingEventStory ? layoutPreviewValues : {}) });
+  const routeMap = routeMapSettings?.enabled && !snapshot.sceneReplay.active ? routeMapSettings : undefined;
+  const historyEntryLabel = routeMap?.openFirst ? routeMap.title : "历史";
+  function openHistory(trigger: HTMLElement | null, action: "history" | "readingLog" | "routeMap" = "history") {
+    if (action === "routeMap" && !routeMap) return;
+    setLogView(createHistoryLogView());
+    historyDialogTrigger.current = trigger;
+    historyFromFrame.current = !!trigger && trigger === frameHistoryButton.current;
+    if (action === "readingLog") {
+      setHistoryView("log");
+      setRouteReturnIssue(false);
+    } else setHistoryView(action === "routeMap" || routeMap?.openFirst ? "route" : "log");
+    setReadingMenuOpen(false);
+    setHistoryPanelOpen(true);
+  }
+  const savedRouteBookmarks = routeMap?.bookmarks && routeBookmarks.length ? routeBookmarks : undefined;
+  const layoutVariableValues = useMemo(() => webLayoutVariableValues(project.variables.variables, { ...webLayoutVariableValues(project.variables.variables, state.runtimeState?.variables), ...(editorPreview?.readingEventStory?{}:editorPreview?.layoutVariableValues), ...(editorPreview && !editorPreview.readingEventStory ? layoutPreviewValues : {}) }), [project.variables.variables, state.runtimeState?.variables, editorPreview, layoutPreviewValues]);
   const layoutVariableKey = JSON.stringify(layoutVariableValues);
   useEffect(() => {
     const token = editorPreview?.layoutVariablePreviewToken;
@@ -580,12 +762,27 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const buildStopInstructionIds = state.artifacts?.playerPlaybackPolicy.stopInstructionIds ?? [];
   const saveCoordinator = useMemo(() => saveStore === undefined ? undefined : new WorldPlayerSaveWriteCoordinatorV1(saveStore), [saveStore]);
   const recoveryCoordinator = useMemo(() => recoveryStore === undefined ? undefined : new WorldPlayerRecoveryWriteCoordinatorV1(recoveryStore), [recoveryStore]);
-  const content = snapshot.presentation;
-  const currentEndingId = content.kind === "ending" && !snapshot.sceneReplay.active ? content.endingId : null;
+  const pendingItems=state.runtimeState?.pendingChoice;
+  const itemActions=useMemo(()=>commandAtChoice(sharedInventory.commands??[],pendingItems?.sceneId??"",pendingItems?.instructionId??""),[sharedInventory,pendingItems?.sceneId,pendingItems?.instructionId]);
+  const originalContent=snapshot.presentation;
+  useEffect(()=>{
+    if (originalContent.kind==="title" || sessionRead.pending || savePanelOpen || hostActivity!=="active"){plannerDeparture.current=null;missionReturn.current=null;}
+  },[originalContent.kind,sessionRead.pending,savePanelOpen,hostActivity]);
+  useEffect(()=>{plannerDeparture.current=null;missionReturn.current=null;shelfPosition.current=undefined;},[project.manifest.projectId]);
+  useEffect(()=>{if (sessionRead.pending || originalContent.kind==="title") shelfPosition.current=undefined;},[sessionRead.pending,originalContent.kind]);
+  const heard=useRef(new Map<string,Map<number,HeardLine>>());
+  const [review,setReview]=useState<{trigger:HTMLElement|undefined;entries:HeardLine[];snapshot:string|null}>();
+  useEffect(()=>{heard.current.clear();setReview(undefined);},[project.manifest.projectId,conditionalEpoch]);
+  useEffect(()=>{if(originalContent.kind==="title"){heard.current.clear();setReview(undefined);}},[originalContent.kind]);
+  const readStatements = useRef(new Map<string, string>());
+  useEffect(() => { readStatements.current.clear(); }, [project.manifest.projectId]);
+  useEffect(() => { if (originalContent.kind === "title") readStatements.current.clear(); }, [originalContent.kind]);
+  const editingChoiceLook=!!editorPreview?.readingObjectPicking || !!editorPreview?.readingObject;
+  const currentEndingId = originalContent.kind === "ending" && !snapshot.sceneReplay.active ? originalContent.endingId : null;
   const currentEndingRecorded = currentEndingId !== null && snapshot.additionalContent.endingItems.some(row => row.endingId === currentEndingId && row.unlocked);
-  const choiceSkin = skin ?? (content.kind === "choice" && storedAppearance?.skin?.readingObjects ? storedAppearance.skin : undefined);
-  const lineSceneId=state.runtimeState?.cursor.sceneId,lineTextId=content.kind==="dialogue" || content.kind==="narration"?content.textId:undefined,lineSpeakerId=content.kind==="dialogue"?content.speakerId:null;
-  const rangeBlocked=!!sceneRange&&(initialScene.blocked||lineSceneId!==sceneRange.sceneId||content.kind==='choice'||content.kind==='ending'||content.kind==='error'||content.kind==='barrier');
+  const choiceSkin = skin ?? (originalContent.kind === "choice" && storedAppearance?.skin?.readingObjects ? storedAppearance.skin : undefined);
+  const lineSceneId=state.runtimeState?.cursor.sceneId,lineTextId=originalContent.kind==="dialogue" || originalContent.kind==="narration"?originalContent.textId:undefined,lineSpeakerId=originalContent.kind==="dialogue"?originalContent.speakerId:null;
+  const rangeBlocked=!!sceneRange&&(initialScene.blocked||lineSceneId!==sceneRange.sceneId||originalContent.kind==='choice'||originalContent.kind==='ending'||originalContent.kind==='error'||originalContent.kind==='barrier');
   const rangeFrozen=rangeCompleted||rangeBlocked;
   audioActivity.current.skipActive=skipMode!==null||rangeFrozen;
   const restorePosition=sceneRange?.position??(sceneRestore?.epoch===conditionalEpoch?sceneRestore.position:undefined);
@@ -593,8 +790,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   useEffect(()=>{
     if(sceneRestore&&(sceneRestore.epoch!==conditionalEpoch||sceneRestore.position.sceneId!==lineSceneId))setSceneRestore(undefined);
   },[sceneRestore,conditionalEpoch,lineSceneId]);
-  const readingPresentationCursor = useMemo(() => { const history = state.historySession; let cursor = history?.cursor ?? 0; while (cursor > 0 && history?.entries[cursor - 1]?.input?.kind === "variablesChanged") cursor--; return cursor; }, [state.historySession]);
-  const baseReadingSkin=useMemo(()=>{const raw=storedAppearance?.skin;if(content.kind==="choice" && choiceSkin)return choiceSkin;if(editorPreview?.readingLineDraft && raw)return skin ?? {...defaultWebPlayerSkin(),...(raw.readingObjects?{readingObjects:raw.readingObjects}:{}),...(raw.readingDevices?{readingDevices:raw.readingDevices}:{})};if(editorPreview?.ignoreReadingLineOverrides || !lineSceneId || !lineTextId)return skin??(raw?.readingDevices?{...defaultWebPlayerSkin(),readingDevices:raw.readingDevices}:undefined);const scope={sceneId:lineSceneId,textId:lineTextId},local=webReadingLinePerformance(raw,scope),speaker=webReadingSpeakerPerformance(raw,lineSpeakerId);if(!skin && !local && !speaker && !raw?.readingDevices)return undefined;const base=skin ?? {...defaultWebPlayerSkin(),...(raw?.readingDevices?{readingDevices:raw.readingDevices}:{}),...(raw?.readingLinePerformances?{readingLinePerformances:raw.readingLinePerformances}:{}),...(raw?.readingSpeakerPerformances?{readingSpeakerPerformances:raw.readingSpeakerPerformances}:{})},resolved=resolveWebReadingPerformanceSkin(base,scope,lineSpeakerId);if(!resolved.readingLinePerformances?.length && !resolved.readingSpeakerPerformances?.length)return resolved;const objects={...resolved.readingObjects};for(const target of ["dialogue","name","indicator"] as const)objects[target]={...objects[target],motion:resolveWebReadingEnsembleMotion(resolved,target)};return {...resolved,readingObjects:objects};},[skin,choiceSkin,content.kind,storedAppearance?.skin,lineSceneId,lineTextId,lineSpeakerId,editorPreview?.ignoreReadingLineOverrides,editorPreview?.readingLineDraft]);
+  const readingPresentationCursor = useMemo(() => { const history = state.historySession; let cursor = history?.cursor ?? 0; while (cursor > 0 && history?.entries[cursor - 1]?.input?.kind === "variablesChanged" && !history.entries[cursor - 1]?.event) cursor--; return cursor; }, [state.historySession]);
+  const baseReadingSkin=useMemo(()=>{const raw=storedAppearance?.skin;if(originalContent.kind==="choice" && choiceSkin)return choiceSkin;if(editorPreview?.readingLineDraft && raw)return skin ?? {...defaultWebPlayerSkin(),...(raw.readingObjects?{readingObjects:raw.readingObjects}:{}),...(raw.readingDevices?{readingDevices:raw.readingDevices}:{})};if(editorPreview?.ignoreReadingLineOverrides || !lineSceneId || !lineTextId)return skin??(raw?.readingDevices?{...defaultWebPlayerSkin(),readingDevices:raw.readingDevices}:undefined);const scope={sceneId:lineSceneId,textId:lineTextId},local=webReadingLinePerformance(raw,scope),speaker=webReadingSpeakerPerformance(raw,lineSpeakerId);if(!skin && !local && !speaker && !raw?.readingDevices)return undefined;const base=skin ?? {...defaultWebPlayerSkin(),...(raw?.readingDevices?{readingDevices:raw.readingDevices}:{}),...(raw?.readingLinePerformances?{readingLinePerformances:raw.readingLinePerformances}:{}),...(raw?.readingSpeakerPerformances?{readingSpeakerPerformances:raw.readingSpeakerPerformances}:{})},resolved=resolveWebReadingPerformanceSkin(base,scope,lineSpeakerId);if(!resolved.readingLinePerformances?.length && !resolved.readingSpeakerPerformances?.length)return resolved;const objects={...resolved.readingObjects};for(const target of ["dialogue","name","indicator"] as const)objects[target]={...objects[target],motion:resolveWebReadingEnsembleMotion(resolved,target)};return {...resolved,readingObjects:objects};},[skin,choiceSkin,originalContent.kind,storedAppearance?.skin,lineSceneId,lineTextId,lineSpeakerId,editorPreview?.ignoreReadingLineOverrides,editorPreview?.readingLineDraft]);
   const performanceEntryKey=`${project.manifest.projectId}:${conditionalEpoch}:${lineSceneId}:${lineTextId}:${readingPresentationCursor}`;
   const customPages=skin?.layout?.pages??[],activeCustomPage=customPages.find(p=>p.id===customTrail.at(-1)&&p.layout.enabled);
   const emitPerformanceEvent=(source:WebReadingEventSource,detail?:string)=>{
@@ -622,12 +819,18 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     };
     window.addEventListener('message',receive);return()=>window.removeEventListener('message',receive);
   },[editorPreview?.layoutVariablePreviewToken,editorPreview?.readingEventStory,project.manifest.projectId,project.variables.variables]);
-  const readingEvents=useReadingEvents(project.manifest.projectId,(editorPreview?.readingLineDraft||editorPreview?.ignoreReadingLineOverrides)?[]:storedAppearance?.skin?.readingEvents??[],{entryKey:performanceEntryKey,sceneId:lineSceneId??'',textId:lineTextId??'',speakerId:lineSpeakerId,reading:content.kind==='dialogue'||content.kind==='narration'},layoutVariableValues,performanceSignal,readingEventTimeline,!!editorPreview?.readingEventTrace);
+  const readingEvents=useReadingEvents(project.manifest.projectId,(editorPreview?.readingLineDraft||editorPreview?.ignoreReadingLineOverrides)?[]:storedAppearance?.skin?.readingEvents??[],{entryKey:performanceEntryKey,sceneId:lineSceneId??'',textId:lineTextId??'',speakerId:lineSpeakerId,reading:originalContent.kind==='dialogue'||originalContent.kind==='narration'},layoutVariableValues,performanceSignal,readingEventTimeline,!!editorPreview?.readingEventTrace);
   const readingEventUsage=readingEvents.state.usage;
   const savedEventUsage=Object.keys(readingEventUsage).length?readingEventUsage:undefined;
-  const recoveryProgressKey=JSON.stringify([snapshot.runtimeStateHash,savedEventUsage]);
+  const recoveryProgressKey=JSON.stringify([snapshot.runtimeStateHash,savedEventUsage,savedRouteBookmarks]);
   const mediaSignature = useMemo(() => mediaAssets.map((asset) => `${asset.assetId}\0${asset.mimeType}\0${asset.url}`).join("\x01"), [mediaAssets]);
-  const presentedTextId = content.kind === "dialogue" || content.kind === "narration" ? content.textId : null;
+  const presentedTextId = originalContent.kind === "dialogue" || originalContent.kind === "narration" ? originalContent.textId : null;
+  const narrationCard = originalContent.kind === "narration" && lineSceneId && !editorPreview?.readingObjectPicking
+    ? readNarrationCard(project, lineSceneId, originalContent.textId) : undefined;
+  const lineStatus=lineSceneId && lineTextId && !editorPreview?.readingObjectPicking
+    ? readReadingStatus(project,lineSceneId,lineTextId) : undefined;
+  const phoneLine=narrationCard?.phoneSource ? readStageQuestionLayout(project,narrationCard.phoneSource) : undefined;
+
   const localizedMedia = useMemo(
     () => resolvePlayerLocalizedMediaV1(snapshot.localization.selectedLocale, snapshot.localization.sourceLocale, presentedTextId, project.assets.assets, mediaAssets),
     [mediaAssets, mediaSignature, presentedTextId, project.assets.assets, snapshot.localization.selectedLocale, snapshot.localization.sourceLocale]
@@ -638,16 +841,22 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const conditionalStage=conditionalStagePresentation(snapshot.effects.active,state.runtimeState,conditionalRules,readingEvents.state,conditionalClocks,localizedMedia.stageSources);
   const readingEventResult=useMemo(()=>{if(!readingEvents.reports.some(r=>r.active))return {skin:baseReadingSkin,appliedIds:[],conflicts:[]};const resolved=resolveReadingEvents(baseReadingSkin??defaultWebPlayerSkin(),storedAppearance?.skin?.readingEvents??[],conditionalStage.readingState);return {...resolved,skin:resolved.appliedIds.length?resolved.skin:baseReadingSkin};},[baseReadingSkin,storedAppearance?.skin,readingEvents.state,JSON.stringify(conditionalStage.readingState)]);
   const readingViewportRule = useReadingViewportRule(skin?.readingViewportRules);
+  // Without a device override the same scene scales in CSS. Avoid rebuilding
+  // the stage and native controls at a breakpoint that changes no settings.
+  const readingDevices = readingEventResult.skin?.readingDevices;
+  const readingMobileDevice = useReadingMediaQuery(readingDevices ? "(max-width: 800px), (max-height: 480px)" : null);
   const readingSkin = useMemo(() => readingEventResult.skin
     ? resolveWebReadingViewportSkin(resolveWebReadingDeviceSkin(readingEventResult.skin, readingMobileDevice ? "mobile" : "desktop"), readingViewportRule)
     : undefined, [readingEventResult.skin, readingMobileDevice, readingViewportRule]);
   const readingToolbar = storedAppearance?.skin?.readingToolbar;
   const buttonLooks=storedAppearance?.skin?.buttonLooks;
   const titleStartRef=useRef<HTMLButtonElement>(null);
+  const titleResumeRef=useRef<HTMLButtonElement>(null);
+  const titleLatestRef=useRef<HTMLButtonElement>(null);
   const actionPreview=editorPreview?.layoutComponentState;
   const titleDemo=actionPreview?.componentId===webButtonLookPreviewId("titleStart")?actionPreview:undefined;
   const actionLookReduced=settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing || reducedReadingMotion || !!editorPreview?.layoutMotionPaused;
-  useLayoutComponentMotion(titleStartRef,buttonLooks?.titleStart?.feedback,!actionLookReduced && hostActivity==="active" && content.kind==="title" && !preferencesOpen && !savePanelOpen,titleDemo?.state??"normal",false,false,titleDemo?.motionPreview);
+  useLayoutComponentMotion(titleStartRef,buttonLooks?.titleStart?.feedback,!actionLookReduced && hostActivity==="active" && originalContent.kind==="title" && !preferencesOpen && !savePanelOpen,titleDemo?.state??"normal",false,false,titleDemo?.motionPreview);
   const actionLookCss=useMemo(()=>buttonLooks?playerButtonLookStyles(buttonLooks,mediaAssets):"",[buttonLooks,mediaAssets]);
   const toolbarViewportRule = useReadingViewportRule(readingToolbar?.rules);
   const effectiveToolbarRule = useMemo(() => toolbarViewportRule
@@ -659,7 +868,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     preview: editorPreview?.layoutComponentState,
     reducedMotion: settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing || reducedReadingMotion || !!editorPreview?.layoutMotionPaused,
   };
-  const readingToolbarPatch = ["dialogue", "narration", "choice"].includes(content.kind) ? effectiveToolbarRule?.patch : undefined;
+  const readingToolbarPatch = ["dialogue", "narration", "choice"].includes(originalContent.kind) ? effectiveToolbarRule?.patch : undefined;
   const readingToolbarFlow = readingToolbarPatch?.["toolbar.flow"] as WebReadingToolbarFlow | undefined;
   const readingToolbarGap = readingToolbarPatch?.["toolbar.gap"] as number | undefined;
   const readingToolbarJustify = readingToolbarPatch?.["toolbar.justify"] as "start" | "center" | "end" | undefined;
@@ -673,9 +882,9 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       :additionalContentOpen?'附加内容':historyPanelOpen?'阅读记录':readingMenuOpen?'阅读菜单':artworkView?'欣赏画面':'';
     if(panel)return {kind:'overlay',key:`panel:${panel}`,label:panel};
     if(activeCustomPage)return {kind:'overlay',key:`page:${activeCustomPage.id}`,label:activeCustomPage.name};
-    if(content.kind==='dialogue'||content.kind==='narration')return {kind:'line',key:performanceEntryKey,label:location(content.text)};
-    if(content.kind==='choice')return {kind:'choice',key:performanceEntryKey,label:`分支 · ${location(content.prompt)}`,choices:content.options};
-    if(content.kind==='ending')return {kind:'ending',key:performanceEntryKey,label:editorPreview.readingEventStory?`结局 · ${content.name}`:'试演片段结束'};
+    if(originalContent.kind==='dialogue'||originalContent.kind==='narration')return {kind:'line',key:performanceEntryKey,label:location(originalContent.text)};
+    if(originalContent.kind==='choice')return {kind:'choice',key:performanceEntryKey,label:`分支 · ${location(originalContent.prompt)}`,choices:originalContent.options};
+    if(originalContent.kind==='ending')return {kind:'ending',key:performanceEntryKey,label:editorPreview.readingEventStory?`结局 · ${originalContent.name}`:'试演片段结束'};
     return {kind:'transit',key:performanceEntryKey,label:scene||'当前剧情'};
   })():null;
   const lastChoiceInput=useMemo(()=>{
@@ -692,23 +901,197 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     projectId:project.manifest.projectId,rules:conditionalRules,state:readingEvents.state,
     attempts:readingEvents.attempts,reports:readingEvents.reports,signal:performanceSignal,view:eventView,choiceOption:lastChoiceInput,stage:conditionalStage});
 
-  const layoutSurface = content.kind === "title" ? "title" : "reading";
-  const readingLayoutEligible = content.kind === "dialogue" || content.kind === "narration";
+  const layoutSurface = originalContent.kind === "title" ? "title" : "reading";
+  const readingLayoutEligible = originalContent.kind === "dialogue" || originalContent.kind === "narration";
   const toolbarGeometry = readingLayoutEligible && hasWebReadingViewportLayout(toolbarViewportRule);
   const readingPage = useMemo(() => resolveWebReadingViewportLayout(
     readingSkin ?? (toolbarGeometry ? defaultWebPlayerSkin() : undefined),
     readingLayoutEligible ? effectiveToolbarRule : readingViewportRule,
   ), [readingSkin, toolbarGeometry, readingLayoutEligible, effectiveToolbarRule, readingViewportRule]);
   const readingViewportLayout = readingLayoutEligible && !!readingSkin && hasWebReadingViewportLayout(readingViewportRule);
-  const layoutPage = content.kind === "title" ? skin?.layout?.title : readingLayoutEligible || content.kind === "choice" ? readingPage : undefined;
+  const sharedButtonPage=useMemo(()=>{
+    if(!readingPage || !sharedInventory.readingButton)return readingPage;
+    return {...readingPage,components:readingPage.components.map(c=>{
+      if(c.id!==sharedInventory.readingButton || c.kind!=="button")return c;
+      const {navigation:_navigation,interaction:_interaction,...look}=c;
+      return {...look,action:"menu" as const};
+    })};
+  },[readingPage,sharedInventory.readingButton]);
+  const layoutPage = originalContent.kind === "title" ? skin?.layout?.title : readingLayoutEligible || originalContent.kind === "choice" ? sharedButtonPage : undefined;
   const { layout: resolvedLayout, probe: layoutProbe } = usePlayerLayout(layoutPage, layoutSurface);
   const standaloneToolbarGeometry = toolbarGeometry && !readingViewportLayout && !readingSkin?.layout?.reading.enabled;
+  const pendingChoiceScene = state.runtimeState?.pendingChoice?.sceneId;
+  const pendingChoiceInstruction = state.runtimeState?.pendingChoice?.instructionId;
+  type PendingInterjection = {cue:ChoiceInterjection; runtime:typeof state.runtimeState; intent:Extract<PlayerCoreIntentV1,{kind:"select-choice"}>;
+    source:PlayerInputSource; trigger:HTMLElement | undefined; project:typeof project};
+  const [interjection, setInterjection] = useState<PendingInterjection | null>(null);
+  const interjectionLock = useRef<PendingInterjection | null>(null);
+  const [departure, setDeparture] = useState<Omit<PendingInterjection, "cue"> & { label: string }>();
+  useLayoutEffect(() => {
+    if (departure && (departure.runtime !== state.runtimeState || departure.project !== project)) setDeparture(undefined);
+  }, [departure, project, state.runtimeState]);
+  useLayoutEffect(() => {
+    if (interjection && (interjection.runtime !== state.runtimeState || interjection.project !== project)) {
+      interjectionLock.current = null;
+      setInterjection(null);
+    }
+  }, [interjection, state.runtimeState, project]);
+  const questionAnswerReturn = useRef<HTMLButtonElement | null>(null);
+  const stageQuestion = useMemo(() => pendingChoiceScene && pendingChoiceInstruction
+    ? readStageQuestionLayout(project, { sceneId: pendingChoiceScene, choiceId: pendingChoiceInstruction }) : undefined,
+    [project, pendingChoiceScene, pendingChoiceInstruction]);
+  const testimonyProfiles = gameplayLayouts?.testimony;
+  const testimonyLayout = useGameplayLayout("testimony", testimonyProfiles);
+  const testimonyByOption = useMemo(() => {
+    const actions = new Map<string, TestimonyAction>();
+    if (editingChoiceLook || editorPreview?.layoutMotionPaused || originalContent.kind !== "choice" ||
+      !pendingChoiceScene || !pendingChoiceInstruction) return actions;
+    const authored = readTestimonyChoiceBindings(project, { sceneId: pendingChoiceScene, choiceId: pendingChoiceInstruction });
+    for (const [action, optionId] of Object.entries(authored)) actions.set(optionId, action as TestimonyAction);
+    if (actions.size || !testimonyProfiles) return actions;
+    for (const option of originalContent.options) {
+      const action = testimonyOptionAction(pendingChoiceScene, option.optionId);
+      if (action) actions.set(option.optionId, action);
+    }
+    return actions;
+  }, [project, editingChoiceLook, editorPreview?.layoutMotionPaused, originalContent, pendingChoiceScene, pendingChoiceInstruction, testimonyProfiles]);
+  const testimonyKeys = useMemo(() => testimonyShortcuts(testimonyProfiles), [testimonyProfiles]);
+  const presentationOption = caseLocationPresentationOrigin(pendingChoiceScene)?.optionId;
+  const contextualChoices = useMemo(() => {
+    const bindings = new Map<string, string>();
+    const claimed = new Set<string>();
+    if (originalContent.kind === "choice" && !editingChoiceLook && !editorPreview?.layoutMotionPaused) {
+      for (const { component } of resolvedLayout?.components ?? []) {
+        if (component.kind !== "button" || (!component.itemCommandIds?.length && !component.choiceBindings?.length)) continue;
+        if (!component.navigation && webLayoutLocationMenu(component.action)) continue;
+        const condition = resolveWebLayoutConditions(component.conditions, layoutVariableValues);
+        if (!condition.visible || !condition.enabled) continue;
+        const target = component.choiceBindings?.find(binding =>
+          binding.sceneId === pendingChoiceScene && binding.choiceId === pendingChoiceInstruction,
+        );
+        const option = originalContent.options.find(row => {
+          if (row.disabled || claimed.has(row.optionId)) return false;
+          if (testimonyByOption.has(row.optionId)) return false;
+          const command = itemActions.get(row.optionId);
+          if (row.optionId === presentationOption && !command) return false;
+          if (target) return row.optionId === target.optionId;
+          return command && component.itemCommandIds?.includes(command.id);
+        });
+        if (!option) continue;
+        bindings.set(component.id, option.optionId);
+        claimed.add(option.optionId);
+      }
+    }
+    return bindings;
+  }, [originalContent, editingChoiceLook, editorPreview?.layoutMotionPaused, resolvedLayout, layoutVariableValues, itemActions, pendingChoiceScene, pendingChoiceInstruction, presentationOption, testimonyByOption]);
+  const readingCommand = readingLayoutEligible && !editingChoiceLook && !rangeFrozen
+    ? sharedInventory.commands?.find(command =>
+        command.lines?.some(line => line.sceneId === lineSceneId && line.stepId === state.currentEvent?.instructionId) &&
+        (command.mode === "browse" || !command.empty || command.empty === "open" ||
+          itemCommandHasHeldItems(command, sharedInventory.items, item => sharedItemHolding(item, layoutVariableValues).quantity > 0)))
+    : undefined;
+  const readingCommandButton = readingCommand && resolvedLayout?.components.find(({ component }) => {
+    if (!component.itemCommandIds?.includes(readingCommand.id)) return false;
+    if (!component.navigation && webLayoutLocationMenu(component.action)) return false;
+    const condition = resolveWebLayoutConditions(component.conditions, layoutVariableValues);
+    return condition.visible && condition.enabled;
+  })?.component.id;
+  const claimedOptions = useMemo(() => new Set(contextualChoices.values()), [contextualChoices]);
+  const menuOption = !editingChoiceLook && originalContent.kind === "choice"
+    ? originalContent.options.find(o => !claimedOptions.has(o.optionId) && itemActions.get(o.optionId)?.trigger === "menu" && !o.disabled &&
+      !testimonyByOption.has(o.optionId))
+    : undefined;
+  const lineRecord = readingCommand?.lineShortcut && !readingCommandButton ? readingCommand : undefined;
+  const menuCommand = menuOption ? itemActions.get(menuOption.optionId) : readingCommandButton || lineRecord ? undefined : readingCommand;
+  const activeCommand = itemCall?.commandId
+    ? readingCommand?.id === itemCall.commandId ? readingCommand : undefined
+    : itemCall && itemCall.requestId === pendingItems?.requestId ? itemActions.get(itemCall.optionId) : undefined;
+  const recordScope = JSON.stringify([project.manifest.projectId, snapshot.runtimeStateHash, itemCall?.requestId, activeCommand?.id]);
+  const content = useMemo(() => originalContent.kind !== "choice" || editingChoiceLook ||
+    (!itemActions.size && !claimedOptions.size && !originalContent.options.some(option => option.optionId === presentationOption)) ? originalContent : {
+    ...originalContent,
+    options: originalContent.options.flatMap((option, index) => {
+      if (option === menuOption || claimedOptions.has(option.optionId)) return [];
+      const command = itemActions.get(option.optionId);
+      if (option.optionId === presentationOption && !command && !testimonyByOption.has(option.optionId)) return [];
+      return [{...option, sourceIndex: option.sourceIndex ?? index, label: command?.label ?? option.label}];
+    }),
+  }, [originalContent, editingChoiceLook, itemActions, menuOption, claimedOptions, presentationOption, testimonyByOption]);
+  const routeGuide = routeMap?.presentation === "chart" && routeMap.bookmarks &&
+    (content.kind === "choice" || content.kind === "narration" || content.kind === "dialogue")
+    ? routeMap.markers.find(row => row.sceneId === state.runtimeState?.cursor.sceneId)?.guide : undefined;
+  const completion = routeGuide?.complete;
+  const goalIndex = completion && content.kind === "choice" && completion.choiceId === pendingChoiceInstruction
+    ? content.options.findIndex(option => option.optionId === completion.optionId && !option.disabled) : -1;
+  const activeGuide = goalIndex < 0 ? routeGuide : undefined;
+  const routeKey = useRef<HTMLButtonElement>(null);
+  const routeMarked = useMemo(() => {
+    if (activeGuide?.action !== "place" || !routeBookmarks.length || !state.historySession) return false;
+    const checkpoint = state.historySession.checkpoints[state.historySession.cursor];
+    if (!checkpoint || !routeBookmarks.some(mark => mark.revision === checkpoint.state.stateRevision)) return false;
+    const { fingerprint } = makePlayerRouteBookmark(checkpoint.state);
+    return routeBookmarks.some(mark => mark.fingerprint === fingerprint);
+  }, [activeGuide, routeBookmarks, state.historySession]);
+  const suggestPlace = activeGuide?.action === "place" && !routeMarked && !!routeMap?.openFirst;
+  const canUseMark = useMemo(() => activeGuide?.action === "return" && snapshot.history && state.historySession &&
+    hasRouteReturn(snapshot.history, state.historySession, routeBookmarks),
+    [activeGuide, snapshot.history, state.historySession, routeBookmarks]);
+  const guideLabel = routeMap?.bookmarks && routeMap.openFirst && activeGuide
+    ? activeGuide.action === "return" ? (canUseMark ? "用" + routeMap.bookmarks.name + "返回" : "找回路线")
+      : routeMarked ? routeMap.bookmarks.name + "已放置" : "放置" + routeMap.bookmarks.name
+    : undefined;
+  const guidePrompt = goalIndex >= 0 && completion ? completion.prompt : routeMarked ? activeGuide?.placedPrompt : undefined;
+  const choicePrompt = content.kind === "choice" ? activityText(guidePrompt ?? content.prompt, layoutVariableValues) : "";
+  const testimonyActions = useMemo(() => {
+    const actions = new Map<TestimonyAction, TestimonyChoiceControl>();
+    if (testimonyByOption.size && content.kind === "choice") content.options.forEach((option, index) => {
+      const action = testimonyByOption.get(option.optionId);
+      if (!action) return;
+      const stored = actions.get(action);
+      if (!stored || stored.option.disabled && !option.disabled) actions.set(action, { index, option });
+    });
+    return actions;
+  }, [testimonyByOption, content]);
+  const testimonyDisplay = useMemo(() => testimonyActions.size && pendingChoiceScene && pendingChoiceInstruction
+    ? readTestimonyChoiceDisplay(project, { sceneId: pendingChoiceScene, choiceId: pendingChoiceInstruction }) : undefined,
+    [project, pendingChoiceScene, pendingChoiceInstruction, testimonyActions.size]);
+  const recordHeard=useCallback(()=>{
+    if (!testimonyDisplay?.reviewGroup) return;
+    const key=JSON.stringify([testimonyDisplay.reviewGroup,testimonyDisplay.total]);
+    const group=heard.current.get(key) ?? new Map<number,HeardLine>();
+    group.set(testimonyDisplay.line,{display:testimonyDisplay,text:choicePrompt});
+    heard.current.set(key,group);
+    return group;
+  },[testimonyDisplay,choicePrompt]);
+  useEffect(()=>{if(!testimonyDisplay?.reading) recordHeard();},[recordHeard,testimonyDisplay]);
   const componentLayout = content.kind === "choice" || standaloneToolbarGeometry ? null : resolvedLayout;
+  const posterTitle = content.kind === "title" && !!skin?.title.composition && !componentLayout;
+  const TitleMenuGroup = posterTitle ? PosterTitleMenu : Fragment;
+  // A pending check has no actions. Reserve the recovery panel for actual decisions
+  // so a fast storage response cannot resize the title art or move the start button.
+  const checkingRecovery = !!recoveryStore && recoveryOperation === "scanning" && !recoveryCandidate && !newStoryConfirmation;
+  const latestSlot = saveSlots.slice().sort((a, b) => b.savedAtEpochMilliseconds - a.savedAtEpochMilliseconds || a.slotId.localeCompare(b.slotId))[0];
+  const latestSlotCompatible = latestSlot !== undefined && (latestSlot.buildId === state.artifacts?.manifest.buildId || state.compatibleSaveBuildIds.includes(latestSlot.buildId));
+  const checkingSlots = !!saveStore && !savePanelOpen && saveList.phase === "loading";
+  // A recent save replaces the start action as the default. Avoid a one-frame target swap.
+  const systemTitle = !!systemMenu && content.kind === "title" && !componentLayout && !editorPreview;
+  const titlePending = systemTitle && (checkingRecovery || (checkingSlots && !saveList.timedOut));
+  const logo = posterTitle && skin.title.logoAssetId ? mediaAssets.find(asset => asset.assetId === skin.title.logoAssetId) : undefined;
+  const titleForeground = posterTitle ? skin.title.foreground : undefined;
+  const titleForegroundUrl = titleForeground && mediaAssets.find(asset => asset.assetId === titleForeground.assetId)?.url;
+  const [brokenLogo, setBrokenLogo] = useState("");
+  useEffect(() => {
+    if ((posterTitle || systemTitle) && !titlePending && !editorPreview && hostActivity === "active" && recoveryOperation !== "scanning" &&
+        (document.activeElement === document.body || document.activeElement === fullscreen.element.current)) {
+      const resume=titleResumeRef.current ?? (systemTitle && latestSlotCompatible ? titleLatestRef.current : null);
+      const entry=(systemMenu || skin?.title.composition==="stack") && resume && !resume.disabled ? resume : titleStartRef.current;
+      entry?.focus({preventScroll:true});
+    }
+  }, [posterTitle, editorPreview, hostActivity, recoveryOperation, fullscreen.element, skin?.title.composition, systemMenu, systemTitle, titlePending, latestSlotCompatible]);
+  const stageComponentRows = componentLayout?.components ?? (content.kind === "choice"
+    ? resolvedLayout?.components.filter(row => row.component.kind === "meter" && row.component.meter?.showDuringChoices)
+    : undefined);
   const toolbarBox = layoutSurface === "reading" && content.kind !== "choice" ? resolvedLayout?.secondary : undefined;
-  // Choice keeps its native layout. Story page links remain available above the options.
-  const choicePageRows = content.kind === "choice" ? resolvedLayout?.components
-    .filter(row => row.component.kind === "button" && row.component.navigation?.kind === "page")
-    .map(row => ({ ...row, inline: true })) : undefined;
   const menuLayout = usePlayerPanelLayout(skin?.layout?.menu, "menu", readingMenuOpen);
   const saveLayout = usePlayerPanelLayout(skin?.layout?.save, "save", savePanelOpen);
   const historyLayout = usePlayerPanelLayout(skin?.layout?.history, "history", historyPanelOpen);
@@ -725,10 +1108,15 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const panelLayouts = { menu: menuLayout, save: saveLayout, history: historyLayout, preferences: preferencesLayout, credits: creditsLayout, ending: endingLayout, additional: overviewLayout, gallery: galleryLayout, music: musicLayout, replay: replayLayout, endings: endingsLayout };
   const additionalLayout = panelLayouts[additionalSurface];
   const saveBoundaryAllowed = !layoutVariablePending && worldPlayerAutoSaveAllowedV1(snapshot.status, snapshot.presentation.kind);
-  const storyAdvance = useStoryAdvance(state, setState, sessionRunner, !sessionRead.pending && !layoutVariablePending && !editorPreview && hostActivity === 'active' && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !autoEnabled && skipMode === null && memoryPressureStatus !== 'protecting' && (memoryPressureRequest === undefined || memoryPressureRequest.serial === handledMemorySerial));
+  const canPlaceRouteMark = hostActivity === "active" && saveBoundaryAllowed && !sceneRange &&
+    (snapshot.status === "presenting" || snapshot.status === "waiting-choice");
+  const placeRouteMark = useCallback((mark: PlayerRouteBookmark) => {
+    const limit = routeMap?.bookmarks?.limit ?? 0;
+    setRouteBookmarks(records => records.length < limit && !records.some(record => record.fingerprint === mark.fingerprint)
+      ? [...records, mark] : records);
+  }, [routeMap?.bookmarks?.limit]);
+  const storyAdvance = useStoryAdvance(state, setState, sessionRunner, !sessionRead.pending && !layoutVariablePending && !resultDialogOpen && !editorPreview && hostActivity === 'active' && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !autoEnabled && skipMode === null && memoryPressureStatus !== 'protecting' && (memoryPressureRequest === undefined || memoryPressureRequest.serial === handledMemorySerial));
   const quickSlot = saveSlots.find((slot) => slot.slotId === "quick-1");
-  const latestSlot = saveSlots.slice().sort((a, b) => b.savedAtEpochMilliseconds - a.savedAtEpochMilliseconds || a.slotId.localeCompare(b.slotId))[0];
-  const latestSlotCompatible = latestSlot !== undefined && (latestSlot.buildId === state.artifacts?.manifest.buildId || state.compatibleSaveBuildIds.includes(latestSlot.buildId));
   const additionalContentSources = useMemo(
     () => new Map(localizedMedia.stageSources.map((source) => [source.assetId, source])),
     [localizedMedia.stageSources]
@@ -764,14 +1152,32 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       return !source || source === rawSources.get(body);
     }));
   }, [configuredPortraitDefaults, localizedMedia.stageSources, mediaAssets]);
-  const stage = useMemo(() => {
+  const { stage: incomingStage, resultSounds } = useMemo(() => {
     const active = conditionalStage.effects.filter(({channel,payload}) =>
       (!sceneCamera.camera || channel !== 'camera') && (typeof payload.voiceScene !== 'string'
       || (scopedVoiceAllowed && payload.voiceScene === lineSceneId && typeof payload.voiceStart === 'number'
         && typeof payload.voiceEnd === 'number' && sceneVoicePosition >= payload.voiceStart && sceneVoicePosition <= payload.voiceEnd)));
     if (sceneCamera.camera) active.push(sceneCamera.camera);
-    return derivePlayerStagePresentationV1({...snapshot,effects:{...snapshot.effects,active}}, localizedMedia.stageSources, settingsApplication.stage, settingsApplication.ui, portraitDefaults);
-  }, [localizedMedia.stageSources, settingsApplication.stage, settingsApplication.ui, portraitDefaults, snapshot,JSON.stringify(conditionalStage.effects),scopedVoiceAllowed,lineSceneId,sceneVoicePosition,sceneCamera.camera]);
+    const result = itemFeedbackStagePresentation(active, state.runtimeState,
+      resultStage && resultClock?.started && currentItemFeedback ? { id: currentItemFeedback.id, stage: resultStage, elapsed: resultClock.elapsed, beforeSpeech, reply:activeReply } : undefined,
+      localizedMedia.stageSources);
+    return { stage: derivePlayerStagePresentationV1({...snapshot,effects:{...snapshot.effects,active:result.active}}, localizedMedia.stageSources, settingsApplication.stage, settingsApplication.ui, portraitDefaults), resultSounds: result.sounds };
+  }, [localizedMedia.stageSources, settingsApplication.stage, settingsApplication.ui, portraitDefaults, snapshot,JSON.stringify(conditionalStage.effects),scopedVoiceAllowed,lineSceneId,sceneVoicePosition,sceneCamera.camera,state.runtimeState,resultStage,resultClock?.started,resultClock?.elapsed,currentItemFeedback?.id,beforeSpeech,activeReply]);
+  const previousBackground = currentItemFeedback?.outgoingStage?.background;
+  const sharedShotBackground = (shot?.motion === "track-left" || shot?.motion === "track-right") &&
+    previousBackground && previousBackground.assetId === incomingStage.background?.assetId && previousBackground.url === incomingStage.background.url;
+  const hasAuthoredPan = sharedShotBackground && resultStage?.cues.some(cue =>
+    cue.command === "background" && cue.at === 0 && cue.parameters.asset === previousBackground?.assetId &&
+    cue.parameters.backgroundFocusX !== undefined);
+  const outgoing = holdOutgoing && currentItemFeedback?.outgoingStage;
+  const stage = outgoing ? { ...incomingStage, background: outgoing.background, backgroundCue: outgoing.backgroundCue,
+    characters: outgoing.characters, stageEffects: outgoing.stageEffects, cameraTransform: outgoing.cameraTransform,
+    cameraDurationMilliseconds: outgoing.cameraDurationMilliseconds, cameraEasing: outgoing.cameraEasing } : incomingStage;
+  useLayoutEffect(() => { lastVisibleStage.current = stage; }, [stage]);
+  // A scene image can need its own decode even when the title displayed it.
+  const titleBackdrop = content.kind==="title" && (posterTitle || skin?.title.coverMode==="stage");
+  const directCut = content.kind!=="title" && !!cover && loadedBackdrop===cover.url &&
+    !!stage.background && (!stage.backgroundCue?.effect.duration || stage.backgroundCue.effect.kind==="none");
   const stageImageStates = [
     ...(stage.background && (stage.background.atlas || stage.background.canvasSampling) ? [imageReadiness[`${imageGeneration}:background:${stage.background.assetId}`]] : []),
     ...stage.characters.filter(image => image.atlas || image.canvasSampling || portraitFaces.has(image.visualAssetId ?? image.assetId))
@@ -779,6 +1185,46 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   ];
   const stageImagesPending = stageImageStates.some(status => status !== "ready");
   const stageImageError = stageImageStates.some(status => status === "error" || status === "timeout" || status === "budget");
+  const frameEligible = !narrationCard && !phoneLine?.call && stage.textboxTemplate === "adv" &&
+    (content.kind === "dialogue" || content.kind === "narration") && !!readingSkin?.readingFrame;
+  const compactReading = useCompactReadingLayout(frameEligible && appearance?.landscapeFrame === "fit" &&
+    !readingDevices?.mobile && !readingViewportRule);
+  const warmReading = !!readingSkin?.readingFrame && !compactReading && !editorPreview;
+  // Decide whether to prefetch when a line becomes ready. Crossing the
+  // compact breakpoint on that line must not retire and re-decode its art.
+  const primeAtReadingStop = useEffectEvent(() => warmReading);
+  useEffect(() => {
+    if (!primeAtReadingStop() || !currentCameraScene || !lineTextId || stageImagesPending || sceneVoicePosition < 0) return;
+    const steps = currentCameraScene.instructions;
+    const start = steps[sceneVoicePosition]?.opcode === "direction" ? sceneVoicePosition : sceneVoicePosition + 1;
+    return primeReadingArtwork(upcomingPortraits(steps, start, additionalContentSources, portraitDefaults)).release;
+  }, [currentCameraScene, lineTextId, sceneVoicePosition, stageImagesPending, additionalContentSources, portraitDefaults]);
+
+  // Retain the title/save panel while the first static frame is prepared.
+  // Clear unused leases after the children have mounted their real canvases.
+  const releaseRestoredArt = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => releaseRestoredArt.current?.(), [state.runtimeState]);
+  const prepareRestoredArt = useCallback(async (loaded: typeof snapshot, signal: AbortSignal) => {
+    // Choice screens can carry a portrait too, including revised testimony.
+    const kind = loaded.presentation.kind;
+    if (!warmReading || (kind !== "dialogue" && kind !== "narration" && kind !== "choice")) return;
+    releaseRestoredArt.current?.();
+    const images = primeReadingArtwork(restoredArtwork(loaded, additionalContentSources));
+    signal.addEventListener("abort", images.release, { once:true });
+    // A superseded generation may exit before setState and never mount a stage.
+    const expire = setTimeout(images.release, 1500);
+    releaseRestoredArt.current = () => {
+      clearTimeout(expire);
+      signal.removeEventListener("abort", images.release);
+      images.release();
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([images.ready, new Promise<void>(done => { timer = setTimeout(done, 700); })]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }, [warmReading, additionalContentSources]);
   const localizedVoice = localizedMedia.voice === null ? [] : [{
     ...localizedMedia.voice,
     bus: "voice",
@@ -806,7 +1252,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     catch { delete element.dataset.sceneVoiceSkipBefore; }
     if(!element.seeking||element.dataset.voiceCompleted==='true')delete element.dataset.sceneVoicePendingSeek;
   };
-  const marks = useSceneVoiceClock(sceneVoiceOwner,scopedVoice?.markers,audioElements,hostActivity === 'active' && skipMode === null&&!rangeFrozen);
+  const marks = useSceneVoiceClock(sceneVoiceOwner,scopedVoice?.markers,audioElements,!revealPaused && skipMode === null&&!rangeFrozen);
+  const clippedSound = stage.audio.find(track => track.bus === 'sfx' && track.clip && !track.loop);
   const captureScenePlayback=useCallback((captured:PlayerCoreState):ScenePlaybackPosition|undefined=>{
     const sceneId=captured.runtimeState?.cursor.sceneId;
     if(!sceneId||captured!==liveState.current||sceneId!==lineSceneId)return undefined;
@@ -815,8 +1262,12 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     const voice:SceneVoicePosition|undefined=element&&sceneVoice&&scopedVoice&&sceneVoiceOwner&&element.dataset.sceneVoiceOwner===sceneVoiceOwner
       && !element.error&&element.readyState>=1&&Number.isFinite(element.currentTime)
       ?{assetId:sceneVoice.assetId,effectId:scopedVoice.effectId,elapsed:Math.min(86_400_000,Math.max(0,Math.round(element.currentTime*1000))),ended:element.ended||element.dataset.voiceCompleted==='true'}:undefined;
-    return camera||voice?{sceneId,...(camera?{camera}:{}),...(voice?{voice}:{})}:undefined;
-  },[lineSceneId,sceneCamera.capture,cameraVisit,sceneVoice?.assetId,scopedVoice?.effectId,sceneVoiceOwner]);
+    const sound=audioElements.current.get('sfx');
+    const sfx=clippedSound?.clip && sound && sound.dataset.assetId===clippedSound.assetId && !sound.error && Number.isFinite(sound.currentTime)
+      ? {assetId:clippedSound.assetId,owner:clippedSound.clip.owner,elapsed:Math.min(86_400_000,Math.max(0,Math.round(sound.currentTime*1000))),
+        ended:sound.ended||sound.dataset.playerPlayback==='ended'} : undefined;
+    return camera||voice||sfx?{sceneId,...(camera?{camera}:{}),...(voice?{voice}:{}),...(sfx?{sfx}:{})}:undefined;
+  },[lineSceneId,sceneCamera.capture,cameraVisit,clippedSound,sceneVoice?.assetId,scopedVoice?.effectId,sceneVoiceOwner]);
   const recentMark = marks.at(-1)?.marker;
   const markedSounds: PlayerStageAudioV1[] = marks.flatMap(({index,marker}) => {
     if (!marker.sound || !sceneVoiceOwner) return [];
@@ -827,13 +1278,14 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const audibleTracks: PlayerStageAudioV1[] = [
     ...stage.audio.filter(track => track.bus !== 'voice' || (!sceneVoice && !localizedMedia.voiceMapped)),
     ...(sceneVoice ? [sceneVoice] : localizedVoice),
-    ...markedSounds
+    ...markedSounds,
+    ...(editorPreview?.itemFeedback ? [] : resultSounds),
   ];
-  const appliedAudio = (silentReading ? [] : audibleTracks).map((track) => ({
+  const appliedAudio = (silentReading || editorPreview?.itemFeedback ? [] : audibleTracks).map((track) => ({
     ...track,
     appliedVolume: galAudioGainV1(
       settingsApplication,
-      (["bgm", "voice", "sfx", "ambient", "ui"].includes(track.bus) ? track.bus : "sfx") as GalAudioBusV1,
+      track.gainBus ?? ((["bgm", "voice", "sfx", "ambient", "ui"].includes(track.bus) ? track.bus : "sfx") as GalAudioBusV1),
       track.volume,
       voicePlaying || historyVoicePlaying
     )
@@ -853,9 +1305,9 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     audioSourceOwners.current.set(track.bus, owner); audioSourceKeys.set(track.bus, owner.key);
   }
   for (const bus of audioSourceOwners.current.keys()) if (!audioSourceKeys.has(bus)) audioSourceOwners.current.delete(bus);
-  const failedAudio = appliedAudio.filter(track => mediaErrors.includes(track.assetId) && audioElements.current.get(track.bus)?.dataset.playerPlayback === 'error');
+  const failedAudio = appliedAudio.filter(track => !track.gainBus && mediaErrors.includes(track.assetId) && audioElements.current.get(track.bus)?.dataset.playerPlayback === 'error');
   const audioDelays = usePlayerAudioReadiness(audioElements.current, hostActivity === 'active' && skipMode === null);
-  const delayedAudio = appliedAudio.filter(track => { const element = audioElements.current.get(track.bus); return element?.dataset.assetId === track.assetId && audioDelays.has(element); });
+  const delayedAudio = appliedAudio.filter(track => { const element = audioElements.current.get(track.bus); return !track.gainBus && element?.dataset.assetId === track.assetId && audioDelays.has(element); });
   const delayedVoice = delayedAudio.some(track => track.bus === 'voice');
   const backgroundPreviewFrom = useMemo(() => {
     const source = localizedMedia.stageSources.find(item => item.assetId === editorPreview?.backgroundTransitionPreview?.fromAssetId && item.mimeType.startsWith("image/"));
@@ -866,7 +1318,28 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const visualMediaErrors = visibleMediaErrors.filter(id => !appliedAudio.some(track => track.assetId === id));
   const audioClipKey = (track: PlayerStageAudioV1) => track.clip ? `${track.clip.owner}:${track.clip.from}:${track.clip.to}` : '';
   const audioPlaybackSignature = appliedAudio.map(track => `${mediaGeneration}:${audioAttempts[track.bus] ?? 0}:${audioSourceKeys.get(track.bus)}:${track.bus}:${track.assetId}:${track.status}:${track.sceneVoice?.effectId ?? ''}:${audioClipKey(track)}`).join("|");
+  // Preserve the playhead of scene-bound sounds, including a pending initial seek.
+  // Background music and the history panel's own audition have separate lifetimes.
+  useLayoutEffect(() => {
+    for (const element of audioElements.current.values()) {
+      if (!isSceneSound(element)) continue;
+      const data = element.dataset;
+      const playable = data.shouldPlay === 'true' && !element.ended && !playerAudioHasFailure(element)
+        && data.voiceCompleted !== 'true' && !['ended', 'interrupted', 'blocked', 'paused-by-policy'].includes(data.playerPlayback ?? '');
+      if (panelPaused) {
+        if (!playable || data.panelHeld) continue;
+        data.panelHeld = 'true';
+        cancelPlayerAudioRequest(element);
+        data.playerPlayback = 'panel-paused';
+        if (!element.paused) element.pause();
+      } else if (data.panelHeld) {
+        delete data.panelHeld;
+        if (playable && element.paused && element.readyState >= 2) requestAudio(element);
+      }
+    }
+  }, [audioPlaybackSignature, panelPaused, requestAudio]);
   const interruptedAudio = appliedAudio.some(track => {
+    if (track.gainBus) return false;
     const element = audioElements.current.get(track.bus);
     return element?.isConnected && element.dataset.assetId === track.assetId && element.dataset.shouldPlay === 'true' && !element.ended && !element.error && ['blocked', 'interrupted', 'paused-by-policy'].includes(element.dataset.playerPlayback ?? '');
   });
@@ -922,10 +1395,11 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
 
 
   const textGlyphs = useMemo(() => textObject?.reveal || textObject?.emphasis?.some(row => row.enabled) || textObject?.textMotion?.effect && textObject.textMotion.effect !== "none" ? readingGlyphs(presentedText, typography.locale) : null, [presentedText, typography.locale, textObject]);
-  const revealPreference = editorPreview ? editorPreview.useProjectTextReveal || editorPreview.readingObject?.target === "text" || nativeReadingMotionTest?.playback ? "project" : "instant" : personal.preferences.revealMode;
-  const revealPlan = useMemo(() => readingRevealPlan(presentedText, textGlyphs, textObject?.reveal, settingsApplication,
+  const revealPreference = narrationCard?.placement === "headline" ? "instant" : editorPreview ? editorPreview.useProjectTextReveal || editorPreview.readingObject?.target === "text" || nativeReadingMotionTest?.playback ? "project" : "instant" : personal.preferences.revealMode;
+  const revealSettings = editorPreview && revealPreference === "project" ? baseSettings : settingsApplication;
+  const revealPlan = useMemo(() => readingRevealPlan(presentedText, textGlyphs, textObject?.reveal, revealSettings,
     revealPreference, reducedReadingMotion, personal.preferences.revealSpeed, typography.locale),
-    [typography.locale, presentedText, textGlyphs, textObject?.reveal, settingsApplication, revealPreference, personal.preferences.revealSpeed, reducedReadingMotion]);
+    [typography.locale, presentedText, textGlyphs, textObject?.reveal, revealSettings, revealPreference, personal.preferences.revealSpeed, reducedReadingMotion]);
   const textEntrance = presentedText && textMotionEnabled && revealPreference !== "instant" ? textObject?.textEntrance : undefined;
   const entranceTiming = textEntrance ? readingTextEntranceTiming(textEntrance, revealPlan.duration, personal.preferences.revealSpeed) : undefined;
   const textRevealDuration = entranceTiming ? Math.ceil(Math.max(entranceTiming.end, revealPlan.duration + entranceTiming.delay)) : revealPlan.duration;
@@ -940,14 +1414,22 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     nativeReadingMotionEnabled && !nativeReadingMotionPreview || nativeChoiceLooks && !flowPicking,
     content.kind === "choice" ? content.options.length : 0, selectedChoiceIndex, nativeChoiceMotionTest);
   const visibleChoiceIndex = nativeChoiceMotionTest ? choiceInteraction.current : content.kind === "choice" && content.options[selectedChoiceIndex]?.disabled ? null : selectedChoiceIndex;
-  const nextAvailableChoice = (index:number,delta:number) => { if(content.kind !== "choice" || !content.options.length)return 0;for(let step=1;step<=content.options.length;step++){const next=(index+delta*step+content.options.length*2)%content.options.length;if(!content.options[next]?.disabled)return next;}return 0; };
+  const choiceHasControl = (index: number) => !(investigationLauncher.current || openLocationMenu.current) || !!choiceButtons.current[index];
+  const nextAvailableChoice = (index:number,delta:number) => {
+    if (content.kind !== "choice" || !content.options.length) return 0;
+    for (let step=1;step<=content.options.length;step++) {
+      const next=(index+delta*step+content.options.length*2)%content.options.length;
+      if (choiceHasControl(next) && (!content.options[next]?.disabled || choiceButtons.current[next]?.hasAttribute("data-map-place"))) return next;
+    }
+    return 0;
+  };
   const choiceFeedbackPreview = nativeChoiceMotionTest && editorPreview?.readingObject ? { ...editorPreview.readingObject, choiceMotionTest: nativeChoiceMotionTest } : editorPreview?.readingObject;
   const choiceButtonPreview = (index: number) => content.kind === "choice" && content.options[index]?.disabled ? {target:"choice" as const,state:"disabled" as const,motionInstance:index} : nativeChoiceMotionTest ? { target: "choice" as const, motionInstance:editorPreview?.readingObject?.motionInstance,state: nativeChoiceMotionTest.disabled === index ? "disabled" as const : nativeChoiceMotionTest.pressed === index ? "pressed" as const : choiceInteraction.hovered === index || choiceInteraction.focused === index ? "hover" as const : visibleChoiceIndex === index ? "selected" as const : "normal" as const } : editorPreview?.readingObject;
   const reading = useReadingSurface(`${project.manifest.projectId}:${presentedTextId}:${readingPresentationCursor}:${snapshot.localization.selectedLocale}:${presentedText}:${nativeReadingPlaybackKey}`, `${compactReading}:${readingMenuOpen}:${fontStatus}:${textReady}:${settingsApplication.text.fontScale}:${fullscreen.active}`,
     hostActivity === 'active' && !sessionRead.pending && !storyAdvance.busy && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen);
   const replayReadingReturn = useReplayReadingReturn(reading, state, project, () => ({
     complete: textReady, duration: textRevealDuration,
-    elapsed: textReady ? textRevealDuration : Math.min(textRevealDuration, Math.max(0, performance.now() - textRevealClock.current.startedAt + textRevealClock.current.offset))
+    elapsed: textReady ? textRevealDuration : Math.min(textRevealDuration, Math.max(0, (textRevealClock.current.startedAt ? performance.now() - textRevealClock.current.startedAt : 0) + textRevealClock.current.offset))
   }));
   const readingTextHash = useMemo(() => sha256(presentedText), [presentedText]);
   const readingResume = useReadingResume(reading, state, !editorPreview && !snapshot.sceneReplay.active && presentedText !== '' && state.runtimeState && snapshot.runtimeStateHash ? {
@@ -962,32 +1444,84 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const lastReadingReveal = useRef(0);
   const lastReplayReadingReveal = useRef(0);
   const readingRef = useCallback((element: HTMLButtonElement | null) => { reading.element.current = element; return releaseAnimationsOnDetach(element); }, [reading.element]);
-  const closeHistoryPanel = useCallback(() => { setHistoryPanelOpen(false); queueMicrotask(() => {
-    const trigger = historyDialogTrigger.current;
-    if (trigger?.isConnected) trigger.focus();
-    if (!trigger || document.activeElement !== trigger) readingMenuTrigger.current?.focus();
-  }); }, []);
+  useEffect(() => {
+    if (!readingMenuOpen && !savePanelOpen && !preferencesOpen && !historyPanelOpen) {
+      setBookOrigin(null);
+      moreReturn.current = null;
+      setSystemPage(undefined);
+      setSystemFocus(undefined);
+    }
+  }, [readingMenuOpen, savePanelOpen, preferencesOpen, historyPanelOpen]);
+  const closeHistoryPanel = useCallback(() => {
+    setRouteReturnIssue(false);
+    setHistoryPanelOpen(false);
+    restoreHistoryFocus.current = !restoreHub("history");
+  }, [restoreHub]);
+  useLayoutEffect(() => {
+    if (historyPanelOpen || !restoreHistoryFocus.current) return;
+    restoreHistoryFocus.current = false;
+    // The compact layout may have replaced the toolbar button while history was open.
+    // Wait for the commit that re-enables it before returning keyboard focus.
+    const original = historyDialogTrigger.current;
+    const trigger = original?.isConnected ? original : historyFromFrame.current ? frameHistoryButton.current : null;
+    trigger?.focus({preventScroll:true});
+    if (!trigger || document.activeElement !== trigger) readingMenuTrigger.current?.focus({preventScroll:true});
+  }, [historyPanelOpen]);
   const historyPanelElement = useRef<HTMLElement>(null);
   useEffect(() => {
     if (historyPanelOpen && (!editorPreview || document.hasFocus())) {
-      historyPanelElement.current?.querySelector<HTMLButtonElement>("header button")?.focus();
+      const panel = historyPanelElement.current;
+      if (!panel?.contains(document.activeElement)) panel?.querySelector<HTMLButtonElement>("header button")?.focus();
     }
   }, [historyPanelOpen]);
-  useEffect(() => { setReadingPace(initialPace()); setReadingMenuOpen(editorPreview?.initialPanel === 'menu'); setArtworkView(false); }, [project.manifest.projectId]);
-  const closeReadingMenu = useCallback(() => { setReadingMenuOpen(false); queueMicrotask(() => {
+  useEffect(() => { setReadingPace(initialPace()); setShowItemBook(false); setReadingMenuOpen(editorPreview?.initialPanel === 'menu'); setArtworkView(false); }, [project.manifest.projectId]);
+  const closeReadingMenu = useCallback(() => {
+    if (restoreHub("more")) return;
+    if (!showItemBook && bookOrigin) {
+      setItemCall(bookOrigin.call);
+      setBookOrigin(null);
+      setShowItemBook(true);
+      setSystemFocus(undefined);
+      return;
+    }
+    const optionId = itemCall?.optionId;
     const trigger = readingMenuReturnTrigger.current;
-    if (trigger?.isConnected) trigger.focus();
-    if (!trigger || document.activeElement !== trigger) readingMenuTrigger.current?.focus();
-  }); }, []);
+    setItemCall(null);
+    setShowItemBook(false);
+    setReadingMenuOpen(false);
+    const restoreFocus = () => {
+      // The suspended location dialog restores its own selected topic or destination.
+      if(trigger?.hasAttribute("data-field-record") && investigationDialog.current?.open)return;
+      if (trigger?.isConnected && !trigger.matches(":disabled")) {
+        trigger.focus({ preventScroll: true });
+        if (document.activeElement === trigger) return;
+      }
+      if (optionId) {
+        const componentId = [...contextualChoices].find(([, option]) => option === optionId)?.[0];
+        const optionIndex = content.kind === "choice" ? content.options.findIndex(option => option.optionId === optionId) : -1;
+        const replacement = componentId
+          ? characterPreviewStage.current?.closest(".player-stage")?.querySelector<HTMLButtonElement>(`[data-layout-component="${componentId}"] button`)
+          : choiceButtons.current[optionIndex];
+        if (replacement && !replacement.disabled) {
+          replacement.focus({ preventScroll: true });
+          if (document.activeElement === replacement) return;
+        }
+      }
+      readingMenuTrigger.current?.focus({ preventScroll: true });
+    };
+    if (showItemBook) requestAnimationFrame(restoreFocus);
+    else queueMicrotask(restoreFocus);
+  }, [itemCall?.optionId, contextualChoices, content, showItemBook, restoreHub, bookOrigin]);
   const closePreferences = useCallback(() => {
     if (infoView === 'publication') document.getElementById('world-publication-tools')?.dispatchEvent(new Event('world-offline-dismiss'));
     setPreferencesOpen(false);
+    if (restoreHub("preferences")) return;
     if (infoView === 'publication' && publicationOrigin.current?.projectId === project.manifest.projectId && publicationOrigin.current.menu) setReadingMenuOpen(true);
     queueMicrotask(() => {
     const trigger = infoTrigger.current;
     if (trigger?.isConnected) trigger.focus();
     if (!trigger || document.activeElement !== trigger) (content.kind === 'title' ? titlePreferencesTrigger.current : readingMenuTrigger.current)?.focus();
-  }); }, [content.kind, infoView, project.manifest.projectId]);
+  }); }, [content.kind, infoView, project.manifest.projectId, restoreHub]);
   const openPublicationManager = () => {
     if (hostActivity !== 'active' || saveOperation === 'busy') return false;
     infoTrigger.current = document.getElementById('world-publication-tools')?.querySelector<HTMLElement>('#offline-panel > summary') ?? null;
@@ -1009,6 +1543,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     const returnTo = publicationBackupReturn.current?.projectId === project.manifest.projectId ? publicationBackupReturn.current : null;
     publicationBackupReturn.current = null;
     setPendingRead(null); setSavePanelOpen(false);
+    setPendingOverwrite(null);
+    if (!returnTo && restoreHub("save", "load")) return;
     if (returnTo?.manager) { setInfoView('publication'); setPreferencesOpen(true); }
     else if (returnTo?.menu && content.kind !== 'title') setReadingMenuOpen(true);
     queueMicrotask(() => {
@@ -1017,7 +1553,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       if (trigger?.isConnected) trigger.focus();
       if (!trigger || document.activeElement !== trigger) (content.kind === 'title' ? titleSaveTrigger.current : readingMenuTrigger.current)?.focus();
     });
-  }, [content.kind, project.manifest.projectId]);
+  }, [content.kind, project.manifest.projectId, restoreHub]);
   const openPublicationBackup = () => {
     if (!saveStore || !saveCoordinator || saveOperation === 'busy' || hostActivity !== 'active') return false;
     const panels = Array.from(document.getElementById('world-publication-tools')?.querySelectorAll<HTMLDetailsElement>('details[open]') ?? []);
@@ -1036,9 +1572,9 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       if (!suspended) (savePanelOpen ? readIntentTrigger.current : sessionReadTrigger.current)?.focus();
     });
   }, [sessionRead.cancel, savePanelOpen]);
-  const cancelRead = useCallback(() => { cancelActiveRead(); setPendingRead(null); queueMicrotask(() => readIntentTrigger.current?.focus()); }, [cancelActiveRead]);
+  const cancelRead = useCallback(() => { cancelActiveRead(); setPendingRead(null); if (!systemMenu) queueMicrotask(() => readIntentTrigger.current?.focus()); }, [cancelActiveRead, systemMenu]);
   useEffect(() => { if (hostActivity !== 'active') cancelActiveRead(true); }, [hostActivity, cancelActiveRead]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!savePanelOpen || !saveDialog.current) return;
     const dialog = saveDialog.current;
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
@@ -1050,8 +1586,21 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     return () => window.clearTimeout(timer);
   }, [saveFeedback]);
   useEffect(() => {
-    if (readingMenuOpen && (!editorPreview || document.hasFocus())) readingMenu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
-  }, [readingMenuOpen]);
+    if (systemHome || !readingMenuOpen || (editorPreview && !document.hasFocus())) return;
+    const panel = readingMenu.current;
+    const previous = moreReturn.current;
+    moreReturn.current = null;
+    if (previous && panel?.contains(previous) && !previous.matches(":disabled")) {
+      previous.focus({preventScroll:true});
+      return;
+    }
+    const target = showItemBook
+      ? panel?.querySelector<HTMLButtonElement>('.player-record-strip button[data-item-tile][aria-pressed="true"]') ??
+        panel?.querySelector<HTMLButtonElement>('.player-record-strip button[data-item-tile]') ??
+        panel?.querySelector<HTMLButtonElement>('button[data-gameplay-action="bookMenu"]:not(:disabled),button[data-gameplay-action="bookBack"]:not(:disabled)')
+      : panel?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    target?.focus({ preventScroll: true });
+  }, [readingMenuOpen, showItemBook, systemHome]);
   useEffect(() => {
     if (preferencesOpen && (!editorPreview || document.hasFocus())) preferencesPanel.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
   }, [preferencesOpen]);
@@ -1059,7 +1608,10 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const skipActive = skipMode !== null;
   const facePaused = hostActivity !== "active" || skipActive || settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing
     || !!(artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || editorPreview?.layoutMotionPaused || editorPreview?.readingObjectPicking);
-  const faceLineTime = usePortraitLineClock(performanceEntryKey, facePaused);
+  const faceLineTime = usePortraitLineClock(activeReply ? `reply:${feedbackId}:${activeReply.line}` : performanceEntryKey, facePaused);
+  const replyActors = activeReply?.speaking ? Object.keys(speakerNames).filter(id => speakerNames[id] === activeReply.speaker) : [];
+  const feedbackHasDialogue = !!visibleItemFeedback?.cue.look?.dialogue;
+  const faceSpeaker = feedbackHasDialogue ? (replyActors.length === 1 ? replyActors[0] : undefined) : lineSpeakerId;
   const pauseSceneMedia = skipActive||rangeFrozen;
   useEffect(()=>{
     if(!rangeFrozen||!videoElement.current)return;
@@ -1068,7 +1620,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   },[rangeFrozen]);
   const playbackOwnership = useMemo(() => ({}), [autoEnabled, skipMode, skipActivation, skipSpeed, canonicalPlaybackPolicy, buildStopInstructionIds, readingPace, autoVoiceIdentity, mediaGeneration]);
   const playbackAdvance = usePlaybackAdvance(state, setState, sessionRunner,
-    !flowPicking && !sessionRead.pending && !layoutVariablePending && (autoEnabled || skipActive) && hostActivity === 'active' && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !stageImagesPending &&
+    !flowPicking && !sessionRead.pending && !layoutVariablePending && !resultDialogOpen && (autoEnabled || skipActive) && hostActivity === 'active' && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !stageImagesPending &&
     (!autoEnabled || textReady && !reading.unread) && memoryPressureStatus !== 'protecting' && (memoryPressureRequest === undefined || memoryPressureRequest.serial === handledMemorySerial), playbackOwnership, !editorPreview);
 
   useEffect(() => {
@@ -1250,7 +1802,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
         sceneId,
         sceneTitle: scene.title,
         route: null,
-        customMetadata: {...(savedEventUsage?{readingEventUsage:savedEventUsage}:{}),...(scenePlayback?{scenePlayback}:{})},
+        customMetadata: {...(savedEventUsage?{readingEventUsage:savedEventUsage}:{}),...(scenePlayback?{scenePlayback}:{}),
+          ...(savedRouteBookmarks ? { routeBookmarks: savedRouteBookmarks } : {}) },
         ...(saveReadingExcerpt(capturedSnapshot.presentation) ? { readingExcerpt: saveReadingExcerpt(capturedSnapshot.presentation)! } : {}),
         preview: captured.metadata,
         presentationKind: capturedSnapshot.presentation.kind,
@@ -1260,7 +1813,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
         checkpointStepId: null
       });
       return { slot, ...(captured.blob === undefined ? {} : { preview: captured.blob }) };
-  }, [captureSavePreview, now, project, snapshot, state,sessionRunner,savedEventUsage,captureScenePlayback]);
+  }, [captureSavePreview, now, project, snapshot, state,sessionRunner,savedEventUsage,savedRouteBookmarks,captureScenePlayback]);
 
   const persistCurrentSlot = useCallback(async (kind: "manual" | "auto" | "quick", slotId: string, capturedState = state, capturedSnapshot = snapshot, prepared?: { preview: ReturnType<typeof captureSavePreview>; savedAt: number }) => {
     if (saveStore === undefined) throw new Error("WORLD_PLAYER_SAVE_NOT_READY");
@@ -1270,6 +1823,14 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     return saveStore.previewStorage === 'unavailable' ? 'unavailable' : captured.slot.preview.status;
   }, [captureCurrentSlot, saveStore, snapshot, state,sessionRunner]);
 
+  const savedButton = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (saveOperation === "busy") return;
+    const trigger = savedButton.current;
+    savedButton.current = null;
+    if (trigger?.isConnected && !trigger.disabled && (document.activeElement === document.body ||
+        document.activeElement === saveDialog.current)) trigger.focus({preventScroll:true});
+  }, [saveOperation]);
   const saveToSlot = useCallback(async (kind: "manual" | "quick", slotId: string, expected?: WorldPlayerSaveSummaryV3 | null) => {
     storyAdvance.cancel();
     if (saveCoordinator === undefined || saveStore === undefined) return;
@@ -1277,6 +1838,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     if (foregroundSave.current?.store === saveStore && foregroundSave.current.projectId === project.manifest.projectId && foregroundSave.current.owner === sessionRunner) return;
     const operation = { store: saveStore, projectId: project.manifest.projectId, owner: sessionRunner };
     foregroundSave.current = operation;
+    savedButton.current = saveDialog.current?.querySelector<HTMLButtonElement>(`[data-save-slot="${slotId}"] button`) ?? null;
     setSaveOperation("busy");
     setSaveMessage("正在保存，请等待结果，勿关闭或重复保存…");
     setSaveFeedback(null);
@@ -1322,14 +1884,22 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const requestSaveToSlot = useCallback((slotId: string) => {
     if (!saveListReady || saveStore?.writeIfUnchanged === undefined) return;
     const occupied = saveSlots.find(slot => slot.slotId === slotId);
-    if (occupied && pendingOverwrite?.slotId !== slotId) {
+    if (occupied && (systemMenu || pendingOverwrite?.slotId !== slotId)) {
       setPendingOverwrite(structuredClone(occupied));
       setSaveOperation("idle");
       setSaveMessage(`${playerSaveLabel(slotId)}已有存档，请再次确认覆盖`);
       return;
     }
     void saveToSlot("manual", slotId, occupied ? pendingOverwrite : null);
-  }, [pendingOverwrite, saveToSlot, saveListReady, saveSlots, saveStore]);
+  }, [systemMenu, pendingOverwrite, saveToSlot, saveListReady, saveSlots, saveStore]);
+  const requestQuickSave = () => {
+    if (systemMenu && !saveListReady) return;
+    if (systemMenu && quickSlot) {
+      setPendingOverwrite(structuredClone(quickSlot));
+      return;
+    }
+    void saveToSlot("quick", "quick-1");
+  };
 
   const loadFromSlot = useCallback(async (slotId: string, expectedArtifactHash?: string) => {
     storyAdvance.cancel();
@@ -1354,6 +1924,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
           slot.sceneId !== loaded.savedSceneId || slot.presentationKind !== loadedSnapshot.presentation.kind || slot.title !== loadedSnapshot.title) {
         throw new Error("WORLD_PLAYER_SAVE_METADATA_MISMATCH");
       }
+      await prepareRestoredArt(loadedSnapshot, request.controller.signal);
+      if (!sessionRead.isCurrent(request) || !sessionRunner.active || saveContext.current.projectId !== projectId || saveContext.current.store !== saveStore) return;
       if (loadedSnapshot.identities.buildId !== null) autoSavedSceneIdentities.current.add(worldPlayerSaveSceneIdentityV1(loadedSnapshot.identities.buildId, slot.sceneId));
       // An explicit slot load supersedes an in-flight startup scan or old recovery prompt.
       recoveryGeneration.current++;
@@ -1364,14 +1936,17 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       setRecoveryCandidate(null);
       setRecoveryOperation(recoveryStore === undefined ? "idle" : "loaded");
       setRecoveryErrorAction(null);
-      setNewStoryConfirmation(false);
+      setNewStoryConfirmation(null);
       setAutoEnabled(false); setAutoPlayback("off"); stopSkip(); setArtworkView(false); deferredMenuCompletion.current = null; setPendingRead(null);
       readingResume.prepare(loaded.state, slot.buildId, loaded.savedRuntimeStateHash);
       restartVoice();
       setReadingEventTimeline(slot.customMetadata.readingEventUsage?{usage:slot.customMetadata.readingEventUsage}:{});
+      setRouteBookmarks(loaded.compatibility === "current" ? slot.customMetadata.routeBookmarks ?? [] : []);
       const position=slot.buildId===loadedSnapshot.identities.buildId?slot.customMetadata.scenePlayback:undefined;
       setSceneRestore(position?{epoch:conditionalEpoch+1,position}:undefined);
+      if (position?.sfx) setAudioAttempts(current=>({...current,sfx:(current.sfx??0)+1}));
       setConditionalEpoch(n=>n+1);setState(loaded.state);
+      setReadingMenuOpen(false);
       setSaveOperation("loaded");
       setSaveMessage(`${playerSaveLabel(slotId)}已读取`);
       publicationBackupReturn.current = null;
@@ -1390,15 +1965,17 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       if (slotId.startsWith("quick-")) setSaveView("quick");
       openSavePanel("load");
     } finally { sessionRead.finish(request); }
-  }, [project.manifest.projectId, recoveryStore, saveStore, state, openSavePanel, stopSkip, refreshSaveSlots,sessionRunner, readingResume.prepare, restartVoice, sessionRead.begin, sessionRead.isCurrent, sessionRead.validating, sessionRead.finish,conditionalEpoch]);
+  }, [project.manifest.projectId, recoveryStore, saveStore, state, openSavePanel, stopSkip, refreshSaveSlots,sessionRunner, readingResume.prepare, restartVoice, sessionRead.begin, sessionRead.isCurrent, sessionRead.validating, sessionRead.finish,conditionalEpoch,prepareRestoredArt]);
 
   const requestLoadFromSlot = useCallback((slotId: string, expectedArtifactHash?: string) => {
     const slot = saveSlots.find(candidate => candidate.slotId === slotId), expected = expectedArtifactHash ?? slot?.sessionArtifactHash;
     if (content.kind === 'title') { void loadFromSlot(slotId, expected); return; }
-    openSavePanel('load');
-    setSaveView(slot?.kind ?? 'manual');
+    if (systemPage !== "more" || savePanelOpen) {
+      openSavePanel('load');
+      setSaveView(slot?.kind ?? 'manual');
+    }
     setPendingRead({ slotId, ...(expected !== undefined ? { expectedArtifactHash: expected } : {}), slot });
-  }, [saveSlots, content.kind, loadFromSlot, openSavePanel]);
+  }, [saveSlots, content.kind, loadFromSlot, openSavePanel, systemPage, savePanelOpen]);
 
   const restoreRecovery = useCallback(async () => {
     storyAdvance.cancel();
@@ -1407,7 +1984,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     sessionReadTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setSaveOperation('busy'); setSaveFeedback(null);
     setRecoveryOperation("scanning");
-    setRecoveryMessage('正在完整校验并准备故事… 长篇恢复记录可能需要更久，可随时取消。');
+    if (!systemMenu) setRecoveryMessage('正在完整校验并准备故事… 长篇恢复记录可能需要更久，可随时取消。');
     const generation=++recoveryGeneration.current;
     try {
       const {result:loaded}=await sessionRunner.run({kind:"load",state,serialized:recoveryCandidate.serializedSessionSave}, request.controller.signal);
@@ -1419,15 +1996,19 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
           recoveryCandidate.presentationKind !== loadedSnapshot.presentation.kind || recoveryCandidate.title !== loadedSnapshot.title) {
         throw new Error("WORLD_PLAYER_RECOVERY_METADATA_MISMATCH");
       }
+      await prepareRestoredArt(loadedSnapshot, request.controller.signal);
+      if (!sessionRead.isCurrent(request) || !sessionRunner.active || generation !== recoveryGeneration.current) return;
       if (recoveryContext.current.projectId !== project.manifest.projectId || recoveryContext.current.store !== recoveryStore) return;
-      lastRecoveryProgressKey.current = JSON.stringify([recoveryCandidate.runtimeStateHash,recoveryCandidate.readingEventUsage]);
+      lastRecoveryProgressKey.current = JSON.stringify([recoveryCandidate.runtimeStateHash,recoveryCandidate.readingEventUsage,recoveryCandidate.routeBookmarks]);
       if (loadedSnapshot.identities.buildId !== null) autoSavedSceneIdentities.current.add(worldPlayerSaveSceneIdentityV1(loadedSnapshot.identities.buildId, recoveryCandidate.sceneId));
       setAutoEnabled(false); setAutoPlayback('off'); stopSkip();
       readingResume.prepare(loaded.state, recoveryCandidate.buildId, loaded.savedRuntimeStateHash);
       restartVoice();
       setReadingEventTimeline(recoveryCandidate.readingEventUsage?{usage:recoveryCandidate.readingEventUsage}:{});
+      setRouteBookmarks(loaded.compatibility === "current" ? recoveryCandidate.routeBookmarks ?? [] : []);
       const position=recoveryCandidate.buildId===loadedSnapshot.identities.buildId?recoveryCandidate.scenePlayback:undefined;
       setSceneRestore(position?{epoch:conditionalEpoch+1,position}:undefined);
+      if (position?.sfx) setAudioAttempts(current=>({...current,sfx:(current.sfx??0)+1}));
       setConditionalEpoch(n=>n+1);setState(loaded.state);
       setRecoveryCandidate(null);
       setRecoveryOperation("loaded");
@@ -1441,7 +2022,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       setRecoveryMessage(error instanceof ForegroundSessionError?"后台恢复校验未完成，可以重试；原恢复点和正式存档保持不变。":"恢复记录损坏或与当前构建不兼容，正式存档未受影响");
       setRecoveryErrorAction(error instanceof ForegroundSessionError?"load":"clear");
     } finally { sessionRead.finish(request); }
-  }, [project.manifest.projectId, recoveryCandidate, recoveryStore, state,sessionRunner, stopSkip, readingResume.prepare, restartVoice, sessionRead.begin, sessionRead.isCurrent, sessionRead.finish,conditionalEpoch]);
+  }, [systemMenu, project.manifest.projectId, recoveryCandidate, recoveryStore, state,sessionRunner, stopSkip, readingResume.prepare, restartVoice, sessionRead.begin, sessionRead.isCurrent, sessionRead.finish,conditionalEpoch,prepareRestoredArt]);
 
   const clearRecovery = useCallback(async () => {
     if (recoveryCoordinator === undefined || recoveryStore === undefined) return false;
@@ -1471,10 +2052,23 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const captureChoiceFeedback = useReadingChoiceFeedback(choiceFeedbackRoot, choiceSkin?.readingObjects?.choice?.feedback,
     hostActivity === "active" && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !settingsApplication.accessibility.reduceMotion && !settingsApplication.accessibility.reduceFlashing && !reducedReadingMotion && !editorPreview?.readingObjectPicking && !editorPreview?.layoutMotionPaused,
     content.kind === "choice" ? `${snapshot.runtimeStateHash}:${readingPresentationCursor}` : "", choiceFeedbackPreview,{skin:choiceSkin,scopes:choiceMotionScopes});
-  const applyIntent = useCallback((intent: PlayerCoreIntentV1, source: PlayerInputSource) => {
+  const waitForLineVoice = settingsApplication.advance.waitForVoice && voicePlaying && !delayedVoice && !voiceSpansNextLine && !sceneRange;
+  const applyIntent = useCallback((incoming: PlayerCoreIntentV1, source: PlayerInputSource, trigger?:HTMLElement, routeBookmark?: string, interjectionPlayed = false, reviewed = false, leave?: "place" | "skip") => {
+    if (departure && !leave) return;
+    if (mapCover.current && !mapCover.current.hidden && (incoming.kind==="select-choice" || incoming.kind==="primary")) return;
+    const firstEntry = startFirst && storyStarts?.[0];
+    const titleStart = content.kind === "title" && incoming.kind === "primary" &&
+      liveState.current.historySession === null && source !== "system" && source !== "lifecycle";
+    if (titleStart && storyStartsOpen) return;
+    const intent: PlayerCoreIntentV1 = titleStart && firstEntry ? {kind:"start-at", sceneId:firstEntry.sceneId} : incoming;
+    if (interjectionLock.current) return;
+    if (intent.kind === "select-choice" && testimonyActions.get("testimonyNext")?.option.optionId === intent.optionId) {
+      const finishLine = choiceFeedbackRoot.current?.querySelector<HTMLButtonElement>("button[data-finish-statement]");
+      if (finishLine) { finishLine.click(); return; }
+    }
     if(editorPreview?.readingObject?.readingEnsemblePhase)return;
     if(sceneRange&&(rangeFrozen||intent.kind!=='primary'&&intent.kind!=='cancel'))return;
-    if (intent.kind === "select-choice" && content.kind === "choice" && !content.options.some(option=>option.optionId === intent.optionId && !option.disabled)) return;
+    if (intent.kind === "select-choice" && content.kind === "choice" && originalContent.kind==="choice" && !originalContent.options.some(option=>option.optionId === intent.optionId && !option.disabled)) return;
     if (revealSample !== undefined && (intent.kind === "primary" || intent.kind === "select-choice")) return;
     if (content.kind === "choice" && editorPreview?.readingObject && (editorPreview.readingObject.target === "choice" && editorPreview.readingObject.state !== "normal" || !!editorPreview.readingObject.motionPreview || !!editorPreview.readingObject.motionTest || !!editorPreview.readingObject.choiceMotionTest || !!editorPreview.readingObject.appearanceOnly || !!editorPreview.readingObjectPicking || !!editorPreview.layoutMotionPaused) && (intent.kind === "primary" || intent.kind === "select-choice")) return;
     if (layoutVariableController.current) return;
@@ -1484,32 +2078,53 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     // host ceiling as keyboard/Auto, including the final event before pagehide.
     if (audioActivity.current.hostActivity !== 'active') return;
     if (sessionRead.isPending() || content.kind === 'title' && saveOperation === 'busy') return;
-    if (source === 'system' && intent.kind === 'primary' && (artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen)) {
+    if (source === 'system' && intent.kind === 'primary' && (resultDialogOpen || artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen)) {
       deferredMenuCompletion.current = { stateHash: snapshot.runtimeStateHash, hostHash: snapshot.runtimeHostSnapshotHash };
       return;
     }
-    if (artworkView || preferencesOpen) return;
+    if (resultDialogOpen || artworkView || preferencesOpen) return;
     // History is a read-only interaction until a reader explicitly chooses a
     // recorded row. Queued/background toolbar actions cannot move its story.
-    if (historyPanelOpen && intent.kind !== 'history-back-to') return;
-    if ((savePanelOpen || historyPanelOpen || additionalContentOpen || customPageOpen) && (intent.kind === 'primary' || intent.kind === 'select-choice')) return;
+    if (historyPanelOpen && intent.kind !== 'history-back-to' && intent.kind !== 'route-back-to') return;
+    if (!historyPanelOpen && (intent.kind === 'route-back-to' || intent.kind === 'history-back-to')) return;
+    if ((savePanelOpen || historyPanelOpen || additionalContentOpen || customPageOpen) &&
+        (intent.kind === 'primary' || intent.kind === 'select-choice' || intent.kind === "start-at")) return;
     if (readingMenuOpen) {
       if (intent.kind === 'back' || intent.kind === 'forward') setReadingMenuOpen(false);
       else return;
     }
-    if (content.kind === "title" && intent.kind === "primary" && recoveryStore !== undefined) {
-      if (recoveryOperation === "scanning") return;
-      if (recoveryCandidate !== null || recoveryOperation === "error") {
-        setNewStoryConfirmation(true);
-        return;
-      }
-    }
     setLastInputSource(source);
-    if ((intent.kind === "primary" || intent.kind === "select-choice")
+    if ((intent.kind === "primary" || intent.kind === "select-choice" || intent.kind === "start-at")
       && source !== "lifecycle" && source !== "system"
       && !galAdvanceInputEnabledV1(settingsApplication, source)) {
       setLastInputAccepted(false);
       return;
+    }
+    if (!reviewed && review?.snapshot===snapshot.runtimeStateHash && intent.kind==="select-choice") return;
+    if (!reviewed && !interjectionPlayed && testimonyDisplay?.reviewAtEnd && intent.kind==="select-choice" &&
+        testimonyActions.get("testimonyNext")?.option.optionId===intent.optionId) {
+      const group=recordHeard();
+      if (group) {
+        setReview({trigger,entries:[...group.values()].sort((a,b)=>a.display.line-b.display.line),snapshot:snapshot.runtimeStateHash});
+        return;
+      }
+    }
+    if (intent.kind==="start-at") heard.current.clear();
+    const startsStory = content.kind === "title" && (intent.kind === "primary" || intent.kind === "start-at");
+    if (startsStory) {
+      if (recoveryOperation === "scanning") return;
+      if (intent.kind === "primary" && storyStarts?.length && liveState.current.historySession === null &&
+          source !== "system" && source !== "lifecycle") {
+        storyStartOrigin.current = trigger ?? (document.activeElement instanceof HTMLButtonElement
+          ? document.activeElement : titleStartRef.current);
+        setNewStoryConfirmation(null);
+        setStoryStartsOpen(true);
+        return;
+      }
+      if (recoveryStore !== undefined && (recoveryCandidate !== null || recoveryOperation === "error")) {
+        setNewStoryConfirmation(intent);
+        return;
+      }
     }
     if (intent.kind === 'primary' && playbackAdvance.busy && source !== 'system' && source !== 'lifecycle') {
       // A key/gamepad takeover stops the uncommitted batch first, just like
@@ -1526,6 +2141,48 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       setAutoPlayback("off");
       stopSkip();
     }
+    // Intercept only regular story buttons, before any authored cue or choice effect runs.
+    if (intent.kind === "select-choice" && !interjectionPlayed && !intent.itemId && content.kind === "choice" &&
+        !itemActions.has(intent.optionId) && !routeMarked && routeMap?.bookmarks && canPlaceRouteMark &&
+        matchesRouteReminder(activeGuide, pendingChoiceInstruction, intent.optionId)) {
+      const history = liveState.current.historySession;
+      const checkpoint = history?.checkpoints[history.cursor];
+      const index = content.options.findIndex(row => row.optionId === intent.optionId && !row.disabled);
+      const option = content.options[index], button = choiceButtons.current[index];
+      if (checkpoint && option && button?.hasAttribute("data-route-option")) {
+        if (!leave) {
+          setDeparture({ intent, source, trigger: button, label: option.label, runtime: liveState.current.runtimeState, project });
+          return;
+        }
+        if (leave === "place") {
+          if (routeBookmarks.length >= routeMap.bookmarks.limit) return;
+          placeRouteMark(makePlayerRouteBookmark(checkpoint.state));
+        }
+      }
+    }
+    if (intent.kind === "select-choice" && !interjectionPlayed && !intent.itemId && content.kind === "choice" &&
+        !settingsApplication.accessibility.reduceMotion && !settingsApplication.accessibility.reduceFlashing && !reducedReadingMotion &&
+        pendingChoiceScene && pendingChoiceInstruction) {
+      const cue = readChoiceInterjection(project, {sceneId:pendingChoiceScene,choiceId:pendingChoiceInstruction,optionId:intent.optionId});
+      if (cue) {
+        const pending = {cue,intent,source,trigger,project,runtime:liveState.current.runtimeState};
+        interjectionLock.current = pending;
+        setInterjection(pending);
+        return;
+      }
+    }
+    if(intent.kind==="select-choice" && itemActions.has(intent.optionId) && pendingItems && !intent.itemId){
+      const index=content.kind==="choice"?content.options.findIndex(o=>o.optionId===intent.optionId):-1;
+      const question = choiceButtons.current[index]?.closest("[data-question-command]")?.closest("[data-stage-question]");
+      const lastAnswer = questionAnswerReturn.current;
+      const returnAnswer = question && lastAnswer && question.contains(lastAnswer) && !lastAnswer.disabled
+        ? lastAnswer : question?.querySelector<HTMLButtonElement>(".player-question-answers > button:enabled");
+      readingMenuReturnTrigger.current=returnAnswer??trigger??(document.activeElement instanceof HTMLButtonElement?document.activeElement:choiceButtons.current[index]??readingMenuTrigger.current);
+      const questionItem=trigger?.dataset.questionItem;
+      setItemCall({requestId:pendingItems.requestId,optionId:intent.optionId,revision:pendingItems.expectedStateRevision,
+        ...(questionItem ? {questionItem} : {})});
+      itemSubmitted.current=false;setItemFeedback(null);setShowItemBook(true);setReadingMenuOpen(true);return;
+    }
     if (intent.kind === "primary" && (content.kind === "dialogue" || content.kind === "narration") && !textReady) {
       setTextRevealBypassed(true);
       setTextReady(true);
@@ -1537,29 +2194,195 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       setLastInputAccepted(false);
       return;
     }
-    if (intent.kind === "primary" && settingsApplication.advance.waitForVoice && voicePlaying && !delayedVoice && !voiceSpansNextLine && !sceneRange) {
+    if (intent.kind === "primary" && waitForLineVoice) {
       setLastInputAccepted(false);
       return;
     }
     setLastInputAccepted(true);
     if (intent.kind === 'primary' && content.kind === 'ending' && liveState.current.replaySession !== null) { exitSceneReplay(); return; }
     if (intent.kind === 'primary' && source !== 'system' && source !== 'lifecycle' && storyAdvance.tryStart()) return;
-    if (intent.kind === 'back' || intent.kind === 'forward' || intent.kind === 'history-back-to') {
+    if (intent.kind === 'back' || intent.kind === 'forward' || intent.kind === 'history-back-to' || intent.kind === 'route-back-to') {
       const current = liveState.current, next = dispatchPlayerCoreIntentV1(current, project, intent);
-      if (next.historySession?.cursor !== current.historySession?.cursor) restartVoice();
-      setState(next); return;
+      if (intent.kind === 'history-back-to' && (next.status === 'error' || next.historySession?.cursor === current.historySession?.cursor)) return;
+      if (intent.kind === 'route-back-to') {
+        setRouteReturnIssue(next === current);
+        if (next === current) return;
+        if (routeBookmark && routeMap?.bookmarks?.afterReturn === "release") {
+          setRouteBookmarks(records => records.filter(mark => mark.fingerprint !== routeBookmark));
+        }
+      }
+      if (intent.kind !== 'forward') heard.current.clear();
+      plannerDeparture.current=null;missionReturn.current=null;shelfPosition.current=undefined;
+      if (intent.kind === 'route-back-to' || intent.kind === 'history-back-to') {
+        setHistoryPanelOpen(false);
+        queueMicrotask(() => reading.element.current?.focus({ preventScroll: true }));
+      }
+      if (next.historySession?.cursor !== current.historySession?.cursor || intent.kind === 'route-back-to') restartVoice();
+      setState(next);
+      return true;
     }
     if (content.kind === "choice" && intent.kind === "select-choice") { const index = content.options.findIndex(option => option.optionId === intent.optionId); if (index >= 0) captureChoiceFeedback(index); }
-    if(intent.kind==='restart'||intent.kind==='primary'&&content.kind==='title')setReadingEventTimeline({});
+    if (intent.kind === 'restart' || startsStory) setReadingEventTimeline({});
+    if (intent.kind === 'restart' || startsStory && liveState.current.historySession === null) setRouteBookmarks([]);
     setState((current) => dispatchPlayerCoreIntentV1(current, project, intent));
-  }, [captureChoiceFeedback, sessionRead.isPending, artworkView, content.kind, project, recoveryCandidate, recoveryOperation, recoveryStore, saveOperation, settingsApplication, stopSkip, textReady, voicePlaying, delayedVoice, voiceSpansNextLine, preferencesOpen, readingMenuOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, snapshot.runtimeStateHash, snapshot.runtimeHostSnapshotHash, reading, playbackAdvance.busy, playbackAdvance.cancel, restartVoice, exitSceneReplay, editorPreview,sceneRange,rangeFrozen,lineTextId]);
+  }, [departure, activeGuide, routeMap?.bookmarks, routeMarked, canPlaceRouteMark, routeBookmarks.length, placeRouteMark,
+    review,recordHeard,testimonyDisplay,testimonyActions,itemActions,pendingItems,content,originalContent,captureChoiceFeedback, reducedReadingMotion,pendingChoiceScene,pendingChoiceInstruction,sessionRead.isPending, resultDialogOpen, artworkView, content.kind, project, recoveryCandidate, recoveryOperation, recoveryStore, saveOperation, settingsApplication, stopSkip, textReady, waitForLineVoice, preferencesOpen, readingMenuOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, snapshot.runtimeStateHash, snapshot.runtimeHostSnapshotHash, reading, playbackAdvance.busy, playbackAdvance.cancel, restartVoice, exitSceneReplay, editorPreview,sceneRange,rangeFrozen,lineTextId,routeMap?.bookmarks?.afterReturn,storyStarts,storyStartsOpen,startFirst]);
+  function finishChoiceInterjection() {
+    const pending = interjectionLock.current;
+    if (!pending || audioActivity.current.hostActivity !== "active") return;
+    interjectionLock.current = null;
+    setInterjection(null);
+    if (pending.runtime === liveState.current.runtimeState && pending.project === project)
+      applyIntent(pending.intent,pending.source,pending.trigger,undefined,true);
+  }
+  function openReadingCommand(trigger: HTMLButtonElement) {
+    const runtime = liveState.current.runtimeState;
+    const step = state.currentEvent?.instructionId;
+    if (!readingCommand || !runtime || !step || runtime.stateRevision !== state.runtimeState?.stateRevision) return;
+    readingMenuReturnTrigger.current = trigger;
+    itemSubmitted.current = false;
+    setItemFeedback(null);
+    setAutoEnabled(false);
+    setAutoPlayback("off");
+    stopSkip();
+    setItemCall({ commandId: readingCommand.id, requestId: step, optionId: "", revision: runtime.stateRevision });
+    setShowItemBook(true);
+    setReadingMenuOpen(true);
+  }
+
+  function previewItemSubmission(itemId: string, targetId?: string) {
+    const program = state.artifacts?.story, runtime = state.runtimeState;
+    if (!program || !runtime || !itemCall || !activeCommand || itemCall.revision !== runtime.stateRevision)
+      return "当前情境已变化，请返回重新选择。";
+    return previewRuntimeItemUseV1(program, runtime, {
+      commandId: activeCommand.id, itemId,
+      ...(itemCall.optionId ? {optionId:itemCall.optionId} : {}), ...(targetId ? {targetId} : {}),
+    }).problem;
+  }
+  function submitItem(itemId: string, targetId?: string, pointer?: { x: number; y: number }) {
+    const current = liveState.current;
+    const runtime = current.runtimeState;
+    if (!readingMenuOpen || !showItemBook || hostActivity !== "active" || !itemCall || !runtime ||
+      itemSubmitted.current || layoutVariableController.current || itemCall.revision !== runtime.stateRevision || activeCommand?.mode !== "submit" ||
+      (itemCall.commandId ? itemCall.requestId !== current.currentEvent?.instructionId
+        : itemCall.requestId !== runtime.pendingChoice?.requestId)) return;
+    const route = itemCommandRoutesForTarget(activeCommand, sharedInventory.items, targetId).get(itemId);
+    const item = sharedInventory.items.find(row => row.id === itemId);
+    if (!route || !item || sharedItemHolding(item, runtime.variables).quantity < 1) return;
+    itemSubmitted.current = true;
+    let next: PlayerCoreState;
+    let result: ItemFeedbackCue | undefined;
+    let stays = false;
+    if (route.outcomes || route.consumeQuantity !== undefined || targetId || itemCall.commandId) {
+      const use = { commandId: activeCommand.id, itemId, ...(itemCall.optionId ? { optionId: itemCall.optionId } : {}),
+        ...(targetId ? { targetId } : {}) };
+      const settled = applyPlayerCoreItemUseV1(current, use);
+      if (!settled) {
+        itemSubmitted.current = false;
+        return;
+      }
+      next = settled.state;
+      result = { message: settled.feedback, look: settled.feedbackLook, stage: settled.feedbackStage };
+      stays = settled.stays;
+    } else {
+      const intent = { kind: "select-choice" as const, optionId: itemCall.optionId, itemId };
+      next = dispatchPlayerCoreIntentV1(current, project, intent);
+    }
+    const after = next.runtimeState;
+    const cue = after && next !== current && next.status !== "error"
+      ? feedbackAfterItemUse(result, activeCommand.sceneFeedback, stays ? undefined : after.cursor.sceneId)
+      : null;
+    const meter = cue?.look?.acknowledgement && testimonyByOption.get(itemCall.optionId) === "testimonyPresent"
+      ? testimonyDisplay?.meter : undefined;
+    const beforeValue = meter && runtime.variables[meter.variableId];
+    const afterValue = meter && after?.variables[meter.variableId];
+    const meterChange = meter && typeof beforeValue === "number" && typeof afterValue === "number" && beforeValue !== afterValue
+      ? { label: meter.label, before: beforeValue, after: afterValue, maximum: meter.maximum } : undefined;
+    // A second mouse/touch click can land on the line or choice revealed under the dialog.
+    lastGuardedClick.current = pointer ? { ...pointer, time: performance.now() } : null;
+    setState(next);
+    setItemFeedback(cue && after ? { id: ++itemFeedbackSequence.current, runtime: after, cue, usedItemId:itemId, outgoingStage: cue.look?.replyShot ? lastVisibleStage.current : null,
+      ...(meterChange ? { meterChange } : {}), ...(stays && itemCall.optionId ? { returnOptionId: itemCall.optionId } : {}) } : null);
+    if (stays) {
+      closeReadingMenu();
+      return;
+    }
+    setItemCall(null);
+    setShowItemBook(false);
+    setReadingMenuOpen(false);
+  }
+  // Reopen the current choice with its new revision. Never resubmit the last item.
+  function retryAfterFeedback() {
+    const result = visibleItemFeedback;
+    const optionId = result?.returnOptionId;
+    if (!resultDialogOpen || !optionId || !pendingItems || !result?.usedItemId ||
+        originalContent.kind !== "choice" || !originalContent.options.some(o=>o.optionId===optionId && !o.disabled)) return;
+    const command = itemActions.get(optionId);
+    if (command?.mode !== "submit") return;
+    const look = resolveItemBookAppearance(sharedInventory.book,command.book);
+    if (look.retryMode === "off" || (look.retryMode === "reject" && result.cue.look?.tone !== "reject")) return;
+    if (!itemCommandHasHeldItems(command,sharedInventory.items,item=>sharedItemHolding(item,layoutVariableValues).quantity>0)) return;
+    const request = {requestId:pendingItems.requestId,optionId,revision:pendingItems.expectedStateRevision,retryItem:result.usedItemId};
+    return {label:look.words.retry,open:()=>{
+      if (hostActivity !== "active" || liveState.current.runtimeState !== result.runtime || layoutVariableController.current) return;
+      setItemCall(request);
+    }};
+  }
+  // Prepare the actual record underneath the modal. Removing the reply earlier
+  // exposes the empty witness stand between the reply and the decoded record.
+  const preparingRetry = !!itemCall?.retryItem && !readingMenuOpen && resultDialogOpen &&
+    activeCommand?.mode==="submit" && visibleItemFeedback?.returnOptionId===itemCall.optionId;
+  useLayoutEffect(()=>{
+    if (!itemCall?.retryItem || readingMenuOpen) return;
+    if (!preparingRetry) {setItemCall(null);return;}
+    const record=readingMenu.current?.querySelector(".player-item-book");
+    function reveal() {
+      if (liveState.current.runtimeState!==visibleItemFeedback?.runtime || layoutVariableController.current) {
+        setItemCall(null);
+        return;
+      }
+      itemSubmitted.current=false;
+      setItemFeedback(null);
+      setShowItemBook(true);
+      setReadingMenuOpen(true);
+    }
+    if (!record?.hasAttribute("data-waiting-for-record")) {reveal();return;}
+    const observer=new MutationObserver(()=>{
+      if (!record.hasAttribute("data-waiting-for-record")) {observer.disconnect();reveal();}
+    });
+    observer.observe(record,{attributeFilter:["data-waiting-for-record"]});
+    return ()=>observer.disconnect();
+  },[preparingRetry,itemCall,readingMenuOpen,visibleItemFeedback]);
+  function dismissItemFeedback() {
+    const result = visibleItemFeedback;
+    if (!result) return;
+    setItemFeedback(previous => {
+      if (previous?.id !== result.id) return previous;
+      const stage = previous.cue.stage;
+      return stage && !stage.endOnDismiss ? { ...previous, dismissed: true } : null;
+    });
+    if (!resultDialogOpen) return;
+    requestAnimationFrame(() => {
+      if (investigationDialog.current?.open) return;
+      const index = content.kind === "choice" ? content.options.findIndex(option => option.optionId === result.returnOptionId) : -1;
+      const firstChoice = content.kind === "choice" ? choiceButtons.current.find(button => button?.isConnected && !button.disabled) : undefined;
+      const origin = result.returnOptionId ? readingMenuReturnTrigger.current : null;
+      if (origin?.isConnected && !origin.matches(":disabled")) {
+        origin.focus({ preventScroll: true });
+        if (document.activeElement === origin) return;
+      }
+      const fieldLauncher = result.sourceItemId ? investigationLauncher.current : null;
+      const target = choiceButtons.current[index] ?? fieldLauncher ?? firstChoice ?? reading.element.current ?? readingMenuTrigger.current;
+      target?.focus({ preventScroll: true });
+    });
+  }
   useEffect(() => {
-    if (hostActivity !== 'active' || artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || !deferredMenuCompletion.current) return;
+    if (hostActivity !== 'active' || resultDialogOpen || artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || !deferredMenuCompletion.current) return;
     const completion = deferredMenuCompletion.current;
     deferredMenuCompletion.current = null;
     // A load or history navigation must not complete a different pending effect.
     if (snapshot.status === 'waiting-effect' && completion.stateHash === snapshot.runtimeStateHash && completion.hostHash === snapshot.runtimeHostSnapshotHash) applyIntent({ kind: 'primary' }, 'system');
-  }, [artworkView, hostActivity, preferencesOpen, readingMenuOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, snapshot.status, snapshot.runtimeStateHash, snapshot.runtimeHostSnapshotHash, applyIntent]);
+  }, [artworkView, hostActivity, preferencesOpen, readingMenuOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, resultDialogOpen, snapshot.status, snapshot.runtimeStateHash, snapshot.runtimeHostSnapshotHash, applyIntent]);
 
   useEffect(() => {
     if (initializedProjectHash.current === executableProjectHash) return;
@@ -1570,12 +2393,15 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     replayPlaybackReturn.current = null;
     additionalContentPlaybackReturn.current = null;
     setReadingEventTimeline({});
+    setRouteBookmarks([]);
     setConditionalEpoch(n=>n+1);setState(createLocalizedPlayerCore(project, settingsApplication.history, !editorPreview));
     setReadingMenuOpen(false); setArtworkView(false); setPendingRead(null); deferredMenuCompletion.current = null;
     setPreferencesOpen(false);
     setMediaErrors([]);
     setMediaGeneration(0);
     setSilentReading(false); setAudioAttempts({});
+    plannerDeparture.current=null;missionReturn.current=null;
+    shelfPosition.current=undefined;
     setSelectedChoiceIndex(0);
     setLastInputSource("lifecycle");
     setLastInputAccepted(true);
@@ -1595,7 +2421,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   useEffect(() => {
     const projectId = project.manifest.projectId;
     const generation = ++recoveryGeneration.current;
-    setNewStoryConfirmation(false);
+    setNewStoryConfirmation(null);
+    setStoryStartsOpen(false);
     setRecoveryCandidate(null);
     setRecoveryErrorAction(null);
     if (recoveryStore === undefined) {
@@ -1716,6 +2543,12 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     }
   }, [recoveryCoordinator, project.manifest.projectId]);
 
+  // Entering a panel does not advance the story hash. Checkpoint once at the
+  // held media position, without writing on every frame or menu navigation.
+  useEffect(() => {
+    if (panelPaused && [...audioElements.current.values()].some(isSceneSound)) lastRecoveryProgressKey.current = null;
+  }, [panelPaused]);
+
   useEffect(() => {
     if (snapshot.sceneReplay.active || recoveryCoordinator === undefined || recoveryStore === undefined || recoveryWritePending.current?.coordinator === recoveryCoordinator || memoryWritePending.current === recoveryCoordinator || hostActivity !== "active" || state.runtimeState === null ||
         snapshot.identities.buildId === null || snapshot.runtimeStateHash === null || !saveBoundaryAllowed || recoveryCandidate !== null ||
@@ -1740,7 +2573,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
         projectId, buildId: runtimeState.buildId, savedAtEpochMilliseconds: now(), title: snapshot.title,
         sceneId: runtimeState.cursor.sceneId, presentationKind: snapshot.presentation.kind,
         runtimeStateHash: snapshot.runtimeStateHash!, sessionArtifactHash: created.artifactHash, serializedSessionSave: created.serialized,
-        ...(savedEventUsage?{readingEventUsage:savedEventUsage}:{}),...(scenePlayback?{scenePlayback}:{})
+        ...(savedEventUsage?{readingEventUsage:savedEventUsage}:{}),...(scenePlayback?{scenePlayback}:{}),
+        ...(savedRouteBookmarks ? { routeBookmarks: savedRouteBookmarks } : {})
       });
       await recoveryCoordinator.write(record);
       if (!current()) return;
@@ -1771,7 +2605,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       // Serialize only the newest live state after IO settles, not every skipped line.
       if (recoveryContext.current.store === recoveryStore) setRecoveryWriteRevision(revision => revision + 1);
     });
-  }, [hostActivity, now, project.manifest.projectId, recoveryCandidate, recoveryCoordinator, recoveryOperation, recoveryStore, recoverySessionRunner, recoveryWriteRevision, saveBoundaryAllowed, snapshot, state, recoveryProgressKey, savedEventUsage]);
+  }, [panelPaused, hostActivity, now, project.manifest.projectId, recoveryCandidate, recoveryCoordinator, recoveryOperation, recoveryStore, recoverySessionRunner, recoveryWriteRevision, saveBoundaryAllowed, snapshot, state, recoveryProgressKey, savedEventUsage, savedRouteBookmarks]);
 
   useEffect(() => {
     if (memoryPressureRequest === undefined) { setMemoryPressureStatus("idle"); setMemoryPressureMessage(""); return; }
@@ -1808,7 +2642,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
         const record = createWorldPlayerRecoveryRecordV1({ projectId: project.manifest.projectId, buildId: protectedState.runtimeState!.buildId,
           savedAtEpochMilliseconds: now(), title: snapshot.title, sceneId: protectedState.runtimeState!.cursor.sceneId,
           presentationKind: snapshot.presentation.kind, runtimeStateHash: snapshot.runtimeStateHash!,
-          sessionArtifactHash: created.artifactHash, serializedSessionSave: created.serialized, ...(savedEventUsage?{readingEventUsage:savedEventUsage}:{}),...(scenePlayback?{scenePlayback}:{}) });
+          sessionArtifactHash: created.artifactHash, serializedSessionSave: created.serialized, ...(savedEventUsage?{readingEventUsage:savedEventUsage}:{}),...(scenePlayback?{scenePlayback}:{}),
+          ...(savedRouteBookmarks ? { routeBookmarks: savedRouteBookmarks } : {}) });
         await recoveryCoordinator.write(record);
         if (!active) return;
         clearTimeout(timeout);
@@ -1843,13 +2678,23 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     // Only an exact in-memory replay return restores elapsed reveal progress.
     // Map the fraction if the player changed reveal speed during the replay.
     const offset = replayRestored && replayRestored.duration > 0 ? Math.min(textRevealDuration, Math.max(0, textRevealDuration * replayRestored.elapsed / replayRestored.duration)) : 0;
-    textRevealClock.current = { startedAt: performance.now(), offset };
+    textRevealClock.current = { startedAt: 0, offset };
     setTextRevealBypassed(false);
     setTextRevealOffset(offset);
     setTextReady(false);
-    const timer = window.setTimeout(() => setTextReady(true), textRevealDuration - offset);
-    return () => window.clearTimeout(timer);
   }, [presentedText, presentedTextId, readingPresentationCursor, textRevealDuration, readingResume.revealSerial, replayReadingReturn.revealSerial, liveReadingTiming?.value?.replay, nativeRevealIdentity]);
+
+  useLayoutEffect(() => {
+    if (textReady || revealPaused) return;
+    const clock = textRevealClock.current;
+    clock.startedAt = performance.now();
+    const timer = window.setTimeout(() => setTextReady(true), textRevealDuration - clock.offset);
+    return () => {
+      window.clearTimeout(timer);
+      clock.offset = Math.min(textRevealDuration, clock.offset + performance.now() - clock.startedAt);
+      clock.startedAt = 0;
+    };
+  }, [textReady, revealPaused, presentedText, presentedTextId, readingPresentationCursor, textRevealDuration, readingResume.revealSerial, replayReadingReturn.revealSerial, liveReadingTiming?.value?.replay, nativeRevealIdentity]);
 
   const readingPlaybackCommands=useRef({key:"",complete:0,bottom:0});
   useLayoutEffect(()=>{
@@ -1874,7 +2719,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       setAutoPlayback("stopped");
       return;
     }
-    if (sessionRead.pending || hostActivity !== "active" || artworkView || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen) {
+    if (sessionRead.pending || hostActivity !== "active" || resultDialogOpen || artworkView || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen) {
       setAutoPlayback("suspended");
       return;
     }
@@ -1920,7 +2765,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       setAutoPlayback("advancing");
       if (!playbackAdvance.tryStart(policy)) setState((current) => schedulePlayerCorePlaybackV1(current, policy));
     });
-  }, [sessionRead.pending, artworkView, autoEnabled, autoVoiceIdentity, voiceSpansNextLine, preferencesOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, stageImagesPending, buildStopInstructionIds, canonicalPlaybackPolicy, content, hostActivity, snapshot.playback.stopReason, snapshot.status, stage.video, stage.audio, textReady, mediaGeneration, localizedMedia.voice?.assetId, readingMenuOpen, reading.unread, readingPace, playbackAdvance.tryStart]);
+  }, [sessionRead.pending, resultDialogOpen, artworkView, autoEnabled, autoVoiceIdentity, voiceSpansNextLine, preferencesOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, stageImagesPending, buildStopInstructionIds, canonicalPlaybackPolicy, content, hostActivity, snapshot.playback.stopReason, snapshot.status, stage.video, stage.audio, textReady, mediaGeneration, localizedMedia.voice?.assetId, readingMenuOpen, reading.unread, readingPace, playbackAdvance.tryStart]);
 
   useEffect(() => {
     if (!autoEnabled) return;
@@ -1934,7 +2779,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   useEffect(() => {
     if (!skipActive || skipMode === null) return;
     // Do not cancel an awaited video or dispatch a batch while the player is away.
-    if (sessionRead.pending || hostActivity !== "active" || artworkView || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen) {
+    if (sessionRead.pending || hostActivity !== "active" || resultDialogOpen || artworkView || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen) {
       stopSkip();
       return;
     }
@@ -1978,7 +2823,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       if (!playbackAdvance.tryStart(policy)) setState((current) => schedulePlayerCorePlaybackV1(current, policy));
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [sessionRead.pending, artworkView, preferencesOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, stageImagesPending, buildStopInstructionIds, canonicalPlaybackPolicy.skip, hostActivity, project, skipActivation, skipActive, skipMode, skipSpeed, snapshot.history?.cursor, snapshot.playback.accumulatedInstructions, snapshot.playback.executedInstructions, snapshot.playback.mode, snapshot.playback.stopReason, snapshot.status, stage.video, stopSkip, readingMenuOpen, playbackAdvance.tryStart, state, playbackOwnership]);
+  }, [sessionRead.pending, resultDialogOpen, artworkView, preferencesOpen, historyPanelOpen, savePanelOpen, additionalContentOpen, customPageOpen, stageImagesPending, buildStopInstructionIds, canonicalPlaybackPolicy.skip, hostActivity, project, skipActivation, skipActive, skipMode, skipSpeed, snapshot.history?.cursor, snapshot.playback.accumulatedInstructions, snapshot.playback.executedInstructions, snapshot.playback.mode, snapshot.playback.stopReason, snapshot.status, stage.video, stopSkip, readingMenuOpen, playbackAdvance.tryStart, state, playbackOwnership]);
 
   useEffect(() => {
     if (!skipActive) return;
@@ -2010,13 +2855,41 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       setSelectedChoiceIndex(0);
       return;
     }
-    setSelectedChoiceIndex(current => content.options[current] && !content.options[current]!.disabled ? current : Math.max(0,content.options.findIndex(option=>!option.disabled)));
-  }, [content.kind, content.kind === "choice" ? JSON.stringify(content.options.map(option=>[option.optionId,option.disabled])) : ""]);
+    const firstAnswer = choiceButtons.current.findIndex(button => button?.isConnected && !button.disabled && button.closest(".player-question-answers"));
+    setSelectedChoiceIndex(current => {
+      if (firstAnswer >= 0 && choiceButtons.current[current]?.hasAttribute("data-question-command")) return firstAnswer;
+      if (content.options[current] && !content.options[current]!.disabled) return current;
+      return firstAnswer >= 0 ? firstAnswer : Math.max(0, content.options.findIndex(option => !option.disabled));
+    });
+  }, [content.kind, stageQuestion?.command, content.kind === "choice" ? JSON.stringify(content.options.map(option=>[option.optionId,option.disabled])) : ""]);
 
+  const statementFocusKey = testimonyDisplay?.reading && !editingChoiceLook
+    ? JSON.stringify([pendingChoiceScene, pendingChoiceInstruction, choicePrompt]) : null;
+  const lastStatementFocus = useRef<string | null>(null);
+  const lastGuidedChoice = useRef<string | undefined>(undefined);
+  const guideChoiceKey = content.kind === "choice" && routeGuide && !editorPreview
+    ? state.runtimeState?.pendingChoice?.requestId : undefined;
   useEffect(() => {
+    const isNewStatement = statementFocusKey !== null && lastStatementFocus.current !== statementFocusKey;
+    lastStatementFocus.current = statementFocusKey;
+    const firstGuidedChoice = guideChoiceKey !== undefined && guideChoiceKey !== lastGuidedChoice.current;
+    lastGuidedChoice.current = guideChoiceKey;
     // Live appearance updates must leave the author's parameter field focused.
-    if (content.kind === "choice" && (!editorPreview?.readingObject || document.hasFocus())) choiceButtons.current[selectedChoiceIndex]?.focus();
-  }, [content.kind, selectedChoiceIndex, editorPreview?.readingObject]);
+    if (content.kind !== "choice" || (editorPreview?.readingObject && !document.hasFocus())) return;
+    const readingTarget = isNewStatement && fullscreen.element.current?.querySelector<HTMLButtonElement>(".player-statement-read-target");
+    if (firstGuidedChoice && !readingTarget && choiceButtons.current.some(button => button?.closest(".player-choice"))) {
+      if (goalIndex >= 0 && choiceButtons.current[goalIndex]) {
+        setSelectedChoiceIndex(goalIndex);
+        choiceButtons.current[goalIndex]?.focus({preventScroll:true});
+        return;
+      }
+      if (suggestPlace && routeKey.current?.getClientRects().length && !routeKey.current.closest("[inert]")) {
+        routeKey.current.focus({preventScroll:true});
+        return;
+      }
+    }
+    (readingTarget || choiceButtons.current[selectedChoiceIndex])?.focus({preventScroll:true});
+  }, [content.kind, selectedChoiceIndex, editorPreview?.readingObject, statementFocusKey, guideChoiceKey]);
 
   useEffect(() => {
     if (additionalContentOpen) {
@@ -2083,7 +2956,15 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   useEffect(() => {
     if (hostActivity !== "active") return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || customPageOpen) return;
+      if (fullscreen.element.current?.querySelector(".sys-dialog[open], .route-departure[open]")) return;
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || interjectionLock.current || resultDialogOpen || customPageOpen || investigationDialog.current?.open) return;
+      if (fullscreen.element.current?.querySelector(".testimony-notebook[open], .story-progress[open]")) return;
+      const plannerDialog=fullscreen.element.current?.querySelector<HTMLDialogElement>(".planner-routine[open]") ??
+        fullscreen.element.current?.querySelector<HTMLDialogElement>(".activity-week-planner[open]");
+      if(plannerDialog){
+        if(event.key==="Escape"){event.preventDefault();plannerDialog.requestClose();}
+        return;
+      }
       if(event.key === "Tab" || event.key.startsWith("Arrow"))choiceSpacePress.current=null;
       if(event.key === "Escape" && choiceSpacePress.current){choiceSpacePress.current=null;event.preventDefault();return;}
       if (sessionRead.isPending() && event.key === 'Escape') { event.preventDefault(); cancelRead(); return; }
@@ -2101,7 +2982,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       if (readingMenuOpen) {
         if (event.key === 'Escape') { event.preventDefault(); closeReadingMenu(); }
         if (event.key === 'Tab') {
-          const buttons = [...(readingMenu.current?.querySelectorAll<HTMLElement>('button,select,summary') ?? [])].filter(control => !control.matches(':disabled') && !control.closest('[hidden]') && (!control.closest('details:not([open])') || control.tagName === 'SUMMARY'));
+          const buttons = [...(readingMenu.current?.querySelectorAll<HTMLElement>('button,select,summary') ?? [])].filter(control => (!readingMenu.current?.dataset.itemBook || control.closest('.player-item-book')) && !control.matches(':disabled') && !control.closest('[hidden]') && (!control.closest('details:not([open])') || control.tagName === 'SUMMARY'));
           if (buttons.length) { const index = buttons.indexOf(document.activeElement as HTMLElement); event.preventDefault(); buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus(); }
         }
         return;
@@ -2140,12 +3021,138 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
         if (event.key === "Escape") { event.preventDefault(); if (saveOperation === "busy") { backupPreparation.current?.cancel(); return; } if (pendingRead) cancelRead(); else if (historyPanelOpen) closeHistoryPanel(); else closeSavePanel(); }
         return;
       }
+      const lineKey = readingCommand?.lineShortcut;
+      if (lineKey && event.key.toLowerCase() === lineKey.toLowerCase() &&
+          !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey &&
+          !fullscreen.element.current?.querySelector("dialog[open]") &&
+          !(event.target instanceof HTMLElement && event.target.closest("input,textarea,select,a,summary,[contenteditable]")) &&
+          (event.key !== "Tab" || !(event.target instanceof HTMLElement && event.target.closest("button") && !event.target.closest(".player-dialogue")))) {
+        const selector = readingCommandButton
+          ? `[data-layout-component="${CSS.escape(readingCommandButton)}"] button:enabled`
+          : "button[data-line-record-key]:enabled";
+        const button = fullscreen.element.current?.querySelector<HTMLButtonElement>(selector);
+        if (button) {
+          event.preventDefault();
+          if (!event.repeat) button.click();
+          return;
+        }
+      }
+      if (fullscreen.element.current?.querySelector("[data-awaiting-call]") &&
+          ["Enter"," ","Backspace","1","2"].includes(event.key)) {
+        event.preventDefault();
+        return;
+      }
+      const callRoot=fullscreen.element.current?.querySelector<HTMLElement>(".incoming-call");
+      if(callRoot && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+        !fullscreen.element.current?.querySelector("dialog[open]")){
+        const key=event.key.toLowerCase();
+        const control=event.target instanceof HTMLElement && event.target.closest("button,input,textarea,select,[contenteditable]");
+        if(key==="c" || key==="z" || key==="backspace"){
+          if(!control || callRoot.contains(control) || control instanceof HTMLButtonElement){
+            event.preventDefault();
+            if(!event.repeat)callRoot.querySelector<HTMLButtonElement>(key==="backspace"?"[data-call-decline]":"[data-call-toggle]")?.click();
+          }
+          return;
+        }
+        if(key==="enter" || key===" " || /^[1-9]$/.test(key) || key.startsWith("arrow")){
+          if(event.repeat)event.preventDefault();
+          return;
+        }
+      }
+      const phoneKey=event.key.toLowerCase();
+      if ((phoneKey==="c" || phoneKey==="z") && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+          !(event.target instanceof HTMLElement && event.target.closest('input,select,textarea,[contenteditable]'))) {
+        const root=fullscreen.element.current;
+        const shortcut=root?.querySelector<HTMLButtonElement>("[data-map-page-key]");
+        if (shortcut?.dataset.mapPageKey?.includes(phoneKey) && !root?.querySelector("dialog[open]")) {
+          event.preventDefault();shortcut.click();return;
+        }
+      }
       if (event.key === 'Escape' && snapshot.sceneReplay.active) { event.preventDefault(); exitSceneReplay(); return; }
       if (!event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'h' && canViewArtwork && !(event.target instanceof HTMLElement && event.target.closest('input,select,textarea,summary,[contenteditable]'))) { event.preventDefault(); showArtwork(); return; }
       const control = event.target instanceof HTMLElement ? event.target.closest('button,input,select,textarea,summary,[contenteditable],a[href],audio,video') : null;
+      if (fullscreen.element.current?.querySelector("[data-paged-counter]")) return;
+      const witnessMenu = readingMenuTrigger.current;
+      const readingStatement = control?.classList.contains("player-statement-read-target");
+      const noteFocused = control?.hasAttribute("data-note-trigger");
+      const witnessMenuFocused = noteFocused || control === witnessMenu && !!witnessMenu?.closest(".player-witness-commands");
+      if (event.key === "Escape" && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey &&
+          witnessMenu?.closest(".player-witness-commands") && !witnessMenu.disabled &&
+          (!control || readingStatement || noteFocused || control === witnessMenu || choiceButtons.current.includes(control as HTMLButtonElement))) {
+        event.preventDefault();
+        witnessMenu.click();
+        return;
+      }
       // Choice buttons receive real browser focus. Handle their keys before the
       // generic button guard, including native activation by a held Enter/Space.
-      if (content.kind === 'choice' && (!control || choiceButtons.current.includes(control as HTMLButtonElement)) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if ((readingStatement || witnessMenuFocused) && (event.key === "Enter" || event.key === " ")) return;
+      if (content.kind === 'choice' && (!control || readingStatement || witnessMenuFocused || choiceButtons.current.includes(control as HTMLButtonElement)) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        // A field command is a launcher, not a choice. Start on the visible
+        // guide until the player explicitly focuses a different control.
+        if (!control && !editingChoiceLook && !event.shiftKey &&
+            ["Enter", " ", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+          const band = fullscreen.element.current?.querySelector(".player-field-command-band[data-primary-guide], [data-field-stage]:not([hidden])");
+          const primary = band?.querySelector<HTMLButtonElement>("button[data-primary-step]:enabled, button[data-investigation-next]:enabled");
+          if (primary && !fullscreen.element.current?.querySelector("dialog[open]")) {
+            event.preventDefault();
+            if (!event.repeat) {
+              if (event.key.startsWith("Arrow")) primary.focus({preventScroll:true});
+              else primary.click();
+            }
+            return;
+          }
+        }
+        const question = control?.closest("[data-stage-question]");
+        const utility = question?.querySelector<HTMLButtonElement>("button[data-question-command]:enabled");
+        const tools = question?.querySelector(".player-question-tools");
+        const answerRows = tools && question ? Array.from(question.querySelectorAll<HTMLButtonElement>(".player-question-answers > button")) : [];
+        if (utility && !event.shiftKey && utility.getAttribute("aria-keyshortcuts") === (event.key.length === 1 ? event.key.toLowerCase() : event.key)
+            && control !== utility) {
+          event.preventDefault();
+          if (!event.repeat) utility.click();
+          return;
+        }
+        if (tools && /^[1-9]$/u.test(event.key)) {
+          event.preventDefault();
+          if (!event.repeat) answerRows[Number(event.key) - 1]?.click();
+          return;
+        }
+        if (tools && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+          const answers = answerRows.filter(button => !button.disabled);
+          if (!answers.length) return;
+          event.preventDefault();
+          const current = answers.indexOf(control as HTMLButtonElement);
+          const delta = event.key === "ArrowUp" ? -1 : 1;
+          const index = current < 0 ? (delta < 0 ? answers.length - 1 : 0) : (current + delta + answers.length) % answers.length;
+          answers[index]?.focus({preventScroll:true});
+          return;
+        }
+        if (testimonyActions.size && !event.repeat && !event.shiftKey) {
+          const pressedKey = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+          if (event.key.toLowerCase() === "n") {
+            const note = fullscreen.element.current?.querySelector<HTMLButtonElement>("[data-note-trigger]");
+            if (note) { event.preventDefault(); note.click(); return; }
+          }
+          for (const [action, { index, option }] of testimonyActions) {
+            if (testimonyKeys[action] !== pressedKey || option.disabled) continue;
+            const button = choiceButtons.current[index];
+            if (!button?.isConnected || button.disabled) continue;
+            if (pressedKey === "Tab" && event.target !== document.body &&
+                !(event.target instanceof Node && button.closest(".player-stage")?.contains(event.target))) continue;
+            event.preventDefault();
+            applyIntent({ kind: "select-choice", optionId: option.optionId }, "keyboard", button);
+            return;
+          }
+        }
+        if (!testimonyActions.size && !event.repeat && !event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !editingChoiceLook) {
+          const direction = event.key === 'ArrowLeft' ? 'previous' : 'next';
+          const adjacent = content.options.find(option => !option.disabled && testimonyDirection(pendingItems?.sceneId, option.optionId) === direction);
+          if (adjacent) {
+            event.preventDefault();
+            applyIntent({ kind: 'select-choice', optionId: adjacent.optionId }, 'keyboard');
+            return;
+          }
+        }
         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
           event.preventDefault();
           if (content.options.length > 0) setSelectedChoiceIndex(current => nextAvailableChoice(current,event.key === 'ArrowUp' ? -1 : 1));
@@ -2155,7 +3162,14 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
           event.preventDefault();
           // Hold-to-advance is for normal text, never an unseen branch decision.
           if (event.repeat) return;
-          const option = content.options[/^[1-9]$/u.test(event.key) ? Number(event.key) - 1 : (event.key === " " || event.key === "Enter") && control ? choiceButtons.current.indexOf(control as HTMLButtonElement) : selectedChoiceIndex];
+          const index = /^[1-9]$/u.test(event.key) ? Number(event.key) - 1 : control ? choiceButtons.current.indexOf(control as HTMLButtonElement) : selectedChoiceIndex;
+          const option = choiceHasControl(index) ? content.options[index] : undefined;
+          const previewButton = choiceButtons.current[index];
+          if (option && (!option.disabled || previewButton?.hasAttribute("data-map-place")) && previewButton?.hasAttribute("data-preview-choice")) {
+            previewButton.focus({preventScroll:true});
+            previewButton.click();
+            return;
+          }
           const pending=state.runtimeState?.pendingChoice,source=option && pending?{sceneId:pending.sceneId,choiceId:pending.instructionId,optionId:option.optionId}:undefined;
           const profile=resolveWebChoiceOptionButtonStateMotion(choiceSkin?.readingObjects?.choice?.choiceButtonStateMotion,choiceSkin?.readingObjects?.choice?.choiceOptionButtonStates,source);
           // Authored held feedback uses Space release; Enter/digits and legacy choices keep instant confirmation.
@@ -2182,21 +3196,93 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
         applyIntent(selected === undefined ? { kind: "primary" } : { kind: "select-choice", optionId: selected.optionId }, "keyboard");
       }
     };
-    const release=(event:KeyboardEvent)=>{if(event.key !== " ")return;const pending=choiceSpacePress.current;choiceSpacePress.current=null;if(!pending)return;event.preventDefault();if(!event.isComposing && !event.altKey && !event.ctrlKey && !event.metaKey && !document.hidden && pending.element.isConnected && event.target === pending.element && !pending.element.disabled && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && pending.key === `${snapshot.runtimeStateHash}:${readingPresentationCursor}` && content.kind === "choice" && content.options.some(option=>option.optionId === pending.optionId))applyIntent({kind:"select-choice",optionId:pending.optionId},"keyboard");};
+    const release=(event:KeyboardEvent)=>{if(event.key !== " ")return;const pending=choiceSpacePress.current;choiceSpacePress.current=null;if(!pending || investigationDialog.current?.open)return;event.preventDefault();if(!event.isComposing && !event.altKey && !event.ctrlKey && !event.metaKey && !document.hidden && pending.element.isConnected && event.target === pending.element && !pending.element.disabled && !artworkView && !preferencesOpen && !readingMenuOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && pending.key === `${snapshot.runtimeStateHash}:${readingPresentationCursor}` && content.kind === "choice" && content.options.some(option=>option.optionId === pending.optionId))applyIntent({kind:"select-choice",optionId:pending.optionId},"keyboard");};
     const cancel=()=>{choiceSpacePress.current=null;};
     window.addEventListener("keydown", onKeyDown);window.addEventListener("keyup",release);window.addEventListener("blur",cancel);document.addEventListener("visibilitychange",cancel);
     return () => {window.removeEventListener("keydown", onKeyDown);window.removeEventListener("keyup",release);window.removeEventListener("blur",cancel);document.removeEventListener("visibilitychange",cancel);};
-  }, [sessionRead.isPending, pendingRead, cancelRead, saveOperation, artworkView, canViewArtwork, restoreReading, showArtwork, preferencesOpen, closePreferences, historyPanelOpen, savePanelOpen, closeSavePanel, additionalContentOpen, customPageOpen, additionalContentView, applyIntent, closeAdditionalContent, content, exitSceneReplay, hostActivity, selectedChoiceIndex, selectedGalleryAssetId, settingsApplication.advance.allowHold, snapshot.sceneReplay.active, readingMenuOpen, closeReadingMenu, closeHistoryPanel,choiceSkin?.readingObjects?.choice?.choiceButtonStateMotion,choiceSkin?.readingObjects?.choice?.choiceOptionButtonStates,snapshot.runtimeStateHash,readingPresentationCursor,state.runtimeState?.pendingChoice]);
+  }, [sessionRead.isPending, pendingRead, cancelRead, saveOperation, resultDialogOpen, artworkView, canViewArtwork, restoreReading, showArtwork, preferencesOpen, closePreferences, historyPanelOpen, savePanelOpen, closeSavePanel, additionalContentOpen, customPageOpen, additionalContentView, applyIntent, closeAdditionalContent, content, exitSceneReplay, hostActivity, selectedChoiceIndex, selectedGalleryAssetId, settingsApplication.advance.allowHold, snapshot.sceneReplay.active, readingMenuOpen, closeReadingMenu, closeHistoryPanel,choiceSkin?.readingObjects?.choice?.choiceButtonStateMotion,choiceSkin?.readingObjects?.choice?.choiceOptionButtonStates,snapshot.runtimeStateHash,readingPresentationCursor,state.runtimeState?.pendingChoice,editingChoiceLook,testimonyActions,testimonyKeys,readingCommand,readingCommandButton]);
 
   const gamepadAction = useRef<(action: PlayerGamepadActionV1) => void>(() => {});
   // Keep the polling session's edge history while dispatching against the latest story.
   gamepadAction.current = (action) => {
+    const contextual = fullscreen.element.current?.querySelector<HTMLDialogElement>(".testimony-review[open], .mission-brief-dialog[open], .map-visit[open], .activity-review[open], .scene-progress[open], .planner-routine[open], .route-departure[open]");
+    if (contextual) {
+      const buttons=Array.from(contextual.querySelectorAll<HTMLButtonElement>("button:enabled"));
+      const at=buttons.indexOf(document.activeElement as HTMLButtonElement);
+      if (action==="cancel") contextual.querySelector<HTMLButtonElement>(contextual.classList.contains("route-departure") ? "[data-route-cancel]" : ".review-actions button, .visit-actions button, footer button")?.click();
+      if (action==="primary") buttons[at]?.click();
+      if (action==="next-choice" || action==="previous-choice") {
+        const step=action==="next-choice" ? 1 : -1;
+        buttons[at<0 ? 0 : (at+step+buttons.length)%buttons.length]?.focus();
+      }
+      return;
+    }
+    const note = fullscreen.element.current?.querySelector<HTMLDialogElement>(".testimony-notebook[open]");
+    if (note) {
+      if (action==="primary" || action==="cancel") note.close();
+      return;
+    }
+    if (interjectionLock.current) {if (!itemFeedbackSuspended && (action === "primary" || action === "cancel")) finishChoiceInterjection();return;}
+    if (resultDialogOpen) { if (action === "primary" || action === "cancel") resultActionButton.current?.click(); return; }
+    const investigation = fullscreen.element.current?.querySelector<HTMLDialogElement>(".activity-week-planner[open], .activity-contacts-dialog[open]") ?? fullscreen.element.current?.querySelector<HTMLDialogElement>(".activity-itinerary[open]") ?? investigationDialog.current;
     if (sessionRead.isPending()) { if (action === 'cancel') cancelRead(); return; }
     if (artworkView) { if (action === 'cancel' || action === 'primary') restoreReading(); return; }
     if (savePanelOpen) { if (action === 'cancel' && saveOperation !== 'busy') { if (pendingRead) cancelRead(); else closeSavePanel(); } return; }
     if (historyPanelOpen) { if (action === 'cancel') closeHistoryPanel(); return; }
     if (preferencesOpen) { if (action === 'cancel') closePreferences(); return; }
     if (readingMenuOpen) { if (action === 'cancel') closeReadingMenu(); return; }
+    const focused = fullscreen.element.current?.ownerDocument.activeElement;
+    if (action === "primary" && focused instanceof HTMLButtonElement && focused.classList.contains("player-statement-read-target")) {
+      focused.click();
+      return;
+    }
+    const shelf = fullscreen.element.current?.querySelector<HTMLElement>("[data-paged-counter]");
+    if (shelf) {
+      const checkout = shelf.querySelector<HTMLDialogElement>(".activity-checkout[open]");
+      if (checkout) {
+        const buttons = Array.from(checkout.querySelectorAll<HTMLButtonElement>("button:enabled"));
+        if (action === "cancel") checkout.querySelector<HTMLButtonElement>("[data-checkout-back]")?.click();
+        if (action === "primary" && buttons.includes(focused as HTMLButtonElement)) (focused as HTMLButtonElement).click();
+        if (action === "previous-choice" || action === "next-choice") buttons.find(button=>button!==focused)?.focus({preventScroll:true});
+        return;
+      }
+      const controls = Array.from(shelf.querySelectorAll<HTMLButtonElement>("button:enabled"));
+      const i = controls.indexOf(focused as HTMLButtonElement);
+      if (action === "primary") (controls[i] ?? controls[0])?.click();
+      if (action === "cancel") shelf.querySelector<HTMLButtonElement>("[data-shelf-back]")?.click();
+      if (action === "previous-choice" || action === "next-choice") {
+        const next = i < 0 ? 0 : (i + (action === "next-choice" ? 1 : -1) + controls.length) % controls.length;
+        controls[next]?.focus();
+      }
+      return;
+    }
+    if (action === "primary" && focused instanceof HTMLButtonElement && focused.matches("[data-contact-launcher], [data-duty-place]")) {
+      focused.click();
+      return;
+    }
+    const focusedLocationButton = focused instanceof HTMLButtonElement && focused.matches('[data-case-location-menu]:enabled') ? focused : null;
+    const launcher = focusedLocationButton ?? investigationLauncher.current
+      ?? fullscreen.element.current?.querySelector<HTMLButtonElement>('[data-case-location-menu]:enabled');
+    const actions = launcher?.closest('.player-location-actions, .player-contextual-stage-buttons, .player-field-command-band, [data-field-stage]');
+    const inActions = actions && content.kind === 'choice' &&
+      (actions.contains(focused ?? null) || !content.options.some((option, index) => !option.disabled && choiceHasControl(index)));
+    const activeSurface = investigation?.open ? investigation : inActions ? actions : null;
+    if (activeSurface) {
+      if (action === 'cancel' && investigation?.open &&
+          investigation.dispatchEvent(new Event('cancel', { cancelable: true }))) investigation.close();
+      if (action === 'primary') {
+        const target = focused instanceof HTMLButtonElement && activeSurface.contains(focused) ? focused
+          : investigation?.open ? investigation.querySelector<HTMLButtonElement>('.player-investigation-detail button:enabled') : launcher;
+        target?.click();
+      }
+      if (action === 'previous-choice' || action === 'next-choice') {
+        const controls = Array.from(activeSurface.querySelectorAll<HTMLButtonElement>('button:not(:disabled):not([aria-disabled="true"])'));
+        const index = focused instanceof HTMLButtonElement ? controls.indexOf(focused) : -1;
+        const delta = action === 'previous-choice' ? -1 : 1;
+        controls[index < 0 ? 0 : (index + delta + controls.length) % controls.length]?.focus();
+      }
+      return;
+    }
     if (action === "previous-choice" || action === "next-choice") {
       if (content.kind === "choice") {
         const delta = action === "previous-choice" ? -1 : 1;
@@ -2204,7 +3290,16 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
         setLastInputSource("gamepad");
       }
     } else if (action === "primary") {
+      if (content.kind === "choice" && !choiceHasControl(selectedChoiceIndex)) {
+        launcher?.click();
+        return;
+      }
       const selected = content.kind === "choice" ? content.options[selectedChoiceIndex] : undefined;
+      const previewChoice = content.kind === "choice" ? choiceButtons.current[selectedChoiceIndex] : null;
+      if (previewChoice?.hasAttribute("data-preview-choice")) {
+        if (!selected?.disabled || previewChoice.hasAttribute("data-visit")) previewChoice.click();
+        return;
+      }
       applyIntent(selected === undefined ? { kind: "primary" } : { kind: "select-choice", optionId: selected.optionId }, "gamepad");
     } else if (action === "cancel") {
       applyIntent({ kind: "cancel" }, "gamepad");
@@ -2284,25 +3379,34 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   }, []);
 
   const layoutDisabled = hostActivity !== "active" || saveOperation === "busy" || layoutVariablePending || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen || artworkView;
+  const stageReading = (readingSkin ?? skin)?.template?.advanceOnStage === true;
+  const tapReadingBackdrop = (content.kind === "dialogue" || content.kind === "narration") &&
+    (content.kind === "narration" && narrationCard ? narrationCard.advanceOnBackdrop : stageReading) &&
+    !layoutDisabled && !editorPreview && !resultDialogOpen && !storyAdvance.busy;
+  function isReadingBackdrop(event: React.SyntheticEvent<HTMLElement>) {
+    return event.target === event.currentTarget || (event.target instanceof Element &&
+      !!event.target.closest(".player-stage-world") && !event.target.closest("button,a,input,select,textarea,[role=button]"));
+  }
   const layoutVariableScope = `${project.manifest.projectId}:${hostActivity}:${preferencesOpen}:${historyPanelOpen}:${savePanelOpen}:${additionalContentOpen}:${customTrail.join("/")}:${readingMenuOpen}:${artworkView}`;
   const layoutVariableOwner = useRef(layoutVariableScope); layoutVariableOwner.current = layoutVariableScope;
   useEffect(() => () => { layoutVariableController.current?.abort(); }, [layoutVariableScope]);
-  const variableActionEnabled = (component: WebLayoutComponent) => !layoutVariablePending && !storyAdvance.busy && !playbackAdvance.busy && !sessionRead.pending && (!!editorPreview && !editorPreview.readingEventStory || canApplyPlayerCoreLayoutVariablesV1(state)) && !!component.interaction && applyWebLayoutVariableActions(component.interaction, project.variables.variables, layoutVariableValues).ok;
-  const runLayoutVariableAction = async (component: WebLayoutComponent, after: () => void, onCommit?: () => void) => {
-    if (!component.interaction || audioActivity.current.hostActivity !== "active" || saveOperation === "busy" || layoutVariableController.current || !variableActionEnabled(component)) return;
-    const calculation = planWebLayoutInteraction(component.interaction, project.variables.variables, layoutVariableValues);
-    if (!calculation.ok) { setLayoutVariableMessage(calculation.message); return; }
+  const layoutInteractionEnabled = (interaction: WebLayoutInteraction) => !layoutVariablePending && !storyAdvance.busy && !playbackAdvance.busy && !sessionRead.pending && (!!editorPreview && !editorPreview.readingEventStory || canApplyPlayerCoreLayoutVariablesV1(state)) && applyWebLayoutVariableActions(interaction, project.variables.variables, layoutVariableValues).ok;
+  const variableActionEnabled = (component: WebLayoutComponent) => !!component.interaction && layoutInteractionEnabled(component.interaction);
+  const runLayoutInteraction = async (interaction: WebLayoutInteraction, after?: () => void, onCommit?: () => void): Promise<boolean> => {
+    if (audioActivity.current.hostActivity !== "active" || saveOperation === "busy" || layoutVariableController.current || !layoutInteractionEnabled(interaction)) return false;
+    const calculation = planWebLayoutInteraction(interaction, project.variables.variables, layoutVariableValues);
+    if (!calculation.ok) { setLayoutVariableMessage(calculation.message); return false; }
     const sequence = calculation.sequence;
     if (!sequence.operations.length) {
-      if (sequence.then === "action") { onCommit?.(); after(); }
+      if (sequence.then === "action") { onCommit?.(); after?.(); }
       else setLayoutVariableMessage("");
-      return;
+      return true;
     }
     if (editorPreview && !editorPreview.readingEventStory) {
       setLayoutPreviewValues(calculation.values); setLayoutVariableMessage(`界面试验：${calculation.summary}。剧情与存档未改变。`);
       onCommit?.();
-      if (sequence.then === "action") after();
-      return;
+      if (sequence.then === "action") after?.();
+      return true;
     }
     const task = new AbortController(), owner = layoutVariableOwner.current, source = liveState.current;
     layoutVariableController.current = task; setLayoutVariablePending(true); setLayoutVariableMessage(""); setAutoEnabled(false); setAutoPlayback("off"); stopSkip();
@@ -2310,8 +3414,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     try {
       const reply = await sessionRunner.run({ kind: "layout-variables", state: source, interaction: sequence, variables: project.variables.variables }, task.signal);
       const live = liveState.current;
-      if (task.signal.aborted || layoutVariableController.current !== task || layoutVariableOwner.current !== owner || !sessionRunner.active || live.runtimeState !== source.runtimeState || live.historySession !== source.historySession) return;
-      if (!reply.result.ok) { setLayoutVariableMessage("暂时无法执行这个操作，请稍后再试。"); return; }
+      if (task.signal.aborted || layoutVariableController.current !== task || layoutVariableOwner.current !== owner || !sessionRunner.active || live.runtimeState !== source.runtimeState || live.historySession !== source.historySession) return false;
+      if (!reply.result.ok) { setLayoutVariableMessage("暂时无法执行这个操作，请稍后再试。"); return false; }
       const next = { ...live, runtimeState: reply.result.patch.runtimeState, historySession: reply.result.patch.historySession, schedulerSession: null, playback: reply.result.patch.playback };
       liveState.current = next; setState(next); setLayoutVariableMessage(""); succeeded = true;
     } catch {
@@ -2321,16 +3425,118 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     }
     if (succeeded) {
       onCommit?.();
-      if (sequence.then === "action") after();
+      if (sequence.then === "action") after?.();
     }
+    return succeeded;
   };
+  const runLayoutVariableAction = (component: WebLayoutComponent, after: () => void, onCommit?: () => void) => {
+    if (component.interaction) return runLayoutInteraction(component.interaction, after, onCommit);
+  };
+  async function recordItemInspection(itemId: string, viewId: string, pointId: string, toolId?: string): Promise<ItemInspectionRecordResult> {
+    if (!readingMenuOpen || !showItemBook) return "unavailable";
+    const item = sharedInventory.items.find(item => item.id === itemId);
+    const points = viewId ? item?.inspectionViews?.find(view => view.id === viewId)?.points : item?.inspection;
+    const point = points?.find(point => point.id === pointId);
+    if (!point || !isSharedItemInspectionPointVisible(point, layoutVariableValues)) return "unavailable";
+    const flag = point.discoveryFlag;
+    const before = liveState.current.runtimeState;
+    if (!flag || typeof layoutVariableValues[flag] !== "boolean") return "unavailable";
+    if (layoutVariableValues[flag] === true) return "recorded";
+    const operations: WebLayoutInteraction["operations"][number][] = [{ variableId: flag, operation: "set", value: true }];
+    if (point.tool) {
+      const tool = sharedInventory.items.find(row => row.id === toolId && !row.profile && row.id !== itemId);
+      const amount = tool ? sharedItemHolding(tool, layoutVariableValues).quantity : 0;
+      if (!tool || amount < 1) return "unavailable";
+      if (point.tool.itemId !== tool.id) return "mismatch";
+      if (point.tool.consume) operations.push({ variableId: tool.stock, operation: "set", value: amount - 1 });
+    }
+    const committed = await runLayoutInteraction({ then: "none", operations }, undefined, () => {
+      const after = liveState.current.runtimeState;
+      if (!before || !after || before === after) return;
+      // A variable update keeps the current item request and advances its revision.
+      setItemCall(call => call && call.revision === before.stateRevision &&
+        (call.commandId ? call.requestId === liveState.current.currentEvent?.instructionId : call.requestId === after.pendingChoice?.requestId)
+        ? { ...call, revision: after.stateRevision } : call);
+    });
+    return committed ? "recorded" : "unavailable";
+  }
   const showPlaybackRecovery = !layoutDisabled && !skipActive && !storyAdvance.busy && !storyAdvance.error && !playbackAdvance.busy && !playbackAdvance.error && visibleMediaErrors.length === 0 && stage.missingAssetIds.length === 0 && (interruptedAudio || interruptedVideo);
+  const caseChoicesEnabled = !nativeChoiceMotionTest && !editorPreview?.readingObject &&
+    !editorPreview?.readingObjectPicking && !editorPreview?.layoutMotionPaused;
+  const locationMenus = caseChoicesEnabled && content.kind === "choice"
+    ? caseLocationMenus(project, pendingChoiceScene, content.options, layoutVariableValues) : undefined;
+  const trial = editorPreview?.activityTrial;
+  const trialBoard = trial && trial.sceneId===pendingChoiceScene && trial.choiceId===pendingChoiceInstruction ? trial.board : undefined;
+  const authoredBoard = caseChoicesEnabled && pendingChoiceScene && pendingChoiceInstruction && content.kind === "choice" &&
+    !locationMenus && !testimonyActions.size && !readBranchInvestigation(project,{sceneId:pendingChoiceScene,choiceId:pendingChoiceInstruction}) &&
+    !stageQuestion ? trialBoard ?? readActivityBoard(project,{sceneId:pendingChoiceScene,choiceId:pendingChoiceInstruction}) : undefined;
+  const activityBoard = authoredBoard?.uniqueShifts && content.kind==="choice"
+    ? resolveActivityRoster(authoredBoard,readActivityCalendar(project),content.options,layoutVariableValues)
+    : authoredBoard;
+  const pocketRuntime=activityBoard && (activityBoard.missionPocket || activityBoard.pocketLink) ? {
+    actions:boardPocketActions(project,activityBoard,sharedInventory.items),
+    values:layoutVariableValues,
+    commit:(operations:readonly PocketVariableAction[])=>runLayoutInteraction({then:"none",operations})
+  } : undefined;
+  const captureBoard=useMapDeparture(mapCover,
+    activityBoard ? pendingChoiceScene+"/"+pendingChoiceInstruction : undefined,
+    !editorPreview && stageQuestion && !stageQuestion.call && content.kind==="choice"
+    ? pendingChoiceScene+"/"+pendingChoiceInstruction : undefined);
+  const incoming=caseChoicesEnabled && !locationMenus && !testimonyActions.size && content.kind==="choice" ? stageQuestion?.call : undefined;
+  const answer=content.kind==="choice" && incoming ? content.options.find(o=>o.optionId===incoming.answer) : undefined;
+  const decline=content.kind==="choice" && incoming ? content.options.find(o=>o.optionId===incoming.decline) : undefined;
+  const showCall=!!incoming && !!answer && !!decline;
+  // Keep the cover alone during a direct cut into a call. Mount the controls,
+  // start the ring timer and move focus only once the new background is painted.
+  const waitForCallScene=directCut && showCall && !stage.video && !stage.characters.length && !stageImageError;
+  const holdBackdrop=waitForCallScene || (directCut && stage.background?.assetId===cover?.assetId && !stage.background?.atlas);
+  useLayoutEffect(()=>{
+    if (!titleBackdrop && !holdBackdrop) releaseBackdrop();
+    if (!waitForCallScene) return;
+    // An unavailable asset must never lock out the answer and decline buttons.
+    const timer=window.setTimeout(releaseBackdrop,3000);
+    return ()=>window.clearTimeout(timer);
+  },[titleBackdrop,holdBackdrop,waitForCallScene,releaseBackdrop]);
+  const phoneCalendar=(showCall || phoneLine?.call) && readActivityCalendar(project);
+  const elapsed=phoneCalendar ? layoutVariableValues[phoneCalendar.day] : undefined;
+  const callDate=phoneCalendar && typeof elapsed==="number" && Number.isSafeInteger(elapsed) ?
+    activityDate(phoneCalendar.startDate,elapsed,typography.locale==="und"?"zh-CN":typography.locale) : "";
+  const mapPage = activityBoard?.pageShortcut && customPages.find(page=>page.id===activityBoard.pageShortcut!.pageId && page.layout.enabled);
+  const mapNotice = activityBoard?.pageShortcut?.pendingVariable;
+  const mapAgendaLabel=mapPage && (mapPage.headerMode==="keypad" || mapPage.headerMode==="phone")
+    ? activityBoard?.pageShortcut?.agendaLabel : undefined;
+  const locationButtons = new Map<'move' | 'talk', string>();
+  if (locationMenus && !editingChoiceLook) {
+    for (const { component } of resolvedLayout?.components ?? []) {
+      const menu = component.kind === "button" && !component.navigation ? webLayoutLocationMenu(component.action) : undefined;
+      if (!menu || !locationMenus[menu] || locationButtons.has(menu)) continue;
+      const condition = resolveWebLayoutConditions(component.conditions, layoutVariableValues);
+      if (!condition.visible || !condition.enabled || !webLayoutInteractionContinues(component.interaction, layoutVariableValues)) continue;
+      if (component.interaction && !variableActionEnabled(component)) continue;
+      locationButtons.set(menu, component.id);
+    }
+  }
+  const locationButtonIds = new Set(locationButtons.values());
+  const contextualStageRows = content.kind === "choice" ? resolvedLayout?.components.filter(row =>
+    (contextualChoices.has(row.component.id) || locationButtonIds.has(row.component.id)) && !choiceButtonNeedsInlinePlacement(row)) : undefined;
+  // Keep controls that would overlap the choice panel inside the reading flow.
+  const choicePageRows = content.kind === "choice" ? resolvedLayout?.components
+    .filter(row => row.component.kind === "button" && (contextualChoices.has(row.component.id)
+      ? choiceButtonNeedsInlinePlacement(row)
+      : row.component.navigation?.kind === "page" || row.component.id === sharedInventory.readingButton))
+    .map(row => ({ ...row, inline: true })) : undefined;
+  const inlineLocationRows = resolvedLayout?.components
+    .filter(row => locationButtonIds.has(row.component.id) && choiceButtonNeedsInlinePlacement(row))
+    .map(row => ({ ...row, inline: true }));
   const layoutActionEnabled = (action: WebLayoutAction) => {
+    const menu = webLayoutLocationMenu(action);
+    if (menu) return locationButtons.has(menu);
     if (action === "start") return content.kind === "title" && recoveryOperation !== "scanning";
     if (action === "load") return saveStore !== undefined && !snapshot.sceneReplay.active;
     if (action === "save") return saveStore !== undefined && saveBoundaryAllowed && !snapshot.sceneReplay.active;
     if (action === "credits") return hasWebCredits(credits);
     if (webLayoutIsCollectionAction(action)) return !snapshot.sceneReplay.active && (action !== "currentEnding" || currentEndingRecorded);
+    if (action === "routeMap") return !!routeMap;
     if (action === "artwork") return canViewArtwork;
     return true;
   };
@@ -2352,6 +3558,12 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   };
   const layoutAction = (action: WebLayoutAction, trigger: HTMLButtonElement, source: "pointer" | "touch" | "keyboard",fromCustom=false) => {
     if (hostActivity!=="active"||saveOperation==="busy"||layoutVariablePending||!fromCustom&&layoutDisabled||!layoutActionEnabled(action)) return;
+    const menu = webLayoutLocationMenu(action);
+    if (menu) {
+      if (trigger.closest('[data-layout-component]')?.getAttribute('data-layout-component') === locationButtons.get(menu))
+        openLocationMenu.current?.(menu, trigger);
+      return;
+    }
     trigger.focus({ preventScroll: true });
     if (action === "start") applyIntent({ kind: "primary" }, source);
     else if (action === "save" || action === "load") openSavePanel(action, trigger);
@@ -2359,26 +3571,77 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     else if (action === "credits") openCredits();
     else if (webLayoutIsCollectionAction(action)) openLayoutCollection(action, (fromCustom ? customPageTrigger.current : null) ?? trigger);
     else if (action === "artwork") showArtwork();
-    else if (action === "history") { historyDialogTrigger.current = trigger; setReadingMenuOpen(false); setHistoryPanelOpen(true); }
-    else if (action === "menu") { readingMenuReturnTrigger.current = trigger; stopSkip(); setReadingMenuOpen(true); }
+    else if (action === "history" || action === "readingLog" || action === "routeMap") openHistory(trigger, action);
+    else if (action === "menu") { readingMenuReturnTrigger.current = trigger; setItemCall(null);setShowItemBook(layoutSurface==="reading" && !!sharedInventory.readingButton && trigger.closest("[data-layout-component]")?.getAttribute("data-layout-component")===sharedInventory.readingButton); stopSkip(); setReadingMenuOpen(true); }
   };
   const emitReadingButton=(component:WebLayoutComponent)=>{
     if(layoutSurface==='reading'&&skin?.layout?.reading.components.some(button=>button.kind==='button'&&button.id===component.id)){
       emitPerformanceEvent({kind:'button',pageId:'reading',componentId:component.id});
     }
   };
-  const inlineLayoutComponents = <PlayerLayoutComponents rows={choicePageRows ?? componentLayout?.components} containers={componentLayout?.containers} inline scope={layoutSurface} media={mediaAssets} disabled={layoutDisabled} onAction={layoutAction} onNavigate={navigateLayout} navigationEnabled={navigationEnabled} onDirectButtonAction={emitReadingButton} onVariableAction={(component, trigger, source) => { void runLayoutVariableAction(component, () => component.navigation?navigateLayout(component.navigation,trigger,source):layoutAction(component.action, trigger, source),()=>emitReadingButton(component)); }} variableActionEnabled={variableActionEnabled} actionEnabled={layoutActionEnabled} variableValues={layoutVariableValues} statePreview={editorPreview?.layoutComponentState} buttonImages={skin?.images?.buttons} buttonFrame={skin?.template?.frames.buttons} reducedMotion={settingsApplication.accessibility.reduceMotion || reducedReadingMotion || editorPreview?.layoutMotionPaused} />;
+  const contextualButtonActions = new Map<string, LayoutContextAction>();
+  if (readingCommandButton) contextualButtonActions.set(readingCommandButton, openReadingCommand);
+  for (const [componentId, optionId] of contextualChoices) {
+    contextualButtonActions.set(componentId, (trigger, source) => {
+      applyIntent({ kind: "select-choice", optionId }, source, trigger);
+    });
+  }
+  const renderInlineLayoutComponents = (rows = choicePageRows ?? componentLayout?.components) => <PlayerLayoutComponents contextActions={contextualButtonActions} locationButtonIds={locationButtonIds} rows={rows} containers={componentLayout?.containers} inline scope={layoutSurface} media={mediaAssets} disabled={layoutDisabled} onAction={layoutAction} onNavigate={navigateLayout} navigationEnabled={navigationEnabled} onDirectButtonAction={emitReadingButton} onVariableAction={(component, trigger, source) => { void runLayoutVariableAction(component, () => component.navigation?navigateLayout(component.navigation,trigger,source):layoutAction(component.action, trigger, source),()=>emitReadingButton(component)); }} variableActionEnabled={variableActionEnabled} actionEnabled={layoutActionEnabled} variableValues={layoutVariableValues} statePreview={editorPreview?.layoutComponentState} buttonImages={skin?.images?.buttons} buttonFrame={skin?.template?.frames.buttons} reducedMotion={settingsApplication.accessibility.reduceMotion || reducedReadingMotion || editorPreview?.layoutMotionPaused} />;
+  const inlineLayoutComponents = renderInlineLayoutComponents();
+  const locationBookRow = choicePageRows?.find(({ component }) => component.id === sharedInventory.readingButton);
+  const moveToolbarBook = !!locationMenus && !locationBookRow && sharedInventory.menu && !menuCommand && !menuOption;
+  // Special scene cards, calls and compact layouts retain their own framing.
+  const framing = frameEligible && !compactReading ? readingSkin?.readingFrame : undefined;
+  const frameName = content.kind==="dialogue" ? (framing?.namePrefix ?? "")+(speakerNames[content.speakerId] ?? content.speakerId) : "";
+  const identityPlate = content.kind==="dialogue" && <PlayerDialogueIdentity motionState={nativeReadingMotionState} motionEnabled={nativeReadingMotionEnabled} key={content.speakerId} speakerId={content.speakerId} name={frameName} preview={editorPreview?.readingObject} skin={readingSkin} media={mediaAssets} />;
+  const voiceHold = waitForLineVoice && textReady && !reading.unread && !nativeReadingMotionPreview;
+  const indicatorLabel = readingIndicatorLabel(readingSkin, textReady, reading.unread, autoEnabled, false, voiceHold);
+  const indicator = <PlayerReadingIndicator waitingForVoice={voiceHold} motionState={nativeReadingMotionState} motionEnabled={nativeReadingMotionEnabled && !compactReading} skin={readingSkin} media={mediaAssets} preview={editorPreview?.readingObject} ready={nativeReadingMotionState.ready} unread={!nativeReadingMotionState.read} auto={nativeReadingMotionState.auto} />;
+  // The ending has its own actions. Keep reading shortcuts inside the menu.
+  const atEnding = content.kind === "ending";
+  const endingPanel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!atEnding || editorPreview || hostActivity !== "active") return;
+    if (document.activeElement === document.body || document.activeElement === fullscreen.element.current) {
+      endingPanel.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus({preventScroll:true});
+    }
+  }, [atEnding, editorPreview, hostActivity, fullscreen.element]);
+  const menuOnlyReading = atEnding || !!framing || (readingSkin ?? skin)?.template?.readingControls === "menu" &&
+    (content.kind === "dialogue" || content.kind === "narration" || content.kind === "choice" || content.kind === "wait");
+  const menuInWitnessCommands = menuOnlyReading && !!testimonyActions.size && testimonyProfiles?.statementLayout === "witness" &&
+    !testimonyLayout.regions && !toolbarGeometry && !editorPreview?.readingObject && !moveToolbarBook;
+  const readingMenuButton = <ReadingToolbarButton {...toolbarButtonOptions} target="menu"
+    commandLabel={readingMenuOpen ? undefined : menuCommand?.label} fallbackLabel={readingMenuOpen ? '返回故事' : '菜单'}
+    ref={readingMenuTrigger} type="button" data-player-excerpt-return
+    aria-label={readingMenuOpen ? '关闭阅读菜单' : sharedInventory.menu ? '查看持有道具' : '打开阅读菜单'}
+    aria-expanded={readingMenuOpen} aria-controls="player-reading-menu" aria-keyshortcuts={menuInWitnessCommands ? "Escape" : undefined}
+    disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen}
+    onClick={event => {
+      if (readingMenuOpen) closeReadingMenu();
+      else if (menuOption) applyIntent({ kind: "select-choice", optionId: menuOption.optionId }, event.detail ? "pointer" : "keyboard", event.currentTarget);
+      else if (menuCommand) openReadingCommand(event.currentTarget);
+      else {
+        setItemCall(null);
+        readingMenuReturnTrigger.current = event.currentTarget;
+        stopSkip();
+        setShowItemBook(sharedInventory.menu);
+        setReadingMenuOpen(true);
+      }
+    }}>{readingMenuOpen ? '返回故事 ×' : '菜单 ☰'}</ReadingToolbarButton>;
   const endingActionBlocked = hostActivity !== "active" || saveOperation === "busy" || preferencesOpen || savePanelOpen || additionalContentOpen || customPageOpen || historyPanelOpen || readingMenuOpen;
   const readingMediaSurface = content.kind === 'dialogue' || content.kind === 'narration';
   const hasMediaFailure = stage.missingAssetIds.length > 0 || visibleMediaErrors.length > 0 || readingMediaSurface && stageImageError;
   usePlayerTimedWait(content.kind === 'wait' ? `${project.manifest.projectId}:${snapshot.runtimeStateHash}` : null,content.kind === 'wait' ? content.durationMilliseconds : 0,
-    !layoutDisabled && !skipActive && !hasMediaFailure && !stageImagesPending && !storyAdvance.busy && !playbackAdvance.busy && !sessionRead.pending && !storyAdvance.error && !playbackAdvance.error,
+    !layoutDisabled && !resultDialogOpen && !skipActive && !hasMediaFailure && !stageImagesPending && !storyAdvance.busy && !playbackAdvance.busy && !sessionRead.pending && !storyAdvance.error && !playbackAdvance.error,
     ()=>setState(current=>current.runtimeState===state.runtimeState && current.currentEvent===state.currentEvent && current.currentEvent?.kind==='wait' ? dispatchPlayerCoreIntentV1(current,project,{kind:'primary'}) : current));
 
   const hasMediaProblem = hasMediaFailure || delayedAudio.length > 0;
   const hasRecoveryProblem = content.kind !== 'title' && recoveryStore !== undefined && !snapshot.sceneReplay.active && (recoveryCandidate !== null || recoveryOperation === 'error');
   const hasProgressProblem = content.kind !== 'title' && !snapshot.sceneReplay.active && (hasRecoveryProblem || backgroundSaveFailure !== null);
   const hasReadingProblem = hasProgressProblem || readingMediaSurface && hasMediaProblem;
+  const frameToolbar = framing && !readingMenuOpen && !hasReadingProblem && !silentReading && !autoEnabled &&
+    !(lineRecord && toolbarGeometry) && !componentLayout?.components.length && !moveToolbarBook ? framing : undefined;
+
   const openCurrentProgressSave = () => {
     if (hostActivity !== 'active' || saveOperation === 'busy' || !saveBoundaryAllowed || !saveStore || snapshot.sceneReplay.active) return;
     setSaveView('manual'); setPendingOverwrite(null); openSavePanel('save');
@@ -2452,7 +3715,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     setReadingMenuOpen(false);
     if (action === "save" || action === "load") openSavePanel(action, returnTrigger);
     else if (action === "preferences") { infoTrigger.current = returnTrigger; stopSkip(); setInfoView("preferences"); setPreferencesOpen(true); }
-    else if (action === "history") { historyDialogTrigger.current = returnTrigger; setHistoryPanelOpen(true); }
+    else if (action === "history" || action === "readingLog" || action === "routeMap") openHistory(returnTrigger, action);
     else if (action === "credits") openCredits();
   };
   const panelComponents = (surface: PlayerLayoutPanel, inline = false) => {
@@ -2462,6 +3725,43 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
   const panelProps = (surface: PlayerLayoutPanel) => ({ ...playerScreenProps(skin, webLayoutIsAdditional(surface) ? "additional" : surface, surface, nativeScreens), "data-layout-panel-surface": panelLayouts[surface].enabled ? surface : undefined, "data-panel-layout": panelLayouts[surface].layout ? surface : undefined });
   const panelAudit = (surface: PlayerLayoutPanel) => editorPreview && panelLayouts[surface].layout?.fallback ? <p className="player-layout-audit" role="status">布局保护：内容与返回区使用安全布局，冲突按钮并入内容操作区。</p> : null;
   const panelContent = (surface: PlayerLayoutPanel) => ({ enabled: panelLayouts[surface].enabled, layout: panelLayouts[surface].layout, inline: panelComponents(surface, true), floating: panelComponents(surface), audit: panelAudit(surface) });
+  const systemReturn = systemPage === "more" ? "返回更多操作" : systemPage ? "返回菜单"
+    : content.kind === "title" ? "返回标题" : content.kind === "ending" ? "返回结局" : "返回故事";
+  const systemBusy = hostActivity !== "active" || saveOperation === "busy" || !!sessionRead.pending || storyAdvance.busy;
+  function pickSystemPage(action: SystemAction) {
+    setSystemPage(action);
+    if (action === "history") openHistory(null);
+    if (action === "preferences") {
+      stopSkip();
+      setReadingMenuOpen(false);
+      setInfoView("preferences");
+      setPreferencesOpen(true);
+    }
+    if (action === "save" || action === "load") {
+      setSaveView("manual");
+      setSaveMessage(action === "save" ? "选择槽位，覆盖前会再次确认" : "选择要读取的存档");
+      openSavePanel(action);
+    }
+  }
+  function exitToTitle() {
+    if (systemBusy || snapshot.sceneReplay.active) return;
+    stopSkip();
+    setAutoEnabled(false);
+    setAutoPlayback("off");
+    deferredMenuCompletion.current = null;
+    setReadingMenuOpen(false);
+    setShowItemBook(false);
+    setItemCall(null);
+    setPendingOverwrite(null);
+    setSaveFeedback(null);
+    setRouteBookmarks([]);
+    setReadingEventTimeline({});
+    setConditionalEpoch(n => n + 1);
+    if (recoveryStore) { setRecoveryCandidate(null); setRecoveryOperation("scanning"); }
+    setState(current => restartPlayerCoreWithProgress(current, project));
+    setRecoveryScanAttempt(n => n + 1);
+  }
+
   const endingReturn = <button {...nativeObject('return','return','回到标题按钮')} className="player-secondary" type="button" disabled={endingActionBlocked} onPointerDown={event => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }} onClick={() => snapshot.sceneReplay.active ? exitSceneReplay() : applyIntent({ kind: "restart" }, pointerInput.current)}>{snapshot.sceneReplay.active ? "结束回想，返回原剧情" : skin?.screens?.ending.returnLabel ?? "回到标题"}</button>;
   const appearanceFlowPage = editorPreview?.appearanceFlow
     ? activeCustomPage ? "custom" : savePanelOpen ? "save" : preferencesOpen ? (infoView === "credits" ? "credits" : "preferences")
@@ -2475,10 +3775,51 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
     if (appearanceFlowPage === "ending" && content.kind === "ending") return JSON.stringify({ endingName: content.name });
   }, [appearanceFlowPage, state, snapshot.additionalContent, selectedGalleryAssetId, content, personal.preferences]);
 
+  // Simulate only the requested row. A route bookmark may carry items, a log rollback never does.
+  const previewHistoryReturn = (entryId: string): HistoryReturnPreview | null => {
+    const current = liveState.current;
+    const next = dispatchPlayerCoreIntentV1(current, project, { kind: 'history-back-to', entryId });
+    if (!current.runtimeState || !next.runtimeState || next.status === 'error' ||
+        next.historySession?.cursor === current.historySession?.cursor) return null;
+    return { session: current.historySession, runtime: current.runtimeState,
+      changes: historyItemChanges(sharedInventory.items, current.runtimeState.variables, next.runtimeState.variables) };
+  };
+  const navigateFromHistory = (entryId: string, preview?: HistoryReturnPreview) => {
+    const current = liveState.current;
+    if (preview && (current.historySession !== preview.session || current.runtimeState !== preview.runtime)) return false;
+    return applyIntent({ kind: 'history-back-to', entryId }, pointerInput.current) === true;
+  };
+
+  const instantReading = revealPreference === "instant" || reducedReadingMotion || settingsApplication.accessibility.reduceMotion;
+  const inspectionTiming = {
+    locale: typography.locale,
+    projectSpeed: instantReading || revealSettings.text.revealMode === "instant" ? 0 : revealSettings.text.charactersPerSecond,
+    speedMultiplier: instantReading ? 0 : personal.preferences.revealSpeed,
+    punctuationPause: revealSettings.text.punctuationDelayMilliseconds,
+    suspended: itemFeedbackSuspended || resultDialogOpen || !!interjection,
+  };
   return (
+    <ListProvider layouts={skin?.variableLists} projectId={project.manifest.projectId}>
     <NativeObjectStructure screens={nativeScreens} media={mediaAssets} values={layoutVariableValues} preview={editorPreview?.nativeContentPreview} activeSurfaces={WEB_NATIVE_REGION_SURFACES.filter(surface=>skin?.layout?.[surface]?.enabled || nativeScreens?.nativeObjectCustomization?.defaultLayoutSurfaces.includes(surface))}><main ref={fullscreen.element}
       className="player-shell" tabIndex={-1}
-      onClickCapture={event=>{if(nativePartPreviewBlocks(event.target,editorPreview?.layoutComponentState)||nativeContentPreviewBlocks(event.target,editorPreview?.nativeContentPreview)){event.preventDefault();event.stopPropagation();}}}
+      onMouseDownCapture={event => {
+        if (repeatedGuardedClick(event)) event.preventDefault();
+      }}
+      onClickCapture={event => {
+        const samePoint = repeatedGuardedClick(event);
+        // The first click can open a modal directly under the pointer. A double click
+        // must not confirm the new action, or click through a closing dialog.
+        if (!samePoint) {
+          const guard = event.detail > 0 && event.target instanceof Element &&
+            event.target.closest("[data-route-option], [data-history-return], .route-departure button");
+          lastGuardedClick.current = guard ? { x:event.clientX, y:event.clientY, time:performance.now(), route:true } : null;
+        }
+        if (samePoint || nativePartPreviewBlocks(event.target, editorPreview?.layoutComponentState) ||
+            nativeContentPreviewBlocks(event.target, editorPreview?.nativeContentPreview)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
       onKeyDownCapture={event=>{if(['Enter',' '].includes(event.key)&&(nativePartPreviewBlocks(event.target,editorPreview?.layoutComponentState)||nativeContentPreviewBlocks(event.target,editorPreview?.nativeContentPreview))){event.preventDefault();event.stopPropagation();}}}
       data-button-look-preview={actionPreview?.componentId.startsWith("button-look:")?`${actionPreview.componentId.slice(12)}:${actionPreview.state}`:undefined}
       data-appearance-flow-page={appearanceFlowPage}
@@ -2500,12 +3841,13 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       data-layout-reading={!!componentLayout && layoutSurface === "reading"}
       data-reading-viewport-rule={readingViewportRule?.id}
       data-reading-viewport-layout={readingViewportLayout ? (componentLayout ? "active" : "compact") : undefined}
-      data-reading-device={readingMobileDevice?"mobile":"desktop"}
+      data-reading-device={readingDevices ? (readingMobileDevice ? "mobile" : "desktop") : undefined}
       data-reading-device-layout={!!readingSkin?.readingDevices?.[readingMobileDevice?"mobile":"desktop"]?.layout}
       data-layout-fallback={componentLayout?.fallback ?? false}
       data-artwork-view={artworkView}
       data-reading-menu-open={readingMenuOpen}
       data-compact-reading={compactReading}
+      data-reading-stage-controls={menuOnlyReading ? "menu" : undefined}
       data-reading-unread-below={reading.unread}
       data-reading-pace={readingPace}
       data-reading-position-restored={readingResume.restored}
@@ -2586,6 +3928,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       data-skin-button-frame={!!skin?.template?.frames.buttons.enabled}
       data-skin-window-frame={!!skin?.template?.frames.window.enabled && !!skin.reading.windowAssetId}
       data-player-accent={appearance?.accent}
+      data-landscape-frame={appearance?.landscapeFrame}
       data-settings-application={settingsApplication.version}
       data-settings-quality={settingsApplication.display.quality}
       data-settings-safe-area={settingsApplication.display.safeArea}
@@ -2597,7 +3940,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       data-settings-high-contrast={settingsApplication.accessibility.highContrast}
       data-settings-reduce-motion={settingsApplication.accessibility.reduceMotion}
       data-effective-reduce-motion={settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing || reducedReadingMotion}
-      data-reading-motion-paused={artworkView || preferencesOpen || readingMenuOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || editorPreview?.layoutMotionPaused || editorPreview?.readingObjectPicking || undefined}
+      data-reading-motion-paused={revealPaused || editorPreview?.layoutMotionPaused || editorPreview?.readingObjectPicking || undefined}
       data-editor-layout-motion-paused={editorPreview?.layoutMotionPaused}
       data-settings-reduce-flashing={settingsApplication.accessibility.reduceFlashing}
       data-settings-text-cps={settingsApplication.text.charactersPerSecond}
@@ -2622,6 +3965,10 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
       data-settings-history-forward={settingsApplication.history.allowForwardAfterBack}
       style={{
         "--gal-stage-aspect": settingsApplication.display.aspectRatio,
+        "--witness-text": testimonyProfiles?.witnessColors?.text,
+        "--witness-plate": testimonyProfiles?.witnessColors?.plate,
+        "--witness-panel": testimonyProfiles?.witnessColors?.panel,
+        "--witness-gauge": testimonyProfiles?.witnessColors?.gauge,
         "--gal-stage-ratio": settingsApplication.display.designWidth / settingsApplication.display.designHeight,
         "--gal-font-scale": settingsApplication.text.fontScale,
         "--gal-message-opacity": settingsApplication.text.messageWindowOpacity,
@@ -2635,28 +3982,73 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
         ...playerSkinStyle(skin, mediaAssets)
       } as React.CSSProperties}
     >
-      {(layoutVariablePending || layoutVariableMessage) && <div className="player-layout-variable-notice" role="status"><span>{layoutVariablePending ? "正在处理…" : layoutVariableMessage}</span><button type="button" onClick={() => layoutVariablePending ? layoutVariableController.current?.abort() : setLayoutVariableMessage("")}>{layoutVariablePending ? "取消操作" : "关闭提示"}</button></div>}
+      {interjection && interjection.runtime === state.runtimeState && interjection.project === project &&
+        <ChoiceInterjectionPlayer cue={interjection.cue} paused={itemFeedbackSuspended} onFinish={finishChoiceInterjection}/>}
+      {visibleItemFeedback && <ItemResultFeedback key={visibleItemFeedback.id} cue={visibleItemFeedback.cue} onShotPhaseChange={trackShot} onReplyChange={trackReply}
+            stageAdvanceDefault={stageReading}
+            itemCard={receiptItem ? {name:receiptItem.name, detail:receiptItem.detail, art:localizedMedia.stageSources.find(asset => asset.assetId === receiptItem.image)} : undefined}
+            suspended={itemFeedbackSuspended}
+            instantText={revealPreference === "instant" || visibleItemFeedback.cue.look?.dialogue?.pace === "project" && revealSettings.text.revealMode === "instant"}
+            readingSpeed={revealSettings.text.charactersPerSecond}
+            speedMultiplier={personal.preferences.revealSpeed}
+            punctuationPause={revealSettings.text.punctuationDelayMilliseconds} locale={typography.locale}
+            actionButtonRef={resultActionButton}
+            reducedMotion={settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing || reducedReadingMotion}
+            meterChange={visibleItemFeedback.meterChange} retry={retryAfterFeedback()} onDismiss={dismissItemFeedback} />}
+      {(!visibleItemFeedback || itemFeedbackSuspended) && (layoutVariablePending || layoutVariableMessage) && <div className="player-layout-variable-notice" role="status"><span>{layoutVariablePending ? "正在处理…" : layoutVariableMessage}</span><button type="button" onClick={() => layoutVariablePending ? layoutVariableController.current?.abort() : setLayoutVariableMessage("")}>{layoutVariablePending ? "取消操作" : "关闭提示"}</button></div>}
       {menuLayout.probe}{saveLayout.probe}{historyLayout.probe}{preferencesLayout.probe}{creditsLayout.probe}{endingLayout.probe}{overviewLayout.probe}{galleryLayout.probe}{musicLayout.probe}{replayLayout.probe}{endingsLayout.probe}
       <div className="player-glow player-glow--violet" />
       <div className="player-glow player-glow--cyan" />
       {(nativeScreens?.parts||nativeScreens?.objects)&&<style data-native-part-styles>{nativePartStyles(nativeScreens,mediaAssets)}</style>}
       {actionLookCss&&<style data-button-look-styles>{actionLookCss}</style>}
-      {preferencesOpen && (infoView === 'publication' ? <PlayerVersionPanel panel={preferencesPanel} close={closePreferences} onOpenBackup={openPublicationBackup} returnLabel={publicationOrigin.current?.menu ? '返回阅读菜单' : '返回标题'} /> : infoView === 'credits' ? <PlayerCreditsPanel skin={skin} nativeScreens={nativeScreens} layout={panelContent('credits')} credits={credits} title={snapshot.title} panel={preferencesPanel} close={closePreferences} /> : <PlayerPreferencesPanel skin={skin} nativeScreens={nativeScreens} layout={panelContent('preferences')} panel={preferencesPanel} preferences={personal.preferences} update={personal.update} saved={personal.saved} active={hostActivity === 'active'} close={closePreferences} fullscreen={fullscreen} />)}
-      <section className="player-stage" inert={preferencesOpen} aria-label={`${snapshot.title} 游戏画面`}>
+      {preferencesOpen && (infoView === 'publication' ? <PlayerVersionPanel panel={preferencesPanel} close={closePreferences} onOpenBackup={openPublicationBackup} returnLabel={publicationOrigin.current?.menu ? '返回阅读菜单' : '返回标题'} /> : infoView === 'credits' ? <PlayerCreditsPanel skin={skin} nativeScreens={nativeScreens} layout={panelContent('credits')} credits={credits} title={snapshot.title} panel={preferencesPanel} close={closePreferences} /> : <PlayerPreferencesPanel returnLabel={systemReturn} skin={skin} nativeScreens={nativeScreens} layout={panelContent('preferences')} panel={preferencesPanel} preferences={personal.preferences} update={personal.update} saved={personal.saved} active={hostActivity === 'active'} close={closePreferences} fullscreen={fullscreen} />)}
+      <section className="player-stage" data-card-backdrop={content.kind === "narration" && !artworkView ? narrationCard?.backdrop : undefined}
+        data-script-wait={content.kind === "wait" || undefined}
+        data-awaiting-call={waitForCallScene || undefined}
+        data-backdrop-advance={tapReadingBackdrop || undefined}
+        onPointerDown={tapReadingBackdrop ? event => {
+          if (!isReadingBackdrop(event)) return;
+          pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer";
+          reading.pointerDown(event);
+        } : undefined}
+        onPointerMove={tapReadingBackdrop ? reading.pointerMove : undefined}
+        onPointerUp={tapReadingBackdrop ? event => { if (isReadingBackdrop(event)) reading.pointerUp(event); } : undefined}
+        onPointerCancel={tapReadingBackdrop ? reading.cancelPointer : undefined}
+        onContextMenu={tapReadingBackdrop ? reading.cancelPointer : undefined}
+        onClick={tapReadingBackdrop ? event => {
+          if (isReadingBackdrop(event) && event.detail > 0 && reading.acceptClick(event.detail)) applyIntent({kind:"primary"}, pointerInput.current);
+        } : undefined}
+        data-reply-shot={shot?.motion} data-shared-shot={sharedShotBackground || undefined} data-authored-pan={hasAuthoredPan || undefined} data-reply-phase={shotPhase} data-reply-paused={itemFeedbackSuspended || undefined}
+        data-framed-reading={framing ? "" : undefined}
+        style={{...(shot ? {"--reply-half":shot.durationMs/2+"ms"} : {}),
+          ...(framing ? {"--rf-light":framing.cast.brightness/100} : {})} as React.CSSProperties}
+        inert={preferencesOpen} aria-label={`${snapshot.title} 游戏画面`}>
+        <canvas ref={mapCover} hidden aria-hidden="true" data-map-departure="" width={0} height={0}
+          style={{position:"absolute",inset:0,zIndex:10,width:"100%",height:"100%"}}/>
         {layoutProbe}
+        {!!contextualStageRows?.length && <div className="player-contextual-stage-buttons" inert={layoutDisabled}>
+          <PlayerLayoutComponents contextActions={contextualButtonActions} locationButtonIds={locationButtonIds} rows={contextualStageRows} scope="reading"
+            media={mediaAssets} disabled={layoutDisabled} onAction={layoutAction} actionEnabled={layoutActionEnabled}
+            onDirectButtonAction={emitReadingButton} variableValues={layoutVariableValues}
+            buttonImages={skin?.images?.buttons} buttonFrame={skin?.template?.frames.buttons}
+            reducedMotion={settingsApplication.accessibility.reduceMotion || reducedReadingMotion} />
+        </div>}
         {editorPreview && readingViewportLayout && !componentLayout && <p className="player-layout-audit" role="status">画幅布局保护：当前安全区太小，使用播放器原有的阅读布局。</p>}
-        {componentLayout && <div className="player-layout-components" style={{ display: "contents" }} inert={layoutDisabled}><PlayerLayoutComponents rows={componentLayout.components} containers={componentLayout.containers} scope={layoutSurface} media={mediaAssets} disabled={layoutDisabled} onAction={layoutAction} onNavigate={navigateLayout} navigationEnabled={navigationEnabled} onDirectButtonAction={emitReadingButton} onVariableAction={(component, trigger, source) => { void runLayoutVariableAction(component, () => component.navigation?navigateLayout(component.navigation,trigger,source):layoutAction(component.action, trigger, source),()=>emitReadingButton(component)); }} variableActionEnabled={variableActionEnabled} actionEnabled={layoutActionEnabled} variableValues={layoutVariableValues} statePreview={editorPreview?.layoutComponentState} buttonImages={skin?.images?.buttons} buttonFrame={skin?.template?.frames.buttons} reducedMotion={settingsApplication.accessibility.reduceMotion || reducedReadingMotion || editorPreview?.layoutMotionPaused} /></div>}
+        {(componentLayout || stageComponentRows?.length) ? <div className="player-layout-components" style={{ display: "contents" }} inert={layoutDisabled}><PlayerLayoutComponents contextActions={contextualButtonActions} rows={stageComponentRows} containers={componentLayout?.containers} scope={layoutSurface} media={mediaAssets} disabled={layoutDisabled} onAction={layoutAction} onNavigate={navigateLayout} navigationEnabled={navigationEnabled} onDirectButtonAction={emitReadingButton} onVariableAction={(component, trigger, source) => { void runLayoutVariableAction(component, () => component.navigation?navigateLayout(component.navigation,trigger,source):layoutAction(component.action, trigger, source),()=>emitReadingButton(component)); }} variableActionEnabled={variableActionEnabled} actionEnabled={layoutActionEnabled} variableValues={layoutVariableValues} statePreview={editorPreview?.layoutComponentState} buttonImages={skin?.images?.buttons} buttonFrame={skin?.template?.frames.buttons} reducedMotion={settingsApplication.accessibility.reduceMotion || reducedReadingMotion || editorPreview?.layoutMotionPaused} /></div> : null}
         {editorPreview && componentLayout?.fallback && <p className="player-layout-audit" role="status">布局保护：{componentLayout.issues.some(i=>i.reason==='overlap'&&['primary','secondary'].includes(i.target))?'主区域重叠，正在使用安全布局。':''}{componentLayout.components.some(c=>c.inline)?' 遮挡操作的按钮已并入操作区；可在画面编辑中移动或隐藏。':''}</p>}
-        {content.kind === "title" && cover && failedCover !== cover.url && skin?.title.coverMode === "stage" && <img className="player-title-backdrop" src={cover.url} alt="" onError={() => setFailedCover(cover.url)} />}
+        {(titleBackdrop || holdBackdrop) && cover && failedCover !== cover.url && <img className="player-title-backdrop"
+          src={cover.url} alt="" onLoad={titleBackdrop ? ()=>setLoadedBackdrop(cover.url) : undefined}
+          onError={() => setFailedCover(cover.url)} />}
         {stageImageError && !readingMediaSurface && <div role="alert" style={{position:"absolute",zIndex:20,inset:"30% 10% auto",padding:16,background:"#181827",color:"white"}}>
           {imageResourceRecovery}
         </div>}
         <div ref={characterPreviewStage} className="player-stage-world" data-skip-media={skipActive ? "accelerated" : "normal"} style={{ transform: stage.cameraTransform, transitionDuration: `${settingsApplication.accessibility.reduceMotion ? 0 : stage.cameraDurationMilliseconds}ms`, transitionTimingFunction: stage.cameraEasing }} aria-label="正式媒体舞台">
           <PlayerBackground key={imageGeneration} image={stage.background} cue={stage.backgroundCue} reduced={skipActive || settingsApplication.accessibility.reduceMotion || settingsApplication.accessibility.reduceFlashing}
             projectId={project.manifest.projectId} preview={editorPreview?.backgroundTransitionPreview} previewFrom={backgroundPreviewFrom} previewToken={editorPreview?.layoutVariablePreviewToken}
+            onPresented={holdBackdrop ? releaseBackdrop : undefined}
             onResourceState={(image,status)=>reportImage(`${imageGeneration}:background:${image.assetId}`,status)}
-            onResourceFailure={() => { setAutoEnabled(false); setAutoPlayback("stopped"); stopSkip(); }}
-            onError={image => { if (!image.atlas && !image.canvasSampling) setMediaErrors(current => [...new Set([...current,image.assetId])]); }}/>
+            onResourceFailure={() => { releaseBackdrop(); setAutoEnabled(false); setAutoPlayback("stopped"); stopSkip(); }}
+            onError={image => { releaseBackdrop(); if (!image.atlas && !image.canvasSampling) setMediaErrors(current => [...new Set([...current,image.assetId])]); }}/>
           <PlayerStageEffects key={`stage-back:${mediaGeneration}`} targets={stage.characters} cues={stage.stageEffects} textures={localizedMedia.stageSources} placement="back" projectId={project.manifest.projectId} preview={editorPreview?.stageEffectPreview} previewToken={editorPreview?.layoutVariablePreviewToken} reduced={skipActive||settingsApplication.accessibility.reduceMotion||settingsApplication.accessibility.reduceFlashing} paused={hostActivity!=="active"||!!(artworkView||preferencesOpen||readingMenuOpen||historyPanelOpen||savePanelOpen||additionalContentOpen||customPageOpen)}/>
           {stage.video !== null && (
             <video
@@ -2727,7 +4119,8 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
           {stage.background === null && stage.sceneDescription !== null && (
             <div className="player-scene-description" aria-label="场景描述">{stage.sceneDescription}</div>
           )}
-          <div className="player-effect-character-plane">{stage.characters.map((character) => {
+          <ForegroundCharacterPlane project={project} assetId={stage.background?.assetId} generation={imageGeneration}>{stage.characters.map((original) => {
+            const character=framing ? frameActor(original,framing.cast) : original;
             const assetId = character.visualAssetId ?? character.assetId;
             const portrait = portraitFaces.get(assetId), performance = portrait?.performance;
             const originalSource = faceMedia.get(assetId);
@@ -2742,9 +4135,10 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
               && originalSource?.url === character.url && originalSource?.atlas?.assetId === character.atlas?.assetId
               ? { portrait, rigKey: assetId, sources: faceMedia,
                 seed: [...`${assetId}:${character.slot}`].reduce((hash, value) => Math.imul(hash, 31) + value.charCodeAt(0), 17),
-                paused: facePaused, lineTime: faceLineTime, speaking: !!lineSpeakerId && performance?.mouth?.speakerId === lineSpeakerId,
-                glyphs: faceGlyphs, marks: lineMouthCues.get(assetId),
-                voice: faceVoice ? { assetId: faceVoice.assetId, url: faceVoice.url, read: readFaceVoice } : undefined,
+                paused: facePaused, lineTime: faceLineTime, speaking: !!faceSpeaker && performance?.mouth?.speakerId === faceSpeaker,
+                readingReply:feedbackHasDialogue && !!activeReply?.speaking, revealing:!feedbackHasDialogue && !textReady && !textRevealBypassed && textRevealDuration>0,
+                glyphs: faceGlyphs, marks: feedbackHasDialogue ? undefined : lineMouthCues.get(assetId),
+                voice: !feedbackHasDialogue && faceVoice ? { assetId: faceVoice.assetId, url: faceVoice.url, read: readFaceVoice } : undefined,
               } : undefined;
             return <PlayerCharacterImage character={performance && character.portraitFade === undefined ? { ...character, portraitFade: performance.fadeMs } : character}
               generation={imageGeneration} face={face} external={external} hasExternal={!!externalPortrait} previewControlled={!!editorPreview?.characterPlayback}
@@ -2754,7 +4148,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
               onResourceFailure={() => { if(!character.atlas && !character.canvasSampling)setMediaErrors(current=>[...new Set([...current,character.assetId])]);setAutoEnabled(false); setAutoPlayback("stopped"); stopSkip(); }}
               key={`${imageGeneration}:${character.slot}`}
             />;
-          })}</div>
+          })}</ForegroundCharacterPlane>
           <PlayerStageEffects key={`stage-front:${mediaGeneration}`} targets={stage.characters} cues={stage.stageEffects} textures={localizedMedia.stageSources} placement="front" projectId={project.manifest.projectId} preview={editorPreview?.stageEffectPreview} previewToken={editorPreview?.layoutVariablePreviewToken} reduced={skipActive||settingsApplication.accessibility.reduceMotion||settingsApplication.accessibility.reduceFlashing} paused={hostActivity!=="active"||!!(artworkView||preferencesOpen||readingMenuOpen||historyPanelOpen||savePanelOpen||additionalContentOpen||customPageOpen)}/>
         </div>
         {appliedAudio.map((track) => (
@@ -2764,9 +4158,10 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
             ref={(element) => {
               if (element !== null) {
                 audioElements.current.set(track.bus, element);
-                element.volume = track.appliedVolume;
-                element.dataset.appliedVolume = String(element.volume);
+                element.volume = track.appliedVolume * itemResultFadeGain(track, element);
+                element.dataset.appliedVolume = String(track.appliedVolume);
                 element.dataset.shouldPlay = String(track.status === "playing");
+                const soundSeed = track.bus === 'sfx' && !track.loop && currentScenePosition?.sfx;
                 if (track.clip) attachPlayerAudioClip(element, track.clip, track.loop, () => requestAudio(element), () => {
                   if (!element.isConnected || audioElements.current.get(track.bus) !== element) return;
                   element.dataset.playerPlayback = 'ended';
@@ -2775,7 +4170,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
                     setVoicePlaying(false);
                   }
                   refreshAudioTransport(value => value + 1);
-                });
+                }, soundSeed && soundSeed.owner===track.clip.owner && soundSeed.assetId===track.assetId ? soundSeed : undefined);
                 if(track.sceneVoice&&voiceSeed&&sceneVoiceOwner&&restoredVoiceOwner.current!==voiceSeedKey){
                   element.dataset.sceneVoicePendingSeek='true';
                   if(voiceSeed.elapsed>0)element.dataset.sceneVoiceSkipBefore=String(voiceSeed.elapsed);
@@ -2798,6 +4193,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
             }}
             src={track.url}
             data-audio-bus={track.bus}
+            data-item-result-sound={track.gainBus}
             data-scene-voice-owner={track.sceneVoice ? sceneVoiceOwner : undefined}
             data-clip-from={track.clip?.from}
             data-clip-to={track.clip?.to}
@@ -2822,6 +4218,11 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
               const element = event.currentTarget;
               if (!element.isConnected || audioElements.current.get(track.bus) !== element) return;
               if (playerAudioHasFailure(element)) { cancelPlayerAudioRequest(element); element.dataset.playerPlayback = 'error'; element.pause(); if (track.bus === 'voice') setVoicePlaying(false); refreshAudioTransport(revision => revision + 1); return; }
+              if (audioActivity.current.panelPaused && isSceneSound(element)) {
+                cancelPlayerAudioRequest(element);
+                element.pause();
+                return;
+              }
               if (audioActivity.current.hostActivity !== 'active' || audioActivity.current.skipActive || element.dataset.shouldPlay !== 'true' || track.bus === 'voice' && (historyVoiceOwner.current !== null || element.dataset.historyVoiceInterrupted === 'true')) {
                 cancelPlayerAudioRequest(element);
                 element.dataset.playerPlayback = audioActivity.current.hostActivity !== 'active' ? 'suspended' : audioActivity.current.skipActive ? 'skipped' : 'paused-by-policy';
@@ -2856,6 +4257,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
               }
             }}
             onError={(event) => audioFailed(event.currentTarget)}
+            onTimeUpdate={track.fadeInMs ? (event) => { event.currentTarget.volume = track.appliedVolume * itemResultFadeGain(track, event.currentTarget); } : undefined}
             onPlaying={event => {
               const element = event.currentTarget;
               if (track.bus === 'voice' && element.isConnected && audioElements.current.get('voice') === element && !element.paused && !playerAudioHasFailure(element) && audioActivity.current.hostActivity === 'active' && !audioActivity.current.skipActive && element.dataset.shouldPlay === 'true' && historyVoiceOwner.current === null && element.dataset.historyVoiceInterrupted !== 'true') setVoicePlaying(true);
@@ -2897,11 +4299,12 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
             <button ref={replayExitButton} type="button" aria-label="退出回想，返回原剧情" onClick={exitSceneReplay}>退出回想</button>
           </aside>
         )}
-        {content.kind !== 'title' && <div className="player-compact-toolbar" data-media-problem={hasReadingProblem ? 'true' : undefined} data-toolbar-geometry={standaloneToolbarGeometry && !!toolbarBox || undefined} inert={artworkView} data-viewport-justify={readingToolbarJustify} data-toolbar-flow={readingToolbarFlow} style={{
+        {content.kind !== 'title' && <div className="player-compact-toolbar" data-rf={frameToolbar ? "bar" : undefined} data-line-record-strip={!frameToolbar && !!lineRecord && menuOnlyReading && !toolbarGeometry || undefined} data-media-problem={hasReadingProblem ? 'true' : undefined} data-toolbar-geometry={standaloneToolbarGeometry && !!toolbarBox || undefined} inert={artworkView} data-viewport-justify={readingToolbarJustify} data-toolbar-flow={readingToolbarFlow} style={{
           ...toolbarBox,
           gap: readingToolbarGap,
           justifyContent: readingToolbarFlow === "column" ? "start" : readingToolbarFlow === "scroll" && readingToolbarJustify ? `safe ${readingToolbarJustify}` : readingToolbarJustify,
           alignItems: readingToolbarFlow === "column" ? readingToolbarJustify ?? "end" : undefined,
+          ...(frameToolbar && readingBar(frameToolbar,storedAppearance?.skin,menuCommand?.label,lineRecord && `${lineRecord.lineShortcut} ${lineRecord.label}`).style),
         }}>
           {layoutSurface === "reading" && content.kind !== "choice" && inlineLayoutComponents}
           {hasProgressProblem && <>
@@ -2912,22 +4315,77 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
             {!readingMenuOpen && <span className="player-sound-status" role={hasMediaFailure ? 'alert' : 'status'}>{hasMediaFailure ? '媒体问题：部分声音或画面未能呈现，可打开媒体问题查看详情并重试；声音失败时也可先无声阅读。正文进度不变。' : '声音等待：部分声音暂未就绪，可查看详情后重试或先无声阅读。正文进度不变。'}</span>}
             <ReadingToolbarButton {...toolbarButtonOptions} type="button" className="player-media-problem-trigger" aria-label="查看媒体问题" aria-controls="player-reading-menu" aria-expanded={readingMenuOpen} disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen} onClick={event => { readingMenuReturnTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(true); }}>媒体问题</ReadingToolbarButton>
           </>}
-          {canViewArtwork && <ReadingToolbarButton {...toolbarButtonOptions} target="artwork" fallbackLabel={silentReading ? '画面' : '欣赏画面'} type="button" className="player-artwork-trigger" aria-label="欣赏画面" title="隐藏对白并停止自动推进（H）" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen} onClick={showArtwork}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 4-7 5 8" /></svg> {silentReading ? '画面' : '欣赏画面'}</ReadingToolbarButton>}
+          {canViewArtwork && !menuOnlyReading && <ReadingToolbarButton {...toolbarButtonOptions} target="artwork" fallbackLabel={silentReading ? '画面' : '欣赏画面'} type="button" className="player-artwork-trigger" aria-label="欣赏画面" title="隐藏对白并停止自动推进（H）" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen} onClick={showArtwork}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 4-7 5 8" /></svg> {silentReading ? '画面' : '欣赏画面'}</ReadingToolbarButton>}
           {silentReading && <><span className="player-sound-status" role="status">本次无声阅读。进度和个人音量未改变；恢复时会重新播放当前声音。</span><ReadingToolbarButton {...toolbarButtonOptions} type="button" aria-label="恢复当前声音" title="本次无声阅读；点击重新播放当前声音，不改变剧情进度或个人音量" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen || readingMenuOpen} onClick={() => { setSilentReading(false); setMediaErrors(current => current.filter(id => !audibleTracks.some(track => track.assetId === id))); queueMicrotask(() => reading.element.current?.focus({ preventScroll: true })); }}>{hasReadingProblem ? '恢复声音' : '无声 · 恢复'}</ReadingToolbarButton></>}
           {autoEnabled && <ReadingToolbarButton {...toolbarButtonOptions} type="button" aria-label="停止自动阅读" onClick={() => { playbackAdvance.cancel(); setAutoEnabled(false); setAutoPlayback('off'); }}>{hasReadingProblem ? '停止自动' : '自动中 · 停止'}</ReadingToolbarButton>}
-          <ReadingToolbarButton {...toolbarButtonOptions} target="menu" fallbackLabel={readingMenuOpen ? '返回故事' : '菜单'} ref={readingMenuTrigger} type="button" data-player-excerpt-return aria-label={readingMenuOpen ? '关闭阅读菜单' : '打开阅读菜单'} aria-expanded={readingMenuOpen} aria-controls="player-reading-menu" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen} onClick={event => { if (readingMenuOpen) closeReadingMenu(); else { readingMenuReturnTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(true); } }}>{readingMenuOpen ? '返回故事 ×' : '菜单 ☰'}</ReadingToolbarButton>
+          {lineRecord && <button type="button" data-line-record-key={lineRecord.lineShortcut}
+            aria-keyshortcuts={lineRecord.lineShortcut} disabled={layoutDisabled || !!resultDialogOpen}
+            onClick={event=>openReadingCommand(event.currentTarget)}><kbd aria-hidden="true">{lineRecord.lineShortcut?.toUpperCase()==="TAB" ? "Tab" : lineRecord.lineShortcut?.toUpperCase()}</kbd> {lineRecord.label}</button>}
+          {frameToolbar?.showHistory && <button ref={frameHistoryButton} type="button" aria-label="快捷栏打开历史" disabled={hostActivity!=="active" || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen}
+            onClick={event=>openHistory(event.currentTarget)}>历史</button>}
+          {!moveToolbarBook && !menuInWitnessCommands && !(activityBoard && menuOnlyReading && !readingMenuOpen) && readingMenuButton}
         </div>}
         {compactReading && content.kind !== 'title' && !silentReading && !autoEnabled && <p className="player-portrait-hint">横屏更适合观看演出</p>}
-        <div {...(readingMenuOpen ? panelProps('menu') : {})} id="player-reading-menu" ref={readingMenu} className="player-control-layer" data-open={readingMenuOpen} inert={artworkView} role={readingMenuOpen ? 'dialog' : undefined} aria-modal={readingMenuOpen ? true : undefined} aria-label={readingMenuOpen ? '阅读菜单' : undefined}>
+        {review && review.snapshot===snapshot.runtimeStateHash && testimonyDisplay?.reviewAtEnd && <TestimonyReview
+          current={testimonyDisplay} entries={review.entries} actions={testimonyActions} values={layoutVariableValues}
+          close={(action,input)=>{
+            setReview(undefined);
+            const dest=action && testimonyActions.get(action);
+            if (dest && !dest.option.disabled) {
+              applyIntent({kind:"select-choice",optionId:dest.option.optionId},input,choiceButtons.current[dest.index] ?? undefined,undefined,false,true);
+            } else {
+              const next=testimonyActions.get("testimonyNext");
+              const trigger=review.trigger?.isConnected ? review.trigger : next && choiceButtons.current[next.index];
+              trigger?.focus({preventScroll:true});
+            }
+          }}/>}
+        {systemMenu && systemHome && (systemPage === "title" ?
+          <SystemConfirmation config={systemMenu} heading="回到标题？" action="确认返回" busy={systemBusy}
+            cancel={() => restoreHub("title")} accept={exitToTitle}>
+            未保存的进度可能丢失。需要保留当前进度，请先取消并保存。
+          </SystemConfirmation> :
+          <SystemMenu config={bookOrigin ? {...systemMenu, resume:"返回道具册"} : atEnding ? {...systemMenu, resume:"返回结局"} : systemMenu} preview={!!editorPreview} focus={systemFocus} cancel={closeReadingMenu}
+            current={[project.scenes.find(scene => scene.id === state.runtimeState?.cursor.sceneId)?.title, frameName,
+              textReady && "text" in content && content.text.slice(0, 80)].filter(Boolean).join(" · ")}
+            onPick={pickSystemPage} unavailable={{
+              ...(!saveBoundaryAllowed ? {save:"此处不可保存"} : {}),
+              ...(!saveStore ? {save:"此处无法存档", load:"此处无法读档"} : {}),
+              ...(systemBusy ? {save:"正在处理", load:"正在处理", title:"正在处理"} : {}),
+              ...(snapshot.sceneReplay.active ? {save:"回想中不可用", load:"回想中不可用", title:"请先结束回想"} : {}),
+            }} />)}
+        {systemMenu && pendingOverwrite && (savePanelOpen || readingMenuOpen) &&
+          <SystemConfirmation config={systemMenu} heading={"覆盖" + playerSaveLabel(pendingOverwrite.slotId) + "？"}
+            action="确认覆盖" busy={systemBusy} cancel={() => {setPendingOverwrite(null); setSaveMessage("已取消覆盖");}}
+            accept={() => void saveToSlot(pendingOverwrite.kind === "quick" ? "quick" : "manual", pendingOverwrite.slotId, pendingOverwrite)}>
+            原记录将被当前进度替换，覆盖后无法撤销。
+            <div className="sys-record"><PlayerSaveDetails slot={pendingOverwrite} /></div>
+          </SystemConfirmation>}
+        {systemMenu && pendingRead && (savePanelOpen || readingMenuOpen) &&
+          <SystemConfirmation config={systemMenu} heading={"读取" + playerSaveLabel(pendingRead.slotId) + "？"}
+            action="确认读取" busy={systemBusy} cancel={cancelRead}
+            accept={() => void loadFromSlot(pendingRead.slotId, pendingRead.expectedArtifactHash)}>
+            {sessionRead.pending ? "正在校验存档，可以随时取消。" : "当前未保存的进度会被所选存档替换。"}
+            <div className="sys-record"><PlayerSaveDetails slot={pendingRead.slot} /></div>
+          </SystemConfirmation>}
+        <div {...(readingMenuOpen ? panelProps('menu') : {})} {...(systemHome ? {style:{display:"none"}} : {})} id="player-reading-menu" data-item-book={readingMenuOpen && showItemBook || undefined} ref={readingMenu} className="player-control-layer" data-open={readingMenuOpen} inert={artworkView} role={readingMenuOpen ? 'dialog' : undefined} aria-modal={readingMenuOpen ? true : undefined} aria-label={readingMenuOpen ? showItemBook ? activeCommand?.book?.words?.title || sharedInventory.book?.words?.title || '持有道具' : '阅读菜单' : undefined}>
+        {(preparingRetry || readingMenuOpen && showItemBook) && <SharedItemBook key={itemCall?.requestId??"browse"} command={activeCommand} appearance={sharedInventory.book} layoutProfiles={gameplayLayouts?.itemBook} reduceMotion={actionLookReduced} prompt={activeCommand ? content.kind === "choice" ? choicePrompt : "text" in content ? content.text : undefined : undefined}
+          testimony={activeCommand?.mode === "submit" && itemCall?.optionId && testimonyByOption.get(itemCall.optionId) === "testimonyPresent" ? testimonyDisplay : undefined}
+          retryItem={itemCall?.retryItem}
+          initialPair={stageQuestion?.linkRecords && activeCommand?.mode==="browse" && itemCall?.optionId===stageQuestion.command && content.kind==="choice"
+            ? questionRecordPair(stageQuestionMaterials(stageQuestion.references,sharedInventory.items,content.options,layoutVariableValues),itemCall?.questionItem)
+            : undefined}
+          initialCursor={recordCursor.current?.scope === recordScope ? recordCursor.current.cursor : undefined}
+          onCursorChange={cursor => { recordCursor.current = { scope: recordScope, cursor }; }}
+          submissionProblem={previewItemSubmission} onSubmit={submitItem} onRecordInspection={recordItemInspection} items={sharedInventory.items} categories={sharedInventory.categories ?? []} values={layoutVariableValues} media={mediaAssets} title={activeCommand?.label || (sharedInventory.readingButton ? readingPage?.components.find(c=>c.id===sharedInventory.readingButton)?.text : skin?.readingToolbar?.buttons?.menu?.content?.label) || "持有道具"} onClose={closeReadingMenu} onMenu={()=>{if (systemMenu) setBookOrigin({call:itemCall});setItemCall(null);setShowItemBook(false);if (!systemMenu) requestAnimationFrame(()=>readingMenu.current?.querySelector<HTMLButtonElement>('header button')?.focus({preventScroll:true}));}}/>}
         <PlayerPanelRegion enabled={menuLayout.enabled} rect={menuLayout.layout?.secondary} kind="secondary">
-          {readingMenuOpen && <header className="player-reading-menu-heading"><strong {...nativeObject('heading','text','阅读菜单标题')}>阅读菜单</strong><span>剧情暂停推进，设置后返回当前段落。</span><button {...nativeObject('return','return','返回故事按钮')} type="button" onClick={closeReadingMenu}>返回故事</button></header>}
+          {readingMenuOpen && <header className="player-reading-menu-heading"><strong {...nativeObject('heading','text','阅读菜单标题')}>阅读菜单</strong><span>剧情暂停推进，设置后返回当前段落。</span><button {...nativeObject('return','return','返回故事按钮')} type="button" onClick={closeReadingMenu}>{systemPage === "more" ? "返回菜单" : atEnding ? "返回结局" : "返回故事"}</button></header>}
         </PlayerPanelRegion>
         <PlayerPanelRegion enabled={menuLayout.enabled} rect={menuLayout.layout?.primary} kind="primary">
         {readingMenuOpen && panelComponents("menu", true)}
         {readingMenuOpen && recoveryProblem}
         {readingMenuOpen && hasProgressProblem && backgroundProgressProblem}
         {readingMediaSurface && readingMenuOpen && mediaError}
-        {compactReading && hasReadingProblem && canViewArtwork && <button className="player-menu-only player-reading-menu-artwork" type="button" disabled={hostActivity !== 'active'} onClick={() => { setReadingMenuOpen(false); showArtwork(); }}>欣赏画面</button>}
+        {(menuOnlyReading || compactReading && hasReadingProblem) && canViewArtwork && <button className="player-menu-only player-reading-menu-artwork" type="button" disabled={hostActivity !== 'active'} onClick={() => { setReadingMenuOpen(false); showArtwork(); }}>欣赏画面</button>}
         <nav hidden={content.kind === 'title'} inert={historyPanelOpen} className="player-history-controls" aria-label="剧情历史控制">
           <h3 className="player-menu-only player-menu-section-title">回看与内容</h3>
           <button className="player-menu-only" ref={preferencesTrigger} type="button" {...nativeObject('preferences','button','打开玩家设置')} aria-label="打开玩家设置" disabled={hostActivity !== 'active' || preferencesOpen || historyPanelOpen || savePanelOpen || additionalContentOpen || customPageOpen} onClick={event => { infoTrigger.current = event.currentTarget; stopSkip(); setReadingMenuOpen(false); setInfoView('preferences'); setPreferencesOpen(true); }}>设置</button>
@@ -2949,11 +4407,14 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
           ><span>前进</span><span aria-hidden="true">→</span></button>
           <button
             type="button"
-            className="player-history-controls__open"
-            {...nativeObject('history','button','历史按钮')} aria-label={historyPanelOpen ? "关闭剧情历史" : "打开剧情历史"}
+            className="player-history-controls__open" ref={routeKey}
+            data-route-hint={guideLabel ? activeGuide?.action : undefined}
+            style={guideLabel ? { "--route-map-accent":routeMap?.accent } as React.CSSProperties : undefined}
+            title={guideLabel ? historyEntryLabel : undefined}
+            {...nativeObject('history','button','历史按钮')} aria-label={historyPanelOpen ? "关闭剧情历史" : guideLabel ? guideLabel+" · 打开"+historyEntryLabel : routeMap?.openFirst ? "打开"+historyEntryLabel : "打开剧情历史"}
             aria-expanded={historyPanelOpen}
-            onClick={event => { historyDialogTrigger.current = event.currentTarget; setReadingMenuOpen(false); if (historyPanelOpen) closeHistoryPanel(); else setHistoryPanelOpen(true); }}
-          ><span aria-hidden="true">☰</span><span>历史</span></button>
+            onClick={event => { if (historyPanelOpen) closeHistoryPanel(); else openHistory(event.currentTarget); }}
+          ><span aria-hidden="true">{routeMarked ? "◆" : routeMap?.openFirst ? "◇" : "☰"}</span><span>{guideLabel ?? historyEntryLabel}</span></button>
           <button
             ref={additionalContentTrigger}
             type="button"
@@ -2968,27 +4429,51 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
           ><span aria-hidden="true">✦</span><span>附加内容</span></button>
         </nav>
         {historyPanelOpen && (
-          <aside {...panelProps('history')} ref={historyPanelElement} className="player-history-panel" role="dialog" aria-label="剧情历史" aria-modal="true">
+          <aside {...panelProps('history')} ref={historyPanelElement} className="player-history-panel" data-route-map={routeMap ? true : undefined}
+            data-route-chart={routeMap?.presentation === 'chart' && historyView === 'route' || undefined} role="dialog"
+            aria-label={routeMap?.openFirst && historyView === 'route' ? routeMap.title : "剧情历史"} aria-modal="true">
             <PlayerPanelRegion enabled={historyLayout.enabled} rect={historyLayout.layout?.secondary} kind="secondary">
             <header>
-              <div><span>HISTORY</span><h2 {...nativeObject('heading','text','剧情历史标题')}>剧情历史</h2></div>
-              <button type="button" {...nativeObject('return','return','关闭剧情历史')} aria-label="关闭剧情历史" onClick={closeHistoryPanel}>关闭</button>
+              <div>{!(routeMap?.presentation === 'chart' && historyView === 'route') && <span>HISTORY</span>}
+                <h2 {...nativeObject('heading','text','剧情历史标题')}>{routeMap?.openFirst && historyView === 'route' ? routeMap.title : "剧情历史"}</h2></div>
+              <button type="button" {...nativeObject('return','return','关闭剧情历史')} aria-label="关闭剧情历史" onClick={closeHistoryPanel}>{systemPage ? systemReturn : "关闭"}</button>
             </header>
             </PlayerPanelRegion>
             <PlayerPanelRegion enabled={historyLayout.enabled} rect={historyLayout.layout?.primary} kind="primary">
             {panelComponents("history", true)}
-            {snapshot.history === null ? <p className="player-history-panel__empty">故事开始后会在这里显示历史。</p> : <PlayerHistoryContent history={snapshot.history} locale={typography.locale} speakerNames={speakerNames} selections={historySelections} canNavigate={hostActivity === 'active'} voicePlayback={{ active: hostActivity === 'active', muted: effectiveMuted || silentReading, volume: galAudioGainV1(settingsApplication, 'voice'), onStart: beginHistoryVoice, onPlaying: setHistoryVoicePlaying, onLeave: leaveHistoryVoice }} voiceFor={(entryId, event) => {
+            {routeMap && <nav className="player-history-view-switch" aria-label="剧情历史视图">
+              <button type="button" aria-pressed={historyView === 'log'} onClick={() => { setHistoryView('log'); setRouteReturnIssue(false); }}>阅读记录</button>
+              <button type="button" aria-pressed={historyView === 'route'} onClick={() => setHistoryView('route')}>{routeMap.title}</button>
+              {historyView === 'log' && routeMapSettings?.readingLog?.readOnly && <span className="player-history-readonly">只读</span>}
+            </nav>}
+            {snapshot.history === null ? <p className="player-history-panel__empty">故事开始后会在这里显示历史。</p>
+              : routeMap && historyView === 'route' && state.historySession ? <>
+                {routeReturnIssue && <p role="alert">暂时无法回到这个节点，当前剧情和道具保持原样。</p>}
+                <PlayerRouteMap settings={routeMap} scenes={project.scenes} guide={activeGuide}
+                  onResume={() => {
+                    if (activeGuide?.action === "place" && content.kind === "choice" && !systemPage) {
+                      historyDialogTrigger.current = choiceButtons.current[selectedChoiceIndex] ?? historyDialogTrigger.current;
+                    }
+                    closeHistoryPanel();
+                  }}
+                  history={snapshot.history} session={state.historySession} canNavigate={hostActivity === 'active'}
+                  carriesItems={!!state.artifacts?.story.variableLifecycle?.itemRouteCarryVariables?.length}
+                  {...(routeMap.bookmarks ? { bookmarks: {
+                    records: routeBookmarks,
+                    canPlace: canPlaceRouteMark,
+                    onPlace: placeRouteMark,
+                    onRemove: (fingerprint: string) => setRouteBookmarks(records => records.filter(mark => mark.fingerprint !== fingerprint)),
+                  } } : {})}
+                  onNavigate={(entryId, bookmark) => applyIntent({ kind: 'route-back-to', entryId }, pointerInput.current, undefined, bookmark)}/>
+              </>
+              : <PlayerHistoryContent view={logView} previewReturn={previewHistoryReturn} accent={routeMapSettings?.accent} settings={routeMapSettings?.readingLog} history={snapshot.history} locale={typography.locale} speakerNames={speakerNames} selections={historySelections} canNavigate={hostActivity === 'active'} voicePlayback={{ active: hostActivity === 'active', muted: effectiveMuted || silentReading, volume: galAudioGainV1(settingsApplication, 'voice'), onStart: beginHistoryVoice, onPlaying: setHistoryVoicePlaying, onLeave: leaveHistoryVoice }} voiceFor={(entryId, event) => {
               if (event.kind !== 'dialogue' && event.kind !== 'narration') return undefined;
               const localized = resolvePlayerLocalizedMediaV1(snapshot.localization.selectedLocale, snapshot.localization.sourceLocale, event.textId, project.assets.assets, mediaAssets);
               if (localized.voiceMapped) return localized.voice && localized.voice.mimeType.startsWith('audio/') ? { source: localized.voice, volume: 1 } : null;
               const reference = historyVoices?.get(entryId); if (!reference) return undefined;
               const source = localized.stageSources.find(source => source.assetId === reference.assetId && source.mimeType.startsWith('audio/'));
               return source ? { source, volume: reference.volume, ...(reference.range ? { range: reference.range } : {}) } : null;
-            }} renderText={text => <PlayerRichText text={text} locale={typography.locale} />} onNavigate={entryId => {
-              applyIntent({ kind: 'history-back-to', entryId }, pointerInput.current);
-              setHistoryPanelOpen(false);
-              queueMicrotask(() => reading.element.current?.focus({ preventScroll: true }));
-            }} />}
+            }} renderText={text => <PlayerRichText text={text} locale={typography.locale} />} onNavigate={navigateFromHistory} />}
             </PlayerPanelRegion>
             {panelComponents("history")}{panelAudit("history")}
           </aside>
@@ -3230,11 +4715,11 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
           <label className="player-menu-only">速度<select aria-label="快进速度" value={String(skipSpeed)} onChange={(event) => { stopSkip(); setSkipSpeed(event.target.value === "instant" ? "instant" : Number(event.target.value) as 5 | 10 | 20 | 40); }}><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option><option value="40">40×</option><option value="instant">瞬时</option></select></label>
           <span aria-live="polite">{(autoEnabled || skipActive) && stageImagesPending ? "等待画面资源，准备好后继续" : autoEnabled ? readingMenuOpen ? "返回故事后继续自动阅读" : autoPlayback === 'waiting-reading' ? "请向下读完本段，再自动继续" : autoPlayback === "suspended" ? "自动播放已暂停" : autoPlayback === "waiting-voice" ? "等待语音结束，可关闭自动播放切回手动" : "自动播放中" : autoPlayback === "stopped" ? "自动播放已停止" : "自动播放关闭"}</span>
         </div>
-        {saveStore !== undefined && !snapshot.sceneReplay.active && (
+        {saveStore !== undefined && !snapshot.sceneReplay.active && (content.kind !== "title" || savePanelOpen) && (
           <aside className="player-save" data-open={savePanelOpen} inert={historyPanelOpen}>
             <h3 hidden={content.kind === 'title'} className="player-menu-only player-menu-section-title">进度与备份</h3>
             <div hidden={content.kind === 'title'} className="player-save__quick-controls player-menu-only" aria-label="快速存读档">
-              <button type="button" disabled={hostActivity !== "active" || saveOperation === "busy" || !saveBoundaryAllowed} onClick={() => void saveToSlot("quick", "quick-1")}>快速保存</button>
+              <button type="button" disabled={hostActivity !== "active" || saveOperation === "busy" || !saveBoundaryAllowed || (!!systemMenu && !saveListReady)} onClick={requestQuickSave}>快速保存</button>
               <button type="button" disabled={hostActivity !== "active" || saveOperation === "busy" || quickSlot === undefined} onClick={() => requestLoadFromSlot("quick-1")}>快速读取</button>
             </div>
             <button
@@ -3249,15 +4734,15 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
               }}
             >存读档</button>
             {savePanelOpen && (
-              <dialog {...panelProps('save')} ref={saveDialog} id="player-save-panel" className="player-save__panel" aria-label="存读档槽位" aria-modal="true" onCancel={event => { event.preventDefault(); if (sessionRead.isPending() || pendingRead && saveOperation !== 'busy') cancelRead(); else if (saveOperation === 'busy') backupPreparation.current?.cancel(); else closeSavePanel(); }}>
+              <dialog {...panelProps('save')} ref={saveDialog} id="player-save-panel" data-system-grid={!!systemMenu && !saveLayout.enabled && saveView !== "backup" || undefined} className="player-save__panel" aria-label="存读档槽位" aria-modal="true" onCancel={event => { event.preventDefault(); if (sessionRead.isPending() || pendingRead && saveOperation !== 'busy') cancelRead(); else if (saveOperation === 'busy') backupPreparation.current?.cancel(); else closeSavePanel(); }}>
                 <PlayerPanelRegion enabled={saveLayout.enabled} rect={saveLayout.layout?.secondary} kind="secondary">
-                <header><strong {...nativeObject('heading','text','存读档标题')}>{saveView === "backup" ? "存档备份与恢复" : saveIntent === "save" ? "保存进度" : "读取进度"}</strong><button type="button" {...nativeObject('return','return','关闭存读档')} aria-label="关闭存读档" autoFocus={!editorPreview || document.hasFocus()} disabled={saveOperation === "busy" && !backupCancellable} onClick={closeSavePanel}>{publicationBackupReturn.current ? "返回游戏信息 ×" : "返回故事 ×"}</button><span data-save-message role={saveOperation === "error" || saveOperation === 'saved' && saveList.phase === 'error' ? "alert" : "status"}>{saveMessage}{saveOperation === "error" && saveMessage === "存档损坏或与当前构建不兼容" && <small>读取失败不会修改当前剧情或原存档，可返回故事或尝试其他存档。</small>}</span></header>
+                <header><strong {...nativeObject('heading','text','存读档标题')}>{saveView === "backup" ? "存档备份与恢复" : saveIntent === "save" ? "保存进度" : "读取进度"}</strong><button type="button" {...nativeObject('return','return','关闭存读档')} aria-label="关闭存读档" autoFocus={!editorPreview || document.hasFocus()} disabled={saveOperation === "busy" && !backupCancellable} onClick={closeSavePanel}>{publicationBackupReturn.current ? "返回游戏信息 ×" : systemReturn + " ×"}</button><span data-save-message role={saveOperation === "error" || saveOperation === 'saved' && saveList.phase === 'error' ? "alert" : "status"}>{saveMessage}{saveOperation === "error" && saveMessage === "存档损坏或与当前构建不兼容" && <small>读取失败不会修改当前剧情或原存档，可返回故事或尝试其他存档。</small>}</span></header>
                 </PlayerPanelRegion>
                 <PlayerPanelRegion enabled={saveLayout.enabled} rect={saveLayout.layout?.primary} kind="primary">
                 {panelComponents("save", true)}
                 <PlayerSaveListNotice phase={saveList.phase} timedOut={saveList.timedOut} disabled={hostActivity !== 'active' || saveOperation === 'busy'} retry={() => void refreshSaveSlots(true)} />
-                {sessionRead.pending && <div className="player-load-wait" role="status" aria-live="polite"><span>{sessionRead.pending.phase === 'reading' ? '正在读取本机存档…' : '正在完整校验并准备故事…'} 长篇记录可能需要更久，取消不会改变当前进度或原记录。</span><button type="button" onClick={cancelRead}>取消读取</button></div>}
-                {pendingRead ? <section className="player-load-confirm" role="region" aria-label="确认读取存档" aria-busy={sessionRead.pending !== null}>
+                {sessionRead.pending && !(systemMenu && pendingRead) && <div className="player-load-wait" role="status" aria-live="polite"><span>{sessionRead.pending.phase === 'reading' ? '正在读取本机存档…' : '正在完整校验并准备故事…'} 长篇记录可能需要更久，取消不会改变当前进度或原记录。</span><button type="button" onClick={cancelRead}>取消读取</button></div>}
+                {pendingRead && !systemMenu ? <section className="player-load-confirm" role="region" aria-label="确认读取存档" aria-busy={sessionRead.pending !== null}>
                   <h3>读取{playerSaveLabel(pendingRead.slotId)}？</h3><p>当前未保存的进度会被所选存档替换。取消可回到槽位列表。</p>
                   <p>当前：{project.scenes.find(scene => scene.id === state.runtimeState?.cursor.sceneId)?.title ?? '当前故事'}</p>
                   <div className="player-load-confirm__target"><strong>将读取的进度</strong><div><PlayerSaveDetails slot={pendingRead.slot} /></div></div>
@@ -3281,9 +4766,9 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
                   isCurrent={() => saveContext.current.projectId === project.manifest.projectId && saveContext.current.store === saveStore && liveState.current.artifacts?.manifest.buildId === snapshot.identities.buildId} />}
                 {saveView !== 'backup' && <div className="player-save-grid">{(saveView === 'manual' ? Array.from({ length: 6 }, (_, index) => `manual-${savePage * 6 + index + 1}`) : saveView === 'auto' ? Array.from({ length: 5 }, (_, index) => `auto-${index + 1}`) : saveView === 'checkpoint' ? Array.from({ length: 3 }, (_, index) => `checkpoint-${index + 1}`) : ['quick-1']).map(slotId => {
                   const slot = saveSlots.find(candidate => candidate.slotId === slotId);
-                  return <PlayerSaveCard {...nativeObject('slot_'+slotId,'card',playerSaveLabel(slotId))} key={slotId} slotId={slotId} slot={slot} intent={saveIntent} buttonLooks={buttonLooks} lookSample={saveLookSample&&slotId===saveLookSample.kind+"-1"?saveLookSample.action:undefined} buttonPreview={actionPreview} reducedMotion={actionLookReduced} busy={saveOperation==='busy'} verified={saveListReady} disabled={hostActivity !== 'active' || saveOperation === 'busy' || !saveListReady} canSave={saveBoundaryAllowed && !snapshot.sceneReplay.active && (saveView !== 'manual' || saveStore.writeIfUnchanged !== undefined)} overwrite={pendingOverwrite?.slotId === slotId}
+                  return <PlayerSaveCard {...nativeObject('slot_'+slotId,'card',playerSaveLabel(slotId))} key={slotId} slotId={slotId} slot={slot} intent={saveIntent} buttonLooks={buttonLooks} lookSample={saveLookSample&&slotId===saveLookSample.kind+"-1"?saveLookSample.action:undefined} buttonPreview={actionPreview} reducedMotion={actionLookReduced} busy={saveOperation==='busy'} verified={saveListReady} disabled={hostActivity !== 'active' || saveOperation === 'busy' || !saveListReady} canSave={saveBoundaryAllowed && !snapshot.sceneReplay.active && (saveView !== 'manual' || saveStore.writeIfUnchanged !== undefined)} overwrite={!systemMenu && pendingOverwrite?.slotId === slotId}
                     preview={<PlayerSavePreview projectId={project.manifest.projectId} slot={slot} store={saveStore} />}
-                    onSave={() => slotId.startsWith('quick-') ? void saveToSlot('quick', slotId) : requestSaveToSlot(slotId)} onRead={() => requestLoadFromSlot(slotId)} />;
+                    onSave={() => slotId.startsWith('quick-') ? requestQuickSave() : requestSaveToSlot(slotId)} onRead={() => requestLoadFromSlot(slotId)} />;
                 })}</div>}
                 {saveView === 'manual' && <nav className="player-save__pages" aria-label="手动存档分页"><button type="button" disabled={savePage === 0 || saveOperation === 'busy'} onClick={() => { setSavePage(0); setPendingOverwrite(null); }}>上一页</button><span>第 {savePage + 1} / 2 页</span><button type="button" disabled={savePage === 1 || saveOperation === 'busy'} onClick={() => { setSavePage(1); setPendingOverwrite(null); }}>下一页</button></nav>}
                 </>}
@@ -3293,11 +4778,11 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
             )}
           </aside>
         )}
-        {readingMenuOpen && !editorPreview && <PlayerPublicationTools onOpenBackup={openPublicationBackup} onOpenManager={openPublicationManager} />}
+        {readingMenuOpen && !systemHome && !editorPreview && <PlayerPublicationTools onOpenBackup={openPublicationBackup} onOpenManager={openPublicationManager} />}
         </PlayerPanelRegion>
         {readingMenuOpen && <>{panelComponents("menu")}{panelAudit("menu")}</>}
         </div>
-        {saveFeedback && !readingResume.restored && !interruptedAudio && !interruptedVideo && !savePanelOpen && !storyAdvance.busy && !storyAdvance.error && !playbackAdvance.busy && !playbackAdvance.error && <p className="player-save-feedback" role="status" aria-live="polite">{saveFeedback}</p>}
+        {saveFeedback && !readingResume.restored && !interruptedAudio && !interruptedVideo && !savePanelOpen && !storyAdvance.busy && !storyAdvance.error && !playbackAdvance.busy && !playbackAdvance.error && <p className="player-save-feedback" data-autosave={saveFeedback === "进度已自动保存" || undefined} role="status" aria-live="polite">{saveFeedback}</p>}
         {(playbackAdvance.busy || playbackAdvance.error) && !readingMenuOpen && !preferencesOpen && !historyPanelOpen && !savePanelOpen && !additionalContentOpen && !customPageOpen && !artworkView && <aside className="player-story-progress" role={playbackAdvance.error ? 'alert' : 'status'}>
           <span>{playbackAdvance.error ?? (autoEnabled ? '正在自动继续，当前句保持不变…' : '正在快进，当前句保持不变…')}</span>
           <button type="button" onClick={() => { playbackAdvance.cancel(); stopSkip(); setAutoEnabled(false); setAutoPlayback('off'); reading.element.current?.focus({ preventScroll: true }); }}>{playbackAdvance.error ? '切回手动阅读' : '停止并留在当前句'}</button>
@@ -3306,28 +4791,54 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
 
         {!readingMediaSurface && content.kind !== 'choice' && mediaError}
 
+        {content.kind === "title" && (checkingRecovery || checkingSlots) &&
+          <div className="player-title-scan" role="status" aria-live="polite">
+            {checkingRecovery ? "正在检查恢复记录…" : "正在读取存档列表…"}
+          </div>}
         {content.kind === "title" && (
-          <div className="player-title-screen">
-            {cover?.url && failedCover !== cover.url && skin?.title.coverMode !== "stage" && <img className="player-title-cover" src={cover.url} alt="" onError={() => setFailedCover(cover.url)} />}
+          <div className="player-title-screen" inert={titlePending} style={titlePending ? {visibility:"hidden"} : undefined} data-title-posters={posterTitle || undefined} data-title-sidebar={posterTitle && (skin.title.composition === "sidebar" || skin.title.composition === "stack") || undefined}
+            data-title-stack={posterTitle && skin.title.composition === "stack" || undefined}>
+            {titleForeground && titleForegroundUrl && <img key={titleForegroundUrl} className="player-title-foreground" data-align={titleForeground.align}
+              style={{width:`${titleForeground.width}%`}} src={titleForegroundUrl} alt="" draggable={false} onError={event => { event.currentTarget.hidden = true; }}/>}
+            {cover?.url && !posterTitle && failedCover !== cover.url && skin?.title.coverMode !== "stage" && <img className="player-title-cover" src={cover.url} alt="" onError={() => setFailedCover(cover.url)} />}
             <PlayerLayoutBox rect={componentLayout?.primary} kind="info">
-            <p className="player-eyebrow">{appearance === null ? "A WORLd STUDIO STORY" : "视觉小说"}</p>
-            <h1>{snapshot.title}</h1>
+            {appearance === null && <p className="player-eyebrow">A WORLd STUDIO STORY</p>}
+            <h1 data-long-title={posterTitle && Array.from(snapshot.title).length > 14 || undefined}>{logo && logo.url !== brokenLogo
+              ? <img className="player-title-logo" src={logo.url} alt={snapshot.title} onError={() => setBrokenLogo(logo.url)}/> : snapshot.title}</h1>
             {appearance === null ? <p>同一个故事核心，面向每一块屏幕。</p> : appearance.titleTagline && <p className="player-title-tagline">{appearance.titleTagline}</p>}
             </PlayerLayoutBox>
             <PlayerLayoutBox rect={componentLayout?.secondary} kind="actions">
             {layoutSurface === "title" && inlineLayoutComponents}
-            {saveStore && !savePanelOpen && <PlayerSaveListNotice phase={saveList.phase} timedOut={saveList.timedOut} disabled={hostActivity !== 'active' || saveOperation === 'busy'} retry={() => void refreshSaveSlots(true)} />}
-            {latestSlot && saveStore && recoveryOperation !== 'scanning' && (recoveryCandidate === null || !recoveryBuildCompatible) && <section className="player-recent-save" aria-label="最近存档"><button className={latestSlotCompatible ? "player-primary" : "player-secondary"} type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy' || !saveListReady} onClick={() => {
+            {saveStore && !savePanelOpen && !checkingSlots && <PlayerSaveListNotice phase={saveList.phase} timedOut={saveList.timedOut} disabled={hostActivity !== 'active' || saveOperation === 'busy'} retry={() => void refreshSaveSlots(true)} />}
+            <TitleMenuGroup>
+            {latestSlot && saveStore && recoveryOperation !== 'scanning' && (recoveryCandidate === null || !recoveryBuildCompatible) && <section className="player-recent-save" aria-label="最近存档"><button ref={titleLatestRef} className={latestSlotCompatible ? "player-primary" : "player-secondary"} type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy' || !saveListReady} onClick={() => {
               if (latestSlotCompatible) requestLoadFromSlot(latestSlot.slotId, latestSlot.sessionArtifactHash);
               else { setSaveView(latestSlot.kind); openSavePanel('load'); }
             }}>{latestSlotCompatible ? "继续最近存档" : "查看旧版存档"} <span aria-hidden="true">→</span></button><p>{playerSaveLabel(latestSlot.slotId)} · {latestSlot.sceneTitle} · {new Date(latestSlot.savedAtEpochMilliseconds).toLocaleString('zh-CN', { hour12: false })} · 本地时间</p>{!latestSlotCompatible && <p>这份进度来自尚未核对的版本，请在原版继续；也可查看存档并导出备份。</p>}</section>}
-            {sessionRead.pending && !savePanelOpen && <div className="player-load-wait" role="status" aria-live="polite"><span>{sessionRead.pending.phase === 'reading' ? '正在读取本机存档…' : '正在完整校验并准备故事…'} 长篇记录可能需要更久，取消不会改变原记录。</span><button type="button" onClick={() => cancelActiveRead()}>取消读取</button></div>}
-            <button ref={titleStartRef} data-title-start data-button-look="titleStart" data-player-excerpt-return className={latestSlotCompatible || recoveryCandidate !== null && recoveryBuildCompatible ? 'player-secondary' : 'player-primary'} type="button" disabled={hostActivity !== "active" || saveOperation === 'busy' || recoveryOperation === "scanning"} onPointerDown={(event) => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }} onClick={() => applyIntent({ kind: "primary" }, pointerInput.current)}>
+            {systemMenu && sessionRead.pending && !savePanelOpen && <SystemLoadWait config={systemMenu} cancel={() => cancelActiveRead()} />}
+            {!systemMenu && sessionRead.pending && !savePanelOpen && <div className="player-load-wait" role="status" aria-live="polite"><span>{sessionRead.pending.phase === 'reading' ? '正在读取本机存档…' : '正在完整校验并准备故事…'} 长篇记录可能需要更久，取消不会改变原记录。</span><button type="button" onClick={() => cancelActiveRead()}>取消读取</button></div>}
+            <button ref={titleStartRef} data-title-start data-button-look="titleStart" data-player-excerpt-return className={latestSlotCompatible || recoveryCandidate !== null && recoveryBuildCompatible ? 'player-secondary' : 'player-primary'} type="button" disabled={hostActivity !== "active" || saveOperation === 'busy' || recoveryOperation === "scanning"} aria-haspopup={!startFirst && storyStarts?.length && state.historySession === null ? "dialog" : undefined} onPointerDown={(event) => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }} onClick={event => applyIntent({ kind: "primary" }, event.detail === 0 ? "keyboard" : pointerInput.current, event.currentTarget)}>
               {skin?.title.startLabel ?? "开始故事"}
               <span aria-hidden="true">→</span>
             </button>
-            {settingsApplication.ui.showInputHints && saveOperation !== 'busy' && recoveryOperation !== 'scanning' && <span className="player-hint">按 Enter 或空格开始</span>}
+            {storyStartsOpen && !!storyStarts?.length && <PlayerStoryStartDialog title={snapshot.title} entries={storyStarts} directory={appearance?.storyStartLayout === "directory"} posters={skin?.title.composition === "poster"}
+              cover={cover?.url} imageFor={id => mediaAssets.find(asset => asset.assetId === id)?.url}
+              onClose={() => {
+                setStoryStartsOpen(false);
+                requestAnimationFrame(() => {
+                  const target = storyStartOrigin.current;
+                  (target?.isConnected ? target : titleStartRef.current)?.focus({ preventScroll: true });
+                });
+              }}
+              onStart={(sceneId, input) => {
+                setStoryStartsOpen(false);
+                applyIntent({ kind: "start-at", sceneId }, input);
+              }} />}
+            {settingsApplication.ui.showInputHints && saveOperation !== 'busy' && <span className="player-hint" style={recoveryOperation === 'scanning' ? {visibility:"hidden"} : undefined}>按 Enter 或空格开始</span>}
             <nav className="player-title-actions" aria-label="作品菜单">
+              {startFirst && (storyStarts?.length ?? 0) > 1 && state.historySession === null &&
+                <button type="button" aria-haspopup="dialog" disabled={hostActivity !== "active" || saveOperation === "busy" || recoveryOperation === "scanning"}
+                  onClick={event => {storyStartOrigin.current = event.currentTarget; setNewStoryConfirmation(null); setStoryStartsOpen(true);}}>选择章节</button>}
               {saveStore !== undefined && <button ref={titleSaveTrigger} type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={() => openSavePanel("load")}>读取存档</button>}
               <button ref={titlePreferencesTrigger} type="button" {...nativeObject('preferences','button','打开玩家设置')} aria-label="打开玩家设置" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={event => { infoTrigger.current = event.currentTarget; setInfoView('preferences'); setPreferencesOpen(true); }}>设置</button>
               {hasWebCredits(credits) && <button type="button" disabled={hostActivity !== 'active' || saveOperation === 'busy'} onClick={openCredits}>制作名单</button>}
@@ -3336,8 +4847,9 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
                 const locale = event.target.value; setState(current => configurePlayerCoreLocaleV1(current, locale)); if (!editorPreview) storePlayerLocalePreference(project.manifest.projectId, locale);
               }}>{snapshot.localization.availableLocales.map(locale => <option key={locale} value={locale}>{locale}</option>)}</select></label>}
             </nav>
+            </TitleMenuGroup>
             {!editorPreview && !(preferencesOpen && infoView === 'publication') && <PlayerPublicationTools onOpenBackup={openPublicationBackup} onOpenManager={openPublicationManager} />}
-            {recoveryStore !== undefined && (recoveryCandidate !== null || recoveryOperation === 'scanning' || recoveryOperation === 'error' || newStoryConfirmation) && <div className="player-title-recovery" aria-label="开始与恢复进度">
+            {recoveryStore !== undefined && !checkingRecovery && (recoveryCandidate !== null || recoveryOperation === 'scanning' || recoveryOperation === 'error' || newStoryConfirmation) && <div className="player-title-recovery" aria-label="开始与恢复进度">
               <div className="player-recovery" role={recoveryOperation === "error" ? "alert" : "status"} aria-live="polite" aria-busy={recoveryOperation === "scanning"}>
                 <div><strong>{newStoryConfirmation ? "确认开始新故事？" : recoveryCandidate ? "发现可恢复进度" : "恢复保护"}</strong>
                   <span>{newStoryConfirmation ? "将清除旧的自动恢复记录。手动、快速及检查点存档保持不变。" : recoveryMessage}</span>
@@ -3349,16 +4861,17 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
                   <button type="button" disabled={hostActivity !== "active" || recoveryOperation === "scanning"} onClick={() => {
                     void clearRecovery().then(cleared => {
                       if (!cleared) return;
-                      setNewStoryConfirmation(false);
+                      setNewStoryConfirmation(null);
                       if (audioActivity.current.hostActivity !== "active") return;
                       setReadingEventTimeline({});
-                      setState(current => dispatchPlayerCoreIntentV1(current, project, { kind: "primary" }));
+                      setRouteBookmarks([]);
+                      setState(current => dispatchPlayerCoreIntentV1(current, project, newStoryConfirmation));
                     });
                   }}>确认开始新故事</button>
-                  <button type="button" disabled={recoveryOperation === "scanning"} onClick={() => setNewStoryConfirmation(false)}>保留原进度</button>
+                  <button type="button" disabled={recoveryOperation === "scanning"} onClick={() => setNewStoryConfirmation(null)}>保留原进度</button>
                 </> : <>
                   {recoveryOperation === "error" && <button type="button" disabled={saveOperation === 'busy'} onClick={() => {if(recoveryErrorAction==='load')void restoreRecovery();else setRecoveryScanAttempt(attempt=>attempt+1);}}>{recoveryErrorAction==='load'?'重试读取恢复记录':'重新检查恢复记录'}</button>}
-                  {recoveryCandidate !== null && <button className="player-primary" type="button" disabled={hostActivity !== "active" || recoveryOperation === "scanning" || !recoveryBuildCompatible} onClick={() => void restoreRecovery()}>恢复上次进度</button>}
+                  {recoveryCandidate !== null && <button ref={titleResumeRef} className="player-primary" type="button" disabled={hostActivity !== "active" || recoveryOperation === "scanning" || !recoveryBuildCompatible} onClick={() => void restoreRecovery()}>恢复上次进度</button>}
                   {(recoveryCandidate !== null || recoveryOperation === "error") && <button type="button" disabled={hostActivity !== "active" || saveOperation === 'busy' || recoveryOperation === "scanning"} onClick={() => void clearRecovery()}>放弃并清除</button>}
                 </>}
               </div>
@@ -3377,13 +4890,24 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
           {storyAdvance.error ? <><button type="button" onClick={() => applyIntent({ kind: 'primary' }, 'pointer')}>重试推进</button><button type="button" onClick={() => { storyAdvance.useCompatibility(); applyIntent({ kind: 'primary' }, 'pointer'); }}>使用兼容模式继续</button></>
             : <button type="button" onClick={() => { storyAdvance.cancel(); reading.element.current?.focus({ preventScroll: true }); }}>取消推进</button>}
         </aside>}
+        {lineStatus && !artworkView && (content.kind==="dialogue" || content.kind==="narration") &&
+          <span className="player-line-status" data-side={lineStatus.side} style={{"--line-status-accent":lineStatus.accent} as React.CSSProperties}>{lineStatus.label}</span>}
+        {callDate && !waitForCallScene && !artworkView && <time className="call-date">{callDate}</time>}
+        {phoneLine?.call && content.kind==="narration" && !artworkView && <CallHandset call={phoneLine.call} name={speakerNames[phoneLine.speaker] || "未知号码"}
+          photo={mediaAssets.find(m=>m.assetId===phoneLine.call?.portrait)}/>}
         {artworkView && <button type="button" className="player-artwork-return" aria-label="恢复阅读" autoFocus onClick={restoreReading}><span>恢复阅读 <kbd>H / Esc</kbd></span></button>}
-        {(content.kind === "dialogue" || content.kind === "narration") && (
+        {(content.kind === "dialogue" || content.kind === "narration") && <>
+          {framing && identityPlate && <span data-rf="name" style={readingPanelStyle(framing.name,frameName)}>{identityPlate}</span>}
           <PlayerReadingWindow key={`reading-window:${nativeReadingMotionTest?.serial ?? 0}`} motionState={nativeReadingMotionState} skin={readingSkin} preview={editorPreview?.readingObject} motionEnabled={nativeReadingMotionEnabled} bindElement={readingRef}
             inert={artworkView || readingMenuOpen || historyPanelOpen || revealSample !== undefined || nativeReadingMotionPreview}
             className={`player-dialogue player-dialogue--${stage.textboxTemplate}`}
+            data-narration-card={narrationCard?.placement}
+            data-reading-band={!framing && !narrationCard && stage.textboxTemplate === "adv" && readingSkin?.template?.dialogueFrame === "band" && !compactReading && !readingViewportLayout && !componentLayout?.primary || undefined}
+            data-band-caret={!readingSkin?.readingObjects?.indicator?.indicator && !reading.unread && !autoEnabled || undefined}
+            data-dialogue-nameplate={!framing && content.kind === "dialogue" && stage.textboxTemplate === "adv" && readingSkin?.template?.name.mode === "plate" || undefined}
             {...readingObjectProps("dialogue", readingSkin, mediaAssets, editorPreview?.readingObject)}
-            style={{ ...readingObjectProps("dialogue", readingSkin, mediaAssets, editorPreview?.readingObject).style, ...(componentLayout && layoutSurface === "reading" ? componentLayout.primary : {}) }}
+            data-rf={framing ? "body" : undefined}
+            style={{ ...readingObjectProps("dialogue", readingSkin, mediaAssets, editorPreview?.readingObject).style, ...(framing ? readingPanelStyle(framing.body) : componentLayout && layoutSurface === "reading" ? componentLayout.primary : {}) }}
             type="button"
             disabled={storyAdvance.busy}
             aria-busy={storyAdvance.busy || playbackAdvance.busy}
@@ -3401,9 +4925,10 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
             onContextMenu={reading.cancelPointer}
             onClick={event => { if (!nativeReadingMotionPreview && reading.acceptClick(event.detail)) applyIntent({ kind: "primary" }, pointerInput.current); }}
             aria-label="继续下一句"
-            aria-description={readingIndicatorLabel(readingSkin, textReady, reading.unread, autoEnabled)}
+            aria-description={narrationCard?.placement === "headline" ? [content.text, narrationCard.subject].filter(Boolean).join("。") : indicatorLabel}
           >
-            {content.kind === "dialogue" && <PlayerDialogueIdentity motionState={nativeReadingMotionState} motionEnabled={nativeReadingMotionEnabled} key={content.speakerId} speakerId={content.speakerId} name={speakerNames[content.speakerId] ?? content.speakerId} preview={editorPreview?.readingObject} skin={readingSkin} media={mediaAssets} />}
+            {narrationCard?.placement === "headline" ? <NarrationHeadline key={presentedTextId} card={narrationCard} text={content.text} locale={typography.locale}/> : <>
+            {!framing && identityPlate}
             <span
               key={`${presentedTextId}:${readingPresentationCursor}:${presentedText}:${textRevealDuration}:${sampledRevealOffset}:${liveReadingTiming?.value?.replay ?? 0}:${nativeReadingPlaybackKey}`}
               ref={releaseAnimationsOnDetach}
@@ -3413,7 +4938,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
               lang={typography.locale}
               data-cjk-line-break={typography.cjk ? "strict" : "standard"}
               aria-live="polite"
-              style={{ ...readingObjectProps("text", readingSkin, mediaAssets, editorPreview?.readingObject).style, "--gal-text-reveal-duration": `${revealPlan.duration}ms`, "--gal-text-reveal-delay": `${(entranceTiming?.delay ?? 0) - sampledRevealOffset}ms` } as React.CSSProperties}
+            style={{ ...readingObjectProps("text", readingSkin, mediaAssets, editorPreview?.readingObject).style, "--narration-ink": narrationCard?.ink, "--gal-text-reveal-duration": `${revealPlan.duration}ms`, "--gal-text-reveal-delay": `${(entranceTiming?.delay ?? 0) - sampledRevealOffset}ms` } as React.CSSProperties}
             ><span className="player-story-text-motion" data-story-motion={stage.textMotion?.kind} style={storyMotionStyle(stage.textMotion)}>
               <span className="player-reading-words" data-reading-text-entrance={!!entranceTiming || undefined}
                 style={textEntrance && entranceTiming ? readingTextEntranceStyle(textEntrance, entranceTiming, sampledRevealOffset) : undefined}>
@@ -3422,20 +4947,90 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
                     offset={sampledRevealOffset} sampleTime={revealSample} locale={typography.locale} emphasis={textObject?.emphasis}
                     phrases={textObject?.reveal?.phrases} motion={textObject?.textMotion} motionEnabled={textMotionEnabled} entrance={entranceTiming}/></span>
                   <span className="player-reading-accessible"><PlayerRichText text={content.text} locale={typography.locale} /></span>
-                </> : <PlayerRichText text={content.text} locale={typography.locale} />}
+                </> : revealPlan.duration > 0 && (!textReady || revealSample !== undefined) ? <OrderedReadingText
+                  text={content.text} locale={typography.locale} duration={revealPlan.duration} paused={revealPaused}
+                  offset={sampledRevealOffset - (entranceTiming?.delay ?? 0)} sample={revealSample !== undefined}
+                /> : <PlayerRichText text={content.text} locale={typography.locale} />}
               </span>
             </span></span>
-            <PlayerReadingIndicator motionState={nativeReadingMotionState} motionEnabled={nativeReadingMotionEnabled && !compactReading} skin={readingSkin} media={mediaAssets} preview={editorPreview?.readingObject} ready={nativeReadingMotionState.ready} unread={!nativeReadingMotionState.read} auto={nativeReadingMotionState.auto} />
+            {!framing && indicator}
+            </>}
           </PlayerReadingWindow>
-        )}
-        {compactReading && (content.kind === 'dialogue' || content.kind === 'narration') && !readingMenuOpen && !preferencesOpen && <PlayerReadingIndicator key={`reading-indicator:${nativeReadingMotionTest?.serial ?? 0}`} compact motionState={nativeReadingMotionState} motionEnabled={nativeReadingMotionEnabled} skin={readingSkin} media={mediaAssets} preview={editorPreview?.readingObject} ready={nativeReadingMotionState.ready} unread={!nativeReadingMotionState.read} auto={nativeReadingMotionState.auto} />}
+          {framing && readingSkin?.readingObjects?.indicator?.indicator?.visible!==false &&
+            <button type="button" data-rf="next" aria-label={indicatorLabel} aria-disabled={voiceHold || undefined}
+              disabled={storyAdvance.busy || artworkView || readingMenuOpen || historyPanelOpen || preferencesOpen || savePanelOpen || additionalContentOpen || customPageOpen || revealSample!==undefined || nativeReadingMotionPreview}
+              style={readingPanelStyle(framing.next,indicatorLabel)}
+              onClick={event=>applyIntent({kind:"primary"},event.detail?"pointer":"keyboard")}>{indicator}</button>}
+        </>}
+        {compactReading && narrationCard?.placement !== "headline" && (content.kind === 'dialogue' || content.kind === 'narration') && !readingMenuOpen && !preferencesOpen && <PlayerReadingIndicator key={`reading-indicator:${nativeReadingMotionTest?.serial ?? 0}`} compact motionState={nativeReadingMotionState} motionEnabled={nativeReadingMotionEnabled} skin={readingSkin} media={mediaAssets} preview={editorPreview?.readingObject} ready={nativeReadingMotionState.ready} unread={!nativeReadingMotionState.read} auto={nativeReadingMotionState.auto} waitingForVoice={voiceHold} />}
 
-        {content.kind === "choice" && (
-          <div className="player-choice-surface">
-          {!!choicePageRows?.length && <div className="player-choice-page-links" role="group" aria-label="剧情资料">{inlineLayoutComponents}</div>}
-          <div className="player-choice" ref={choiceFeedbackRoot} inert={!!nativeChoiceMotionTest || !!editorPreview?.readingObject?.motionPreview || !!editorPreview?.layoutMotionPaused || !!editorPreview?.readingObjectPicking || !!editorPreview?.readingObject?.appearanceOnly} key={`${readingPresentationCursor}:${content.options.map(option => option.optionId).join("|")}:${nativeChoiceMotionTest?.serial ?? 0}`} onKeyDownCapture={event => { if (["Tab", "ArrowUp", "ArrowDown", "Enter", " "].includes(event.key) || /^[1-9]$/u.test(event.key)) event.currentTarget.dataset.readingSequenceReady = "true"; }} onFocusCapture={event => { if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) event.currentTarget.dataset.readingSequenceReady = "true"; }} data-choice-layout={readingSkin?.reading.choiceLayout && readingSkin.reading.choiceLayout !== "inherit" ? readingSkin.reading.choiceLayout === "columns" ? "responsive-grid" : "vertical" : settingsApplication.choice.layout} role="group" aria-labelledby="player-choice-prompt">
-            <PlayerChoiceDecoration choiceScope={state.runtimeState?.pendingChoice?{sceneId:state.runtimeState.pendingChoice.sceneId,choiceId:state.runtimeState.pendingChoice.instructionId}:undefined} interaction={choiceInteraction} target="choicePrompt" identity={String(readingPresentationCursor)} motionEnabled={nativeReadingMotionEnabled} skin={skin} media={mediaAssets} preview={editorPreview?.readingObject} id="player-choice-prompt" hidden={skin?.readingObjects?.choicePrompt?.prompt?.visible === false && !(editorPreview?.readingObject?.target === "choicePrompt" && editorPreview.readingObject.motionPreview)} className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={content.prompt} locale={typography.locale} /></PlayerChoiceDecoration>
-            {content.options.map((option, index) => {
+        {content.kind === "choice" && activityBoard && <ActivityBoardView
+          bonus={storyBonus(questRewards,state.historySession,activityBoard.funds)}
+          previewBonus={id=>checkoutBonus(questRewards,state.runtimeState,activityBoard.funds,id)}
+          captureBoard={captureBoard} phoneShortcutPin={phoneShortcutPin} key={pendingChoiceScene + "/" + pendingChoiceInstruction}
+          missionReturn={missionReturn} plannerSession={{trip:plannerDeparture,token:snapshot.runtimeStateHash ?? "",
+            suspended:layoutDisabled || resultDialogOpen || !!editorPreview || !!sessionRead.pending}}
+          shelf={pendingChoiceScene + "/" + pendingChoiceInstruction} shelfPosition={shelfPosition}
+          savePlan={operations=>runLayoutInteraction({then:"none",operations})}
+          pocketRuntime={pocketRuntime}
+          linkedPerson={activityBoard.relationSource && project ? resolveRelationship(project,activityBoard.relationSource) : undefined}
+          board={activityBoard} sharedItems={sharedInventory.items} calendar={activityBoard.sharedCalendar && project ? readActivityCalendar(project) : undefined}
+          pageEntry={mapPage && <button type="button" aria-haspopup="dialog" data-layout-page-target={mapPage.id} data-map-page-key={activityBoard.pageShortcut?.key}
+            aria-keyshortcuts={activityBoard.pageShortcut?.key?.toUpperCase().split("").join(" ")}
+            onClick={e=>navigateLayout({kind:"page",pageId:mapPage.id},e.currentTarget,e.detail===0?"keyboard":"pointer")}>
+            {mapAgendaLabel ? "手机" : mapPage.name}{activityBoard.pageShortcut?.key && <kbd aria-hidden="true"> {activityBoard.pageShortcut.key.toUpperCase().split("").join("/")}</kbd>}{mapNotice && layoutVariableValues[mapNotice]===true && <span className="activity-page-notice" role="img" aria-label="有新提醒"/>}
+          </button>}
+          values={layoutVariableValues} prompt={content.prompt} options={content.options} media={mediaAssets}
+          picture={mediaAssets.find(asset=>asset.assetId === ((activityBoard.layout === "map" && activityBoard.mapImage) || stage.background?.assetId))}
+          locale={typography.locale} selected={activityBoard.layout === "counter" ? visibleChoiceIndex : selectedChoiceIndex}
+          menu={menuOnlyReading && !readingMenuOpen ? readingMenuButton : null}
+          bind={(index,element)=>{choiceButtons.current[index]=element;}} focus={setSelectedChoiceIndex}
+          pick={(optionId,input,trigger)=>applyIntent({kind:"select-choice",optionId},input,trigger)} />}
+        {showCall && !waitForCallScene && <IncomingCallView key={pendingChoiceScene+"/"+pendingChoiceInstruction} call={incoming} name={speakerNames[stageQuestion?.speaker ?? ""] || "未知号码"}
+          photo={mediaAssets.find(m=>m.assetId===incoming.portrait)} prompt={choicePrompt} suspended={hostActivity!=="active" || layoutDisabled || resultDialogOpen || !!sessionRead.pending}
+          answer={{...answer,label:activityText(answer.label,layoutVariableValues)}} decline={{...decline,label:activityText(decline.label,layoutVariableValues)}}
+          pick={(optionId,input,trigger)=>applyIntent({kind:"select-choice",optionId},input,trigger)}/>}
+        {content.kind === "choice" && !activityBoard && !showCall && (
+          <CaseChoiceSurface project={project} scene={state.runtimeState?.pendingChoice?.sceneId} values={layoutVariableValues}
+            talkSession={{ state, departure:lastTalk }}
+            choiceId={pendingChoiceInstruction} reservedOptions={testimonyByOption} itemActions={itemActions} items={sharedInventory.items}
+            prompt={choicePrompt} locale={typography.locale}
+            backgroundId={stage.background?.assetId}
+            menus={locationMenus}
+            investigationProfiles={gameplayLayouts?.investigation}
+            inspectionTiming={inspectionTiming}
+            locationControls={{
+              openMenu: openLocationMenu,
+              moveOnLayout: locationButtons.has('move'),
+              talkOnLayout: locationButtons.has('talk'),
+              inlineButtons: inlineLocationRows?.length ? renderInlineLayoutComponents(inlineLocationRows) : null,
+            }}
+            roomBook={locationBookRow ? renderInlineLayoutComponents([locationBookRow]) : moveToolbarBook ? readingMenuButton : null}
+            map={!caseChoicesEnabled ? undefined : {
+              suspended: readingMenuOpen || historyPanelOpen || savePanelOpen || preferencesOpen || customPageOpen || additionalContentOpen || resultDialogOpen,
+              options:content.options,
+              media:mediaAssets,
+              investigationLauncher,
+              investigationDialog,
+              bindOption:(index, element)=>{choiceButtons.current[index] = element;},
+              focusOption:setSelectedChoiceIndex,
+              onPick:(index,input,trigger)=>{
+                const option=content.options[index];
+                if(option && !option.disabled)applyIntent({kind:"select-choice",optionId:option.optionId},input,trigger);
+              }
+            }}>
+          {(stageOptions, bookInActions, investigation, guidance, guide) => {
+            const pageLinks = bookInActions ? choicePageRows?.filter(row => row !== locationBookRow) : choicePageRows;
+            const showProgressAfterAction = guide !== undefined && !stageOptions.has(guide.index);
+            const statementLayout = testimonyActions.size && !editorPreview?.readingObject
+              ? testimonyProfiles?.statementLayout ?? (testimonyDisplay ? "above" : undefined) : undefined;
+            const statementKey = JSON.stringify([pendingChoiceScene, pendingChoiceInstruction]);
+            const nextStatement = testimonyActions.get("testimonyNext")?.option;
+            const asking = stageQuestion !== undefined && !investigation && !statementLayout && !editingChoiceLook;
+            const commandIndex = asking && stageQuestion?.command && content.options.length > 1
+              ? content.options.findIndex(option => option.optionId === stageQuestion.command) : -1;
+            const optionButtons = content.options.map((option, index) => {
+              if (stageOptions.has(index) || testimonyByOption.has(option.optionId)) return null;
               const pending = state.runtimeState?.pendingChoice;
               const optionScope = pending ? {sceneId:pending.sceneId,choiceId:pending.instructionId,optionId:option.optionId} : undefined;
               const numberObject = resolveWebChoiceOptionLook(choiceSkin?.readingObjects?.choiceNumber,optionScope), number = numberObject?.number;
@@ -3452,28 +5047,88 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
                 type="button"
                 className={(!option.disabled && (buttonPreview ? localPreview?.state === "selected" : index === visibleChoiceIndex)) ? "is-selected" : undefined}
                 data-player-selected={index === visibleChoiceIndex ? "true" : "false"}
+                data-testimony-direction={testimonyDirection(pendingItems?.sceneId, option.optionId)}
+                data-investigation-next={guide?.index === index || undefined}
                 data-choice-scene-id={editorPreview ? optionScope?.sceneId : undefined}
                 data-choice-id={editorPreview ? optionScope?.choiceId : undefined}
                 data-choice-option-id={editorPreview ? option.optionId : undefined}
                 data-choice-option-index={editorPreview ? (option.sourceIndex ?? index)+1 : undefined}
-                aria-describedby={option.disabled?`choice-locked-${option.optionId}`:undefined}
+                aria-describedby={option.disabled?`choice-locked-${option.optionId}`:guide?.index === index ? guide.descriptionId : undefined}
                 data-number-side={number?.side}
                 style={{ ...buttonProps.style, ...(number ? { gap: `${number.gap}px` } : {}) }}
-                onFocus={() => setSelectedChoiceIndex(index)}
+                data-question-command={index === commandIndex ? true : undefined}
+                data-route-option={!routeMarked && canPlaceRouteMark && !asking && !investigation && !statementLayout &&
+                  !itemActions.has(option.optionId) && matchesRouteReminder(activeGuide, pendingChoiceInstruction, option.optionId) || undefined}
+                aria-keyshortcuts={index === commandIndex ? stageQuestion?.shortcut : undefined}
+                onFocus={event => {
+                  if (asking && index !== commandIndex) questionAnswerReturn.current = event.currentTarget;
+                  setSelectedChoiceIndex(index);
+                }}
                 onPointerDown={(event) => { pointerInput.current = event.pointerType === "touch" ? "touch" : "pointer"; }}
-                onClick={() => { if (editorPreview?.readingObject?.target === "choice" && editorPreview.readingObject.state !== "normal") return; applyIntent({ kind: "select-choice", optionId: option.optionId }, pointerInput.current); }}
+                onClick={event => { if (editorPreview?.readingObject?.target === "choice" && editorPreview.readingObject.state !== "normal") return; applyIntent({ kind: "select-choice", optionId: option.optionId }, pointerInput.current,event.currentTarget); }}
               >
-                {(editorPreview?.readingObject?.target === "choiceNumber" && !!editorPreview.readingObject.motionPreview || number?.display === "show" || number?.display !== "hide" && settingsApplication.choice.showOptionNumbers) && <PlayerChoiceDecoration interaction={choiceInteraction} target="choiceNumber" optionScope={optionScope} identity={option.optionId} index={index} count={content.options.length} motionEnabled={nativeReadingMotionEnabled} skin={choiceSkin} media={mediaAssets} preview={editorPreview?.readingObject} style={number ? { width: `${number.size}px`, minHeight: `${number.size}px`, flexBasis: `${number.size}px` } : {}} data-choice-number aria-hidden="true">{readingChoiceNumber(index, number?.format)}</PlayerChoiceDecoration>}<span className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={option.label} locale={typography.locale} />{option.disabled && <small className="player-choice-disabled-reason" id={`choice-locked-${option.optionId}`} aria-hidden="true">{option.disabledReason ?? "尚未满足选择条件"}</small>}</span>
+                {index === commandIndex && stageQuestion?.shortcut && <kbd aria-hidden="true">{stageQuestion.shortcut === "r" ? "R" : "Tab"}</kbd>}
+                {index !== commandIndex && (editorPreview?.readingObject?.target === "choiceNumber" && !!editorPreview.readingObject.motionPreview || number?.display === "show" || number?.display !== "hide" && settingsApplication.choice.showOptionNumbers) && <PlayerChoiceDecoration interaction={choiceInteraction} target="choiceNumber" optionScope={optionScope} identity={option.optionId} index={index} count={content.options.length} motionEnabled={nativeReadingMotionEnabled} skin={choiceSkin} media={mediaAssets} preview={editorPreview?.readingObject} style={number ? { width: `${number.size}px`, minHeight: `${number.size}px`, flexBasis: `${number.size}px` } : {}} data-choice-number aria-hidden="true">{readingChoiceNumber(index, number?.format)}</PlayerChoiceDecoration>}<span className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={option.label} locale={typography.locale} />{option.disabled && <small className="player-choice-disabled-reason" id={`choice-locked-${option.optionId}`} aria-hidden="true">{option.disabledReason ?? "尚未满足选择条件"}</small>}</span>
               </PlayerChoiceButton>;
-            })}
-            {!content.options.some(option=>!option.disabled) && <p className="player-choice-unavailable" role="status">暂时没有可选项。可以读取之前的存档，或返回上一段重新选择。</p>}
+            });
+            const note = visibleTestimonyNote(testimonyDisplay?.note,layoutVariableValues);
+            const commandBar=statementLayout==="witness" && !testimonyLayout.regions && testimonyDisplay?.commandBar;
+            const actions = <>
+            {testimonyActions.size > 0 && <TestimonyControls actions={testimonyActions} shortcuts={testimonyKeys} layout={testimonyLayout} media={mediaAssets}
+              dock={statementLayout === "dock"} witness={statementLayout === "witness"}
+              note={note && testimonyDisplay && <TestimonyNotebook display={testimonyDisplay} note={note} text={choicePrompt}/>}
+              showNavigation={testimonyDisplay?.showNavigation}
+              barHint={commandBar ? testimonyDisplay.instruction ?? "" : undefined}
+              suggestedAction={commandBar ? testimonyDisplay.suggestedAction : undefined}
+              menu={menuInWitnessCommands ? readingMenuButton : undefined}
+              bind={(index, element) => { choiceButtons.current[index] = element; }} focus={setSelectedChoiceIndex}
+              onPick={(optionId, source, trigger) => applyIntent({ kind: "select-choice", optionId }, source, trigger)}/>}
+            {commandIndex >= 0 ? optionButtons.filter((_,index) => index !== commandIndex) : optionButtons}
+            {!menuOption && !contextualChoices.size && !content.options.some(option=>!option.disabled) && <p className="player-choice-unavailable" role="status">暂时没有可选项。可以读取之前的存档，或返回上一段重新选择。</p>}
+            </>;
+            return <>
+          {statementLayout === "witness" && testimonyDisplay?.meter && <div className="player-witness-gauge">
+            <TestimonyMeter display={testimonyDisplay} values={layoutVariableValues}/></div>}
+          {!!pageLinks?.length && <div className="player-choice-page-links" role="group" aria-label="剧情资料">{renderInlineLayoutComponents(pageLinks)}</div>}
+          <div className="player-choice" data-stage-question={asking || undefined} data-answer-align={asking ? stageQuestion?.align : undefined} data-question-frame={asking ? stageQuestion?.frame : undefined} ref={choiceFeedbackRoot} inert={!!nativeChoiceMotionTest || !!editorPreview?.readingObject?.motionPreview || !!editorPreview?.layoutMotionPaused || !!editorPreview?.readingObjectPicking || !!editorPreview?.readingObject?.appearanceOnly} key={`${readingPresentationCursor}:${content.options.map(option => option.optionId).join("|")}:${nativeChoiceMotionTest?.serial ?? 0}`} onKeyDownCapture={event => { if (["Tab", "ArrowUp", "ArrowDown", "Enter", " "].includes(event.key) || /^[1-9]$/u.test(event.key)) event.currentTarget.dataset.readingSequenceReady = "true"; }} onFocusCapture={event => { if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) event.currentTarget.dataset.readingSequenceReady = "true"; }} data-choice-layout={readingSkin?.reading.choiceLayout && readingSkin.reading.choiceLayout !== "inherit" ? readingSkin.reading.choiceLayout === "columns" ? "responsive-grid" : "vertical" : settingsApplication.choice.layout} data-testimony-statement={statementLayout} role="group" aria-labelledby="player-choice-prompt">
+            <PlayerChoiceDecoration choiceScope={state.runtimeState?.pendingChoice?{sceneId:state.runtimeState.pendingChoice.sceneId,choiceId:state.runtimeState.pendingChoice.instructionId}:undefined} interaction={choiceInteraction} target="choicePrompt" identity={String(readingPresentationCursor)} motionEnabled={nativeReadingMotionEnabled} skin={skin} media={mediaAssets} preview={editorPreview?.readingObject} id="player-choice-prompt" hidden={!asking && skin?.readingObjects?.choicePrompt?.prompt?.visible === false && !(editorPreview?.readingObject?.target === "choicePrompt" && editorPreview.readingObject.motionPreview)} className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}>
+              {asking && stageQuestion?.speaker && speakerNames[stageQuestion.speaker] && <strong className="player-question-speaker">{speakerNames[stageQuestion.speaker]}</strong>}
+              {testimonyDisplay ? <TestimonyStatus display={testimonyDisplay} values={layoutVariableValues} separateMeter={statementLayout === "witness"} />
+                : statementLayout && <span className="player-testimony-statement-label">当前证词</span>}
+              {testimonyDisplay?.reading && !editingChoiceLook ? <TestimonyReadingLine key={statementKey+choicePrompt}
+                text={choicePrompt} reading={testimonyDisplay.reading} timing={inspectionTiming}
+                comparing={readingMenuOpen && showItemBook}
+                nextLabel={testimonyDisplay.showNavigation ? testimonyLayout.look("testimonyNext")?.label || nextStatement?.label : undefined}
+                readBefore={readStatements.current.get(statementKey) === choicePrompt}
+                onRead={() => { readStatements.current.set(statementKey, choicePrompt);recordHeard(); }}
+                onNext={nextStatement && !nextStatement.disabled ? (input,trigger) =>
+                  applyIntent({kind:"select-choice",optionId:nextStatement.optionId},input,trigger) : undefined}
+              /> : testimonyDisplay ? <span className="player-testimony-body">
+                <CaseChoicePrompt text={choicePrompt} locale={typography.locale} investigation={investigation} />
+              </span> : asking ? <span className="player-question-text"><CaseChoicePrompt text={choicePrompt} locale={typography.locale} /></span>
+                : <CaseChoicePrompt text={choicePrompt} locale={typography.locale} investigation={investigation} />}
+              {!commandBar && testimonyDisplay?.instruction && <span className="player-testimony-instruction">{testimonyDisplay.instruction}</span>}
+            </PlayerChoiceDecoration>
+            {!showProgressAfterAction && guidance}
+            {statementLayout ? <div className="player-testimony-actions">{statementLayout !== "dock" && statementLayout !== "witness" && <strong aria-hidden="true">本句操作</strong>}{actions}</div> : asking ? <div className="player-question-answers">
+              {stageQuestion.references && <QuestionMaterials references={stageQuestion.references} items={sharedInventory.items}
+                onRead={stageQuestion.linkRecords && stageQuestion.command && commandIndex>=0 && !content.options[commandIndex]?.disabled &&
+                    itemActions.get(stageQuestion.command)?.mode==="browse"
+                  ? (trigger,input)=>applyIntent({kind:"select-choice",optionId:stageQuestion.command!},input,trigger) : undefined}
+                values={layoutVariableValues} media={mediaAssets} options={content.options}/>}
+              {actions}
+            </div> : actions}
+            {commandIndex >= 0 && optionButtons[commandIndex] && <div className="player-question-tools" role="group" aria-label="辅助指令">{optionButtons[commandIndex]}</div>}
+            {showProgressAfterAction && guidance}
           </div>
           {mediaError}
-          </div>
+          </>;
+          }}
+          </CaseChoiceSurface>
         )}
 
         {content.kind === "ending" && (
-          <div {...panelProps('ending')} className="player-ending" inert={preferencesOpen || savePanelOpen || additionalContentOpen || customPageOpen || historyPanelOpen || readingMenuOpen} role="status">
+          <div {...panelProps('ending')} className="player-ending" ref={endingPanel} data-system-ending={!endingLayout.enabled || undefined} inert={preferencesOpen || savePanelOpen || additionalContentOpen || customPageOpen || historyPanelOpen || readingMenuOpen} role="status">
             <PlayerPanelRegion enabled={endingLayout.enabled} rect={endingLayout.layout?.primary} kind="primary">
             <span {...nativeObject('caption','text','结局引导语')}>{snapshot.sceneReplay.active ? '回想结束' : skin?.screens?.ending.caption ?? '故事告一段落'}</span>
             <h2 {...nativeObject('heading','text','结局名称')} className="player-typography-text" lang={typography.locale} data-cjk-line-break={typography.cjk ? "strict" : "standard"}><PlayerRichText text={content.name} locale={typography.locale} /></h2>
@@ -3486,7 +5141,7 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
             {!snapshot.sceneReplay.active && <>
               <button {...nativeObject('collections','button','收藏与结局入口')} className="player-primary" type="button" onClick={event => openLayoutCollection(currentEndingRecorded ? 'currentEnding' : 'endings', event.currentTarget)}>查看收藏与结局</button>
               {hasWebCredits(credits) && <button {...nativeObject('credits','button','制作名单入口')} className="player-secondary" type="button" disabled={hostActivity !== 'active'} onClick={openCredits}>制作名单</button>}
-              {saveStore && <button {...nativeObject('load','button','结局读档入口')} className="player-secondary" type="button" onClick={() => openSavePanel('load')}>读取存档探索其他路线</button>}
+              {saveStore && <button {...nativeObject('load','button','结局读档入口')} className="player-secondary" type="button" onClick={event => openSavePanel('load', event.currentTarget)}>读取存档探索其他路线</button>}
             </>}
             {!endingLayout.enabled && endingReturn}
             </div>
@@ -3534,9 +5189,41 @@ export function PlayerShell({ project, mediaAssets:initialMediaAssets = EMPTY_ME
           </div>
         )}
 
-        {content.kind === "wait" && <div className="player-boundary" role="status">等待 {content.durationMilliseconds}ms</div>}
       </section>
-    {activeCustomPage&&<PlayerCustomPage onPerformanceEvent={emitPerformanceEvent} project={project} feedbackResetRevision={layoutPreviewResetRevision} variables={project.variables.variables} metricsBridge={editorPreview?.layoutVariablePreviewToken?{token:editorPreview.layoutVariablePreviewToken,projectId:project.manifest.projectId}:undefined} preserveAuthorFocus={!!editorPreview} initialItem={resolveCustomItemOrigin(customPages,editorPreview?.initialCustomListItem)} page={activeCustomPage} trailDepth={customTrail.length} media={mediaAssets} onClose={closeCustomPages} onBack={()=>{if(customTrail.length<=1)closeCustomPages();else setCustomTrail(t=>t.slice(0,-1));}} components={{disabled:hostActivity!=="active"||saveOperation==="busy"||layoutVariablePending,onNavigate:navigateLayout,navigationEnabled,actionEnabled:layoutActionEnabled,onAction:(action,trigger,source)=>{closeCustomPages();if(action!=="resume")layoutAction(action,trigger,source,true);},onVariableAction:(component,trigger,source,after,onCommit)=>{void runLayoutVariableAction(component,()=>{if(after){after();return;}if(component.navigation)navigateLayout(component.navigation,trigger,source);else{closeCustomPages();if(component.action!=="resume")layoutAction(component.action,trigger,source,true);}},onCommit);},variableActionEnabled,variableValues:layoutVariableValues,buttonImages:skin?.images?.buttons,buttonFrame:skin?.template?.frames.buttons,reducedMotion:settingsApplication.accessibility.reduceMotion||settingsApplication.accessibility.reduceFlashing||reducedReadingMotion||!!editorPreview?.layoutMotionPaused,statePreview:editorPreview?.layoutComponentState}}>{layoutVariableMessage&&<p className="player-custom-page-status" role="status">{layoutVariableMessage}</p>}</PlayerCustomPage>}
-</main></NativeObjectStructure>
+    {activeCustomPage&&<PlayerCustomPage
+      agenda={mapAgendaLabel && activeCustomPage===mapPage && activityBoard && content.kind==="choice" ? {
+        sharedItems:sharedInventory.items,
+        pocketRuntime,label:mapAgendaLabel,pending:!!mapNotice && layoutVariableValues[mapNotice]===true,
+        board:activityBoard,calendar:activityBoard.sharedCalendar ? readActivityCalendar(project) : undefined,
+        values:layoutVariableValues,options:content.options,locale:typography.locale,
+        locate:async (id,track,fromShortcut)=>{
+          const index=content.options.findIndex(o=>o.optionId===id && !o.disabled);
+          const trigger=customPageTrigger.current;
+          if(index<0 || !choiceButtons.current[index] || !trigger)return false;
+          if(track && activityBoard.routePreference && !await runLayoutInteraction({then:"none",operations:[
+            {variableId:activityBoard.routePreference,operation:"set",value:track}
+          ]}))return false;
+          const target=choiceButtons.current[index];
+          if(!target?.isConnected || trigger!==customPageTrigger.current)return false;
+          phoneShortcutPin.current=fromShortcut ? target : null;
+          customPageTrigger.current=target;
+          setSelectedChoiceIndex(index);
+          closeCustomPages();
+          return true;
+        }
+      } : undefined}
+      onPerformanceEvent={emitPerformanceEvent} project={project} feedbackResetRevision={layoutPreviewResetRevision} variables={project.variables.variables} metricsBridge={editorPreview?.layoutVariablePreviewToken?{token:editorPreview.layoutVariablePreviewToken,projectId:project.manifest.projectId}:undefined} preserveAuthorFocus={!!editorPreview} initialItem={resolveCustomItemOrigin(customPages,editorPreview?.initialCustomListItem)} page={activeCustomPage} trailDepth={customTrail.length} media={mediaAssets} onClose={closeCustomPages} onBack={()=>{if(customTrail.length<=1)closeCustomPages();else setCustomTrail(t=>t.slice(0,-1));}} components={{disabled:hostActivity!=="active"||saveOperation==="busy"||layoutVariablePending,onNavigate:navigateLayout,navigationEnabled,actionEnabled:layoutActionEnabled,onAction:(action,trigger,source)=>{closeCustomPages();if(action!=="resume")layoutAction(action,trigger,source,true);},onVariableAction:(component,trigger,source,after,onCommit)=>{void runLayoutVariableAction(component,()=>{if(after){after();return;}if(component.navigation)navigateLayout(component.navigation,trigger,source);else{closeCustomPages();if(component.action!=="resume")layoutAction(component.action,trigger,source,true);}},onCommit);},variableActionEnabled,variableValues:layoutVariableValues,buttonImages:skin?.images?.buttons,buttonFrame:skin?.template?.frames.buttons,reducedMotion:settingsApplication.accessibility.reduceMotion||settingsApplication.accessibility.reduceFlashing||reducedReadingMotion||!!editorPreview?.layoutMotionPaused,statePreview:editorPreview?.layoutComponentState}}>{layoutVariableMessage&&<p className="player-custom-page-status" role="status">{layoutVariableMessage}</p>}</PlayerCustomPage>}
+    {departure && departure.runtime === state.runtimeState && departure.project === project && routeMap?.bookmarks &&
+      <RouteDepartureDialog name={routeMap.bookmarks.name} count={routeBookmarks.length} limit={routeMap.bookmarks.limit}
+        accent={routeMap.accent} option={departure.label} prompt={activeGuide?.beforeLeaving?.prompt}
+        onResolve={action => {
+          setDeparture(undefined);
+          const { trigger, source, intent, runtime } = departure;
+          if (runtime !== liveState.current.runtimeState) return;
+          if (action === "cancel") trigger?.focus({preventScroll: true});
+          else if (action === "manage") openHistory(trigger ?? null, "routeMap");
+          else applyIntent(intent, source, trigger, undefined, false, false, action);
+        }}/>}
+</main></NativeObjectStructure></ListProvider>
   );
 }

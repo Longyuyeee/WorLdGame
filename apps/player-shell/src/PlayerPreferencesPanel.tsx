@@ -7,17 +7,17 @@ import { PlayerPanelRegion, type PlayerPanelContent } from './PlayerPanelLayout'
 import { DEFAULT_PLAYER_PREFERENCES, PLAYER_AUDIO_CHANNELS, type PlayerPreferences } from './player-preferences';
 
 const channelNames = { master: '总音量', bgm: '背景音乐', voice: '语音', sfx: '音效', ambient: '环境音', ui: '界面音' };
-export function PlayerPreferencesPanel({ preferences, update, saved, active, panel, close, fullscreen, skin, layout, nativeScreens }: {
+export function PlayerPreferencesPanel({ returnLabel="返回故事", preferences, update, saved, active, panel, close, fullscreen, skin, layout, nativeScreens }: {
   layout?: PlayerPanelContent;
   skin?: WebPlayerSkin | undefined;
   nativeScreens?: WebPlayerScreens | undefined;
-  preferences: PlayerPreferences; update: (value: PlayerPreferences) => void; saved: boolean; active: boolean;
+  returnLabel?: string; preferences: PlayerPreferences; update: (value: PlayerPreferences) => void; saved: boolean; active: boolean;
   panel: RefObject<HTMLDivElement | null>; close: () => void;
   fullscreen: { active: boolean; busy: boolean; message: string; toggle: () => Promise<void> };
 }) {
-  return <NativeContent surface='preferences'><div {...playerScreenProps(skin, 'preferences', 'preferences', nativeScreens)} data-layout-panel-surface={layout?.enabled ? 'preferences' : undefined} data-panel-layout={layout?.layout ? 'preferences' : undefined} ref={panel} className="player-preferences" role="dialog" aria-modal="true" aria-label="玩家设置">
+  return <NativeContent surface='preferences'><div {...playerScreenProps(skin, 'preferences', 'preferences', nativeScreens)} data-layout-panel-surface={layout?.enabled ? 'preferences' : undefined} data-panel-layout={layout?.layout ? 'preferences' : undefined} ref={panel} data-system-grid={!!skin?.systemMenu && !layout?.enabled || undefined} className="player-preferences" role="dialog" aria-modal="true" aria-label="玩家设置">
     <PlayerPanelRegion enabled={!!layout?.enabled} rect={layout?.layout?.secondary} kind="secondary">
-    <header><div><h2 {...nativeObject('heading','text','玩家设置标题')}>玩家设置</h2><p>即时应用，只影响你的阅读；不会修改作品和存档。</p></div><button {...nativeObject('return','return','返回故事按钮')} type="button" onClick={close}>返回故事</button></header>
+    <header><div><h2 {...nativeObject('heading','text','玩家设置标题')}>玩家设置</h2><p>即时应用，只影响你的阅读；不会修改作品和存档。</p></div><button {...nativeObject('return','return','返回故事按钮')} type="button" onClick={close}>{returnLabel}</button></header>
     </PlayerPanelRegion>
     <PlayerPanelRegion enabled={!!layout?.enabled} rect={layout?.layout?.primary} kind="primary">
     <fieldset {...nativeObject('group_reading','card','文字与阅读分组')} disabled={!active}>
@@ -27,7 +27,7 @@ export function PlayerPreferencesPanel({ preferences, update, saved, active, pan
       <label>逐字速度<select {...nativeObject('speed','input','逐字速度')} aria-label="逐字速度" value={preferences.revealSpeed} onChange={event => update({ ...preferences, revealSpeed: Number(event.target.value) })}><option value="0.5">慢（0.5×）</option><option value="1">作品原速</option><option value="1.5">较快（1.5×）</option><option value="2">快（2×）</option></select></label>
       <small>字号和速度相对作品原设定调整，不改变演出画幅。Auto 节奏仍在播放控制中。</small>
     </fieldset>
-    <fieldset {...nativeObject('group_audio','card','声音分组')} disabled={!active}><legend {...nativeObject('group_audio_title','text','声音标题')}>声音</legend>
+    <fieldset className="player-preferences__audio" {...nativeObject('group_audio','card','声音分组')} disabled={!active}><legend {...nativeObject('group_audio_title','text','声音标题')}>声音</legend>
       <label className="player-preferences__toggle"><input type="checkbox" checked={preferences.muted} onChange={event => update({ ...preferences, muted: event.target.checked })} />静音全部声音</label>
       {PLAYER_AUDIO_CHANNELS.map(channel => <label key={channel}>{channelNames[channel]} <span>{Math.round(preferences.audio[channel] * 100)}%</span><input {...nativeObject('volume_'+channel,'input',channelNames[channel])} type="range" aria-label={channelNames[channel]} aria-valuetext={`${Math.round(preferences.audio[channel] * 100)}%`} min="0" max="100" step="5" value={Math.round(preferences.audio[channel] * 100)} onChange={event => update({ ...preferences, audio: { ...preferences.audio, [channel]: Number(event.target.value) / 100 } })} /></label>)}
       <small>音量在作品混音基础上降低，静音不会跳过剧情或语音时序。</small>

@@ -485,6 +485,10 @@ export class IndexedDbAssetRepository implements AssetBlobStore {
     }
   }
 
+  async close(): Promise<void> {
+    (await this.database).close();
+  }
+
   async read(digest: BlobDigest): Promise<Uint8Array | null> {
     assertBlobDigest(digest, "read");
     try {

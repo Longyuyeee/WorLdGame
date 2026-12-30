@@ -1,0 +1,41 @@
+.player-shell dialog.testimony-review {
+  position:fixed; inset:0; margin:auto; width:min(94vw,117dvh,1020px); max-height:90dvh;
+  box-sizing:border-box; border:0; border-block-start:.18em solid #e4ba67;
+  overflow:hidden; background:var(--witness-panel,#101d33); color:#f5f7ff;
+  box-shadow:0 1em 5em #0008; text-align:left; padding:1.15em;
+  font:500 clamp(14px,min(2.95dvh,3.8vw),26px)/1.4 var(--skin-font-ui,system-ui),sans-serif;
+}
+.player-shell dialog.testimony-review[open] {display:flex;flex-direction:column;gap:.75em;}
+.testimony-review::backdrop {background:#08142c99;}
+.testimony-review .review-heading,.testimony-review .review-actions {
+  display:flex;align-items:center;justify-content:space-between;gap:.65em;flex-wrap:wrap;
+}
+.testimony-review .review-heading strong {color:#ffdc86;overflow-wrap:anywhere;}
+.testimony-review ol {display:grid;gap:.5em;overscroll-behavior:contain;overflow:auto;margin:0;padding:0;list-style:none;}
+.testimony-review li {
+  background:#ffffff12;padding:.52em .85em;border-inline-start:.16em solid #bbcfe3;
+  overflow-wrap:anywhere;white-space:pre-line;
+}
+.testimony-review li[aria-current=true] {background:#244864;border-color:#ffdc86;}
+.testimony-review li b {font-size:.82em;color:#d0deef;}
+.testimony-review li[aria-current=true] b {color:#ffdc86;}
+.testimony-review li small {display:block;margin-top:.25em;color:#bde5ff;}
+.player-shell dialog.testimony-review button {
+  color:white;background:#215e8c;font:inherit;font-size:.94em;min-height:2em;
+  border:1px solid #aac6dc;border-radius:0; padding:.28em .8em;cursor:pointer;
+}
+.player-shell dialog.testimony-review .review-actions button:first-child {margin-right:auto;background:#ffdc86;color:#162844;}
+.player-shell dialog.testimony-review button:is(:focus-visible,:hover) {outline:2px solid #ffdc86;outline-offset:2px;}
+
+.player-shell dialog.testimony-review li:has(button) {display:flow-root;}
+.player-shell dialog.testimony-review li button {
+  float:right; margin:.22em .2em .3em .8em; font-size:.84em;
+}
+.player-shell dialog.testimony-review li button::after {content:" ‹";color:#ffdc86;}
+.player-shell dialog.testimony-review[data-line-actions] .review-actions {
+  gap:.55em; font-size:.95em;
+}
+@media (max-aspect-ratio: 1/1) {
+  .player-shell dialog.testimony-review[data-line-actions] .review-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .player-shell dialog.testimony-review[data-line-actions] .review-actions button {margin:0;padding-inline:.2em;}
+}

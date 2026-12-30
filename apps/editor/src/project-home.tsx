@@ -14,6 +14,8 @@ import { ProjectArchiveList } from './ProjectArchiveList';
 import { ProjectOpenFeedback } from './ProjectOpenFeedback';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import './styles/project-library.css';
+import { showcases, type ShowcaseId } from "./showcase-catalog";
+import "./styles/showcase-library.css";
 
 export interface ProjectArchiveDownload {
   readonly href: string;
@@ -28,6 +30,7 @@ export interface ProjectHomeActions {
   readonly openDirectory: (options?: ProjectArchiveImportOptions) => Promise<ProjectLifecycleSession>;
   readonly openRecent: (item: RecentProject, options?: ProjectArchiveImportOptions) => Promise<ProjectLifecycleSession>;
   readonly openExample: () => Promise<ProjectLifecycleSession>;
+  readonly openShowcase?: (id: ShowcaseId, options: ProjectArchiveImportOptions) => Promise<ProjectLifecycleSession>;
   readonly openN23Benchmark: () => Promise<ProjectLifecycleSession>;
   readonly openN42MediaStage: () => Promise<ProjectLifecycleSession>;
   readonly importArchive: (file: File, options?: ProjectArchiveImportOptions) => Promise<ProjectLifecycleSession>;
@@ -65,7 +68,7 @@ export function ProjectHome({ recent, archived = [], actions, onEnter, resumeDes
 }) {
   const [title, setTitle] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [homeDialog, setHomeDialog] = useState<'theme' | 'help' | 'tools' | null>(null);
+  const [homeDialog, setHomeDialog] = useState<'theme' | 'help' | 'tools' | 'examples' | null>(null);
   const [projectOptions, setProjectOptions] = useState<{ item: RecentProject; name: string; trigger: HTMLButtonElement } | null>(null);
   const [query, setQuery] = useState("");
   const [archiveQuery, setArchiveQuery] = useState("");
@@ -281,7 +284,8 @@ export function ProjectHome({ recent, archived = [], actions, onEnter, resumeDes
         <button type="button" data-color="violet" aria-label="打开工程目录" disabled={busy} onClick={() => void run(actions.openDirectory, { title: '工程目录', directory: true })}>
           <StudioIcon name="folder" /><span className="home-action-full">本地目录</span><span className="home-action-short" aria-hidden="true">目录</span>
         </button>
-        <button type="button" data-color="coral" aria-label="打开示例工程" disabled={busy} onClick={() => void run(actions.openExample)}>
+        <button type="button" data-color="coral" aria-label="打开示例工程" aria-haspopup={actions.openShowcase ? "dialog" : undefined} disabled={busy}
+          onClick={() => actions.openShowcase ? setHomeDialog("examples") : void run(actions.openExample)}>
           <StudioIcon name="sparkles" /><span className="home-action-full">打开示例</span><span className="home-action-short" aria-hidden="true">示例</span>
         </button>
       </div>
@@ -332,6 +336,18 @@ export function ProjectHome({ recent, archived = [], actions, onEnter, resumeDes
       <button type="button" aria-haspopup="dialog" onClick={() => setHomeDialog('help')}>导入与恢复帮助</button>
       <button type="button" aria-haspopup="dialog" onClick={() => setHomeDialog('tools')}>开发与验收工程</button>
     </div></footer>
+    {homeDialog === "examples" && actions.openShowcase && <WorkspaceDialog title="选择示例作品" className="showcase-library" onClose={() => setHomeDialog(null)}>
+      <div className="showcase-cards">{(Object.keys(showcases) as ShowcaseId[]).map(id => {
+        const sample = showcases[id];
+        return <article key={id} aria-label={sample.title}>
+          <img src={sample.cover} alt=""/><div><h3>{sample.title}</h3><p>{sample.description}</p>
+          <div className="showcase-actions"><a href={`?showcase=${id}`} target="_blank" rel="noopener" aria-label={`试玩《${sample.title}》（新标签页）`}>试玩</a>
+            <button type="button" onClick={() => { setHomeDialog(null); void run(options => actions.openShowcase!(id, options), { title: sample.title }); }}>编辑副本</button>
+          </div></div>
+        </article>;
+      })}</div>
+      <button type="button" className="showcase-campus" onClick={() => { setHomeDialog(null); void run(actions.openExample); }}>黄昏广播 · 基础写作示例</button>
+    </WorkspaceDialog>}
     {homeDialog === 'tools' && <WorkspaceDialog title="开发与验收工程" className="home-task-dialog" onClose={() => setHomeDialog(null)}><div className="home-task-actions">
       <button disabled={busy} onClick={() => { setHomeDialog(null); void run(actions.openN23Benchmark); }}>打开五分钟验收工程</button>
       <button disabled={busy} onClick={() => { setHomeDialog(null); void run(actions.openN42MediaStage); }}>打开 Stage 媒体验收工程</button>

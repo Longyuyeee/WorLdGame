@@ -1,8 +1,14 @@
 import { advancePlayerCore, type PlayerCoreState } from '@world-studio/player-core';
+import { isItemSourceFeedbackReceipt } from '@world-studio/project-domain';
 
-export type StoryAdvancePatch = Pick<PlayerCoreState, 'status' | 'runtimeState' | 'historySession' | 'schedulerSession' | 'playback' | 'hostState' | 'currentEvent' | 'checkpointSaveCandidates' | 'deferredCheckpointSaveCandidates' | 'diagnostics' | 'replayEntries'>;
+export type StoryAdvancePatch = Pick<PlayerCoreState, 'status' | 'runtimeState' | 'historySession' | 'schedulerSession' | 'playback' | 'hostState' | 'currentEvent' | 'itemSourceFeedback' | 'checkpointSaveCandidates' | 'deferredCheckpointSaveCandidates' | 'diagnostics' | 'replayEntries'>;
 export type StoryAdvanceResult = { readonly ok: true; readonly sourceHash: string; readonly replayEntriesUnchanged: boolean; readonly patch: StoryAdvancePatch } | { readonly ok: false; readonly diagnostics: PlayerCoreState['diagnostics'] };
 const patchKeys = ['status', 'runtimeState', 'historySession', 'schedulerSession', 'playback', 'hostState', 'currentEvent', 'checkpointSaveCandidates', 'deferredCheckpointSaveCandidates', 'diagnostics', 'replayEntries'];
+export function hasStoryAdvancePatchFields(patch: StoryAdvancePatch): boolean {
+  const hasFeedback = Object.hasOwn(patch, 'itemSourceFeedback');
+  return Object.keys(patch).length === patchKeys.length + Number(hasFeedback) && patchKeys.every(key => Object.hasOwn(patch, key)) &&
+    (!hasFeedback || isItemSourceFeedbackReceipt(patch.itemSourceFeedback));
+}
 
 /** Shared structural eligibility for live-end computation. The ordinary and
  * Auto/Skip hooks separately enforce their clocks and ownership. Start,
@@ -34,6 +40,7 @@ export function executeStoryAdvance(state: PlayerCoreState): StoryAdvanceResult 
   if (next.status === 'error') return { ok: false, diagnostics: next.diagnostics };
   return { ok: true, sourceHash, replayEntriesUnchanged: next.replayEntries === state.replayEntries, patch: { status: next.status, runtimeState: next.runtimeState, historySession: next.historySession,
     schedulerSession: next.schedulerSession, playback: next.playback, hostState: next.hostState, currentEvent: next.currentEvent,
+    ...(next.itemSourceFeedback ? { itemSourceFeedback: next.itemSourceFeedback } : {}),
     checkpointSaveCandidates: next.checkpointSaveCandidates, deferredCheckpointSaveCandidates: next.deferredCheckpointSaveCandidates,
     diagnostics: next.diagnostics, replayEntries: next.replayEntries } };
 }
@@ -45,7 +52,7 @@ export function validStoryAdvanceReply(state: PlayerCoreState, result: Extract<S
   const patch = result.patch, history = patch?.historySession, runtime = patch?.runtimeState, source = state.historySession;
   return source !== null && state.runtimeState !== null && patch != null &&
     typeof result.replayEntriesUnchanged === 'boolean' && (!result.replayEntriesUnchanged || Array.isArray(patch.replayEntries) && patch.replayEntries.length === state.replayEntries.length && patch.replayEntries.every((entry, i) => entry.checksum === state.replayEntries[i]?.checksum)) &&
-    Object.keys(patch).length === patchKeys.length && patchKeys.every(key => Object.hasOwn(patch, key)) &&
+    hasStoryAdvancePatchFields(patch) &&
     result.sourceHash === source.checkpoints[source.cursor]?.stateHash &&
     history?.projectId === source.projectId && history.buildId === source.buildId && history.executionId === source.executionId &&
     runtime?.projectId === source.projectId && runtime.buildId === source.buildId && runtime.executionId === source.executionId &&

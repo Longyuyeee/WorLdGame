@@ -1,3 +1,4 @@
+import {LayoutPageTakeDialog} from './LayoutPageTakeDialog';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {defaultWebPageLayout,readWebAssetSources,readWebPlayerAppearance,WEB_LAYOUT_ACTION_LABELS,WEB_LAYOUT_SURFACE_LABELS,webLayoutActions,type CanonicalProject,type WebLayoutComponent,type WebLayoutComponentGroup,type WebLayoutSurface,type WebLayoutViewportSize} from '@world-studio/project-domain';
 import type {AssetLibraryReader} from './asset-library-card';
@@ -30,12 +31,25 @@ function bundledParameters(row:WebLayoutComponent) {
 
 
 export function LayoutGroupBundleTools({project,groups,reader,surface,customPageId,initialViewport,initialIds,boundActionIds=[],blocked,onCommit,onBlockingChange,onImported}:{project:CanonicalProject;groups:readonly WebLayoutComponentGroup[];reader:AssetLibraryReader|null;surface:WebLayoutSurface;customPageId?:string|undefined;initialViewport?:WebLayoutViewportSize|undefined;initialIds?:readonly string[]|undefined;boundActionIds?:readonly string[];blocked:boolean;onCommit:CommitSkinImport|undefined;onBlockingChange:(value:boolean)=>void;onImported:(plan:LayoutGroupImportPlan|LayoutGroupVersionImportPlan)=>void}){
+ const pageOnly=useRef(false);
  const [mode,setMode]=useState<'export'|LayoutGroupBundle|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),input=useRef<HTMLInputElement>(null),controller=useRef<AbortController|null>(null),entry=useRef<HTMLElement|null>(null);
  useEffect(()=>{onBlockingChange(busy||!!mode);},[busy,mode,onBlockingChange]);useEffect(()=>()=>{controller.current?.abort();onBlockingChange(false);},[onBlockingChange]);
- const close=()=>{setMode(null);requestAnimationFrame(()=>entry.current?.isConnected&&entry.current.focus({preventScroll:true}));};
- return <section className='native-group-bundle-tools layout-group-bundle-tools' aria-label='独立自由组合包'><details><summary>自由组合包 · 跨作品复用</summary><p>把多个组件的内容、双端布局、状态和动效一起带走。另一作品导入时，重新对应素材、变量与按钮去向。</p><div><button type='button' disabled={!groups.length||busy} onClick={event=>{entry.current=event.currentTarget;setMode('export');}}>导出自由组合包</button><button type='button' disabled={busy||blocked||!onCommit} onClick={event=>{entry.current=event.currentTarget;input.current?.click();}}>导入自由组合包</button><input ref={input} hidden aria-label='选择自由组合包文件' type='file' accept='.worldgroup.zip,.zip,application/zip' disabled={busy||blocked||!onCommit} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;const task=new AbortController();controller.current=task;setBusy(true);setMessage('正在读取自由组合包…');void readAssetFile(file,{maxBytes:LAYOUT_GROUP_BUNDLE_MAX_BYTES,signal:task.signal}).then(bytes=>readLayoutGroupBundle(bytes,task.signal)).then(bundle=>{setMode(bundle);setMessage('');}).catch(error=>setMessage(task.signal.aborted?'读取已停止，工程未改变。':(error as Error).message)).finally(()=>{if(controller.current===task)controller.current=null;setBusy(false);});}}/></div>{blocked&&<small>应用或放弃当前外观修改后，可导入自由组合包。</small>}{message&&<p role='status'>{message}</p>}{busy&&<button type='button' onClick={()=>controller.current?.abort()}>停止读取自由组合包</button>}</details>
+ const close=()=>{
+  setMode(null);
+  const trigger=entry.current;
+  requestAnimationFrame(()=>{if(trigger?.isConnected&&!trigger.matches(':disabled'))trigger.focus({preventScroll:true});});
+ };
+ return <section className='native-group-bundle-tools layout-group-bundle-tools' aria-label='独立自由组合包'>
+  <button type='button' title={blocked?'先应用或放弃当前外观修改':'选择 .worldgroup.zip，逐个预览并取用'} disabled={busy||blocked||!onCommit}
+   onClick={event=>{pageOnly.current=true;entry.current=event.currentTarget;input.current?.click();}}>跨作品取用</button>
+  {pageOnly.current&&message&&<p role='status'>{message}</p>}
+  {pageOnly.current&&busy&&<button type='button' onClick={()=>controller.current?.abort()}>停止读取</button>}
+  <details><summary>自由组合包 · 跨作品复用</summary><p>把多个组件的内容、双端布局、状态和动效一起带走。另一作品导入时，重新对应素材、变量与按钮去向。</p><div><button type='button' disabled={!groups.length||busy} onClick={event=>{entry.current=event.currentTarget;setMode('export');}}>导出自由组合包</button><button type='button' disabled={busy||blocked||!onCommit} onClick={event=>{pageOnly.current=false;entry.current=event.currentTarget;input.current?.click();}}>导入自由组合包</button><input ref={input} hidden aria-label='选择自由组合包文件' type='file' accept='.worldgroup.zip,.zip,application/zip' disabled={busy||blocked||!onCommit} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;const task=new AbortController();controller.current=task;setBusy(true);setMessage('正在读取自由组合包…');void readAssetFile(file,{maxBytes:LAYOUT_GROUP_BUNDLE_MAX_BYTES,signal:task.signal}).then(bytes=>readLayoutGroupBundle(bytes,task.signal)).then(bundle=>{setMode(bundle);setMessage('');}).catch(error=>setMessage(task.signal.aborted?'读取已停止，工程未改变。':(error as Error).message)).finally(()=>{if(controller.current===task)controller.current=null;setBusy(false);});}}/></div>{blocked&&<small>应用或放弃当前外观修改后，可导入自由组合包。</small>}{!pageOnly.current&&message&&<p role='status'>{message}</p>}{!pageOnly.current&&busy&&<button type='button' onClick={()=>controller.current?.abort()}>停止读取自由组合包</button>}</details>
   {mode==='export'&&<LayoutGroupExportDialog project={project} groups={groups} reader={reader} onClose={close}/>}
-  {mode&&mode!=='export'&&onCommit&&<LayoutGroupImportDialog initialViewport={initialViewport} initialIds={initialIds}
+  {mode&&mode!=='export'&&onCommit&&pageOnly.current&&<LayoutPageTakeDialog bundle={mode} project={project} reader={reader} surface={surface}
+   initialViewport={initialViewport} customPageId={customPageId} boundActionIds={boundActionIds} onCommit={onCommit} onClose={close}
+   onDone={plan=>{onImported(plan);setMessage('已取用到本页，可整组撤销。请保存工程。');close();}}/>}
+  {mode&&mode!=='export'&&onCommit&&!pageOnly.current&&<LayoutGroupImportDialog initialViewport={initialViewport} initialIds={initialIds}
    bundle={mode} project={project} reader={reader} surface={surface} customPageId={customPageId} boundActionIds={boundActionIds}
    onCommit={onCommit} onClose={close} onDone={plan=>{onImported(plan);
     setMessage(plan.purpose==='update'?`已局部更新「${plan.group.name}」，可整步撤销。请保存工程。`:

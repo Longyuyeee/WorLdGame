@@ -6,7 +6,7 @@ import type {JsonObject} from './types';
 import type {CustomListField} from './web-custom-list-fields';
 
 export const WEB_CUSTOM_PAGE_LIMIT=24;
-export type WebCustomPageHeaderMode = 'full' | 'compact';
+export type WebCustomPageHeaderMode = 'full' | 'compact' | 'phone' | 'keypad';
 export interface WebCustomPage extends JsonObject {readonly detailBindings?:WebCustomPageDetailBindings;readonly lists?:readonly WebCustomPageList[];readonly id:string;readonly name:string;readonly background:string;readonly backgroundAssetId:string;readonly headerMode?:WebCustomPageHeaderMode;readonly layout:WebPageLayout;}
 export type WebLayoutNavigation=({readonly kind:'page';readonly pageId:string}|{readonly kind:'back'})&JsonObject;
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -15,7 +15,7 @@ export const isWebCustomPageId=(v:unknown):v is string=>typeof v==='string'&&/^p
 export function isWebLayoutNavigation(v:unknown):v is WebLayoutNavigation{return object(v)&&(v.kind==='back'&&keys(v,['kind'])||v.kind==='page'&&keys(v,['kind','pageId'])&&isWebCustomPageId(v.pageId));}
 export function isWebCustomPages(v:unknown):v is readonly WebCustomPage[]{return Array.isArray(v)&&v.length<=WEB_CUSTOM_PAGE_LIMIT&&new Set(v.map(p=>p?.id)).size===v.length&&new Set(v.map(p=>p?.name)).size===v.length&&v.every(p=>{
  if(!object(p)||!keys(p,['id','name','background','backgroundAssetId','layout',...(Object.hasOwn(p,'headerMode')?['headerMode']:[]),...(Object.hasOwn(p,'lists')?['lists']:[]),...(Object.hasOwn(p,'detailBindings')?['detailBindings']:[])])||!isWebCustomPageId(p.id)||typeof p.name!=='string'||!p.name.trim()||p.name!==p.name.trim()||p.name.length>60||typeof p.background!=='string'||!/^#[a-f0-9]{6}$/iu.test(p.background)||typeof p.backgroundAssetId!=='string'||p.backgroundAssetId!==''&&!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u.test(p.backgroundAssetId))return false;
- if(Object.hasOwn(p,'headerMode')&&p.headerMode!=='full'&&p.headerMode!=='compact')return false;
+ if(Object.hasOwn(p,'headerMode')&&p.headerMode!=='full'&&p.headerMode!=='compact'&&p.headerMode!=='phone'&&p.headerMode!=='keypad')return false;
  if(Object.hasOwn(p,'lists')&&!isWebCustomPageLists(p.lists))return false;
  const l=p.layout;if(!object(l)||!keys(l,['enabled','inset','desktop','mobile','components',...(Object.hasOwn(l,'containers')?['containers']:[])])||typeof l.enabled!=='boolean'||!Number.isInteger(l.inset)||Number(l.inset)<12||Number(l.inset)>40||!object(l.desktop)||!keys(l.desktop,['primary','secondary'])||!isWebLayoutBox(l.desktop.primary)||!isWebLayoutBox(l.desktop.secondary)||l.mobile!==null&&(!object(l.mobile)||!keys(l.mobile,['primary','secondary'])||!isWebLayoutBox(l.mobile.primary)||!isWebLayoutBox(l.mobile.secondary)))return false;
  if(Object.hasOwn(p,'detailBindings')&&(!Array.isArray(l.components)||!isCustomPageDetailBindings(p.detailBindings,l as unknown as WebPageLayout)))return false;

@@ -48,7 +48,7 @@
 }
 .choice-trial-fields p { margin:0; }
 .choice-trial-fields label > span, .choice-condition-results span { overflow-wrap:anywhere; }
-.choice-condition-results { display:flex; flex-wrap:wrap; gap:6px; flex:none; }
+.choice-condition-results { display:flex; flex-wrap:wrap; gap:6px; flex:none; max-height:clamp(86px,15dvh,160px); overflow:auto; overscroll-behavior:contain; }
 .choice-condition-results li {
   padding:6px 8px; border:1px solid #799cb144; border-radius:8px; font-size:12px; display:grid;
   grid-template-columns:auto minmax(0,1fr); gap:2px 7px; background:#abd8c71c; max-width:100%;

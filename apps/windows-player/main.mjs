@@ -21,9 +21,10 @@ async function openGame(directory) {
     }
     const root = resolve(directory);
     const info = JSON.parse(await readFile(join(root, 'build-info.json'), 'utf8'));
-    if (info.format !== 'world-web-directory' || typeof info.projectId !== 'string' || !info.projectId) throw new Error('请选择编辑器导出的完整 Web 目录包，不是 ZIP 文件或单文件 HTML。');
+    const standalone = info.format === 'world-standalone-player';
+    if ((!standalone && info.format !== 'world-web-directory') || typeof info.projectId !== 'string' || !info.projectId) throw new Error('请选择完整解压的游戏目录。');
     const allowed = new Set(info.files.map(file => file.path));
-    for (const path of ['index.html', 'player.js', 'player.css']) if (!allowed.has(path) || !(await stat(join(root, path))).isFile()) throw new Error('游戏缺少必要文件，请完整解压后再打开。');
+    for (const path of standalone ? ['index.html'] : ['index.html', 'player.js', 'player.css']) if (!allowed.has(path) || !(await stat(join(root, path))).isFile()) throw new Error('游戏缺少必要文件，请完整解压后再打开。');
     const id = createHash('sha256').update(info.projectId).digest('hex');
     const storage = session.fromPartition('persist:game-' + id);
     if (await storage.protocol.isProtocolHandled('world-game')) storage.protocol.unhandle('world-game');

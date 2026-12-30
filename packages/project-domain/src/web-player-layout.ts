@@ -11,8 +11,10 @@ import { isWebLayoutComponentMotion, type WebLayoutComponentMotion } from "./web
 import { isWebLayoutComponentConditions, type WebLayoutComponentConditions } from "./web-layout-component-conditions";
 import { isWebLayoutInteraction, type WebLayoutInteraction } from "./web-layout-variable-actions";
 import { isWebLayoutTextBinding, type WebLayoutTextBinding } from "./web-layout-text-binding";
+import type { WebChoiceOptionScope } from "./web-player-reading-objects";
 
 export const WEB_LAYOUT_COMPONENT_LIMIT = 32;
+export const WEB_LAYOUT_CHOICE_BINDING_LIMIT = 32;
 export const WEB_LAYOUT_COMPACT_WIDTH = 800;
 export const WEB_LAYOUT_COMPACT_HEIGHT = 480;
 
@@ -39,11 +41,16 @@ export const WEB_LAYOUT_COLLECTION_VIEWS = {
   additional: "overview", gallery: "gallery", music: "music", replay: "replay", endings: "endings", currentEnding: "endings",
 } as const;
 export type WebLayoutCollectionAction = keyof typeof WEB_LAYOUT_COLLECTION_VIEWS;
-export type WebLayoutAction = "start" | "load" | "save" | "menu" | "history" | "preferences" | "credits" | "artwork" | "resume" | WebLayoutCollectionAction;
+export type WebLayoutAction = "start" | "load" | "save" | "menu" | "history" | "readingLog" | "routeMap" | "preferences" | "credits" | "artwork" | "resume" | "caseMove" | "caseTalk" | WebLayoutCollectionAction;
 export const WEB_LAYOUT_ACTION_LABELS = {
-  start: "开始故事", load: "读取存档", save: "保存进度", menu: "阅读菜单", history: "剧情历史", preferences: "玩家设置", credits: "制作名单", artwork: "欣赏画面", resume: "返回原页面",
+  start: "开始故事", load: "读取存档", save: "保存进度", menu: "阅读菜单", history: "剧情历史", readingLog: "直接打开阅读记录", routeMap: "直接打开路线图", preferences: "玩家设置", credits: "制作名单", artwork: "欣赏画面", resume: "返回原页面",
+  caseMove: "打开现场移动", caseTalk: "打开现场交谈",
   ...WEB_ADDITIONAL_LAYOUT_LABELS, currentEnding: "查看当前结局",
 } as const;
+export function webLayoutLocationMenu(action: WebLayoutAction): "move" | "talk" | undefined {
+  if (action === "caseMove") return "move";
+  if (action === "caseTalk") return "talk";
+}
 export const webLayoutIsCollectionAction = (action: WebLayoutAction): action is WebLayoutCollectionAction => Object.hasOwn(WEB_LAYOUT_COLLECTION_VIEWS, action);
 const collectionCategories = ["gallery", "music", "replay", "endings"] as const;
 function collectFrom(...actions: WebLayoutAction[]): readonly WebLayoutAction[] {
@@ -51,8 +58,8 @@ function collectFrom(...actions: WebLayoutAction[]): readonly WebLayoutAction[] 
 }
 const actionsBySurface: Partial<Record<WebLayoutSurface, readonly WebLayoutAction[]>> = {
   title: collectFrom("start", "load", "preferences", "credits"),
-  reading: collectFrom("menu", "save", "load", "history", "preferences", "artwork"),
-  menu: collectFrom("resume", "save", "load", "history", "preferences", "credits"),
+  reading: collectFrom("menu", "save", "load", "history", "readingLog", "routeMap", "preferences", "artwork", "caseMove", "caseTalk"),
+  menu: collectFrom("resume", "save", "load", "history", "readingLog", "routeMap", "preferences", "credits"),
   ending: [...collectFrom("resume", "load"), "currentEnding"],
   additional: ["resume", ...collectionCategories],
 };
@@ -78,6 +85,10 @@ export interface WebLayoutComponent extends JsonObject {
   readonly conditions?: WebLayoutComponentConditions;
   readonly interaction?: WebLayoutInteraction;
   readonly navigation?:WebLayoutNavigation;
+  readonly itemCommandIds?: readonly string[];
+  readonly itemCommandOnly?: boolean;
+  readonly choiceBindings?: readonly WebChoiceOptionScope[];
+  readonly choiceBindingsOnly?: boolean;
   readonly imageStates?: WebLayoutImageStates;
   readonly meter?: WebLayoutMeter;
   readonly textBinding?: WebLayoutTextBinding;
@@ -102,7 +113,11 @@ export const defaultWebPageLayout = (surface: WebLayoutSurface): WebPageLayout =
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const keys = (value: unknown, names: readonly string[]): value is Record<string, unknown> => object(value) && Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
 const enumeration = (value: unknown, values: readonly string[]) => typeof value === "string" && values.includes(value);
-const componentKeys = (value: unknown): value is Record<string, unknown> => object(value) && keys(Object.fromEntries(Object.entries(value).filter(([key]) => !["sizing", "viewportRules", "visibility", "name", "hidden", "locked", "appearance", "appearanceStates", "motion", "conditions", "interaction", "navigation", "textBinding", "layer", "meter", "imageStates"].includes(key))), ["id", "kind", "text", "assetId", "action", "fit", "desktop", "mobile"]) &&
+const choiceBindings = (value: unknown) => Array.isArray(value) && value.length <= WEB_LAYOUT_CHOICE_BINDING_LIMIT &&
+  value.every(row => keys(row, ["sceneId", "choiceId", "optionId"]) &&
+    [row.sceneId, row.choiceId, row.optionId].every(id => typeof id === "string" && id.trim().length > 0 && id.length <= 256)) &&
+  new Set(value.map(row => JSON.stringify([row.sceneId, row.choiceId]))).size === value.length;
+const componentKeys = (value: unknown): value is Record<string, unknown> => object(value) && keys(Object.fromEntries(Object.entries(value).filter(([key]) => !["sizing", "viewportRules", "visibility", "name", "hidden", "locked", "appearance", "appearanceStates", "motion", "conditions", "interaction", "navigation", "itemCommandIds", "itemCommandOnly", "choiceBindings", "choiceBindingsOnly", "textBinding", "layer", "meter", "imageStates"].includes(key))), ["id", "kind", "text", "assetId", "action", "fit", "desktop", "mobile"]) &&
   (!Object.hasOwn(value,"sizing")||isWebLayoutSizing(value.sizing,String(value.kind))) &&
   (!Object.hasOwn(value,"viewportRules") || enumeration(value.kind, ["text", "image", "button", "meter"]) &&
     isWebLayoutViewportRules(value.viewportRules, value.kind as WebLayoutComponent["kind"], [
@@ -118,6 +133,12 @@ const componentKeys = (value: unknown): value is Record<string, unknown> => obje
   (!Object.hasOwn(value, "conditions") || isWebLayoutComponentConditions(value.conditions, value.kind === "button")) &&
   (!Object.hasOwn(value,"navigation")||value.kind==="button"&&isWebLayoutNavigation(value.navigation)) &&
   (!Object.hasOwn(value, "interaction") || value.kind === "button" && isWebLayoutInteraction(value.interaction)) &&
+  (!Object.hasOwn(value, "itemCommandOnly") || (value.kind === "button" && typeof value.itemCommandOnly === "boolean")) &&
+  (!Object.hasOwn(value, "choiceBindings") || value.kind === "button" && choiceBindings(value.choiceBindings)) &&
+  (!Object.hasOwn(value, "choiceBindingsOnly") || value.kind === "button" && typeof value.choiceBindingsOnly === "boolean") &&
+  (!Object.hasOwn(value, "itemCommandIds") || value.kind === "button" && Array.isArray(value.itemCommandIds) &&
+    new Set(value.itemCommandIds).size === value.itemCommandIds.length &&
+    value.itemCommandIds.every(id => typeof id === "string" && /^[A-Za-z][A-Za-z0-9_.-]{0,127}$/u.test(id))) &&
   (!Object.hasOwn(value, "textBinding") || ["text", "button"].includes(String(value.kind)) && isWebLayoutTextBinding(value.textBinding)) &&
   (!Object.hasOwn(value, "layer") || value.kind !== "button" && enumeration(value.layer, ["background", "foreground"])) &&
   (!Object.hasOwn(value, "imageStates") || value.kind === "image" && isWebLayoutImageStates(value.imageStates)) &&

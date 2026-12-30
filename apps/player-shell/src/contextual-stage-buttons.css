@@ -1,0 +1,116 @@
+.player-contextual-stage-buttons {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+.player-choice .player-testimony-controls { min-width:0; grid-column:1 / -1; }
+.player-testimony-command-row { display:flex; align-items:start; gap:6px; padding:3px; }
+.player-testimony-command-row > button { flex:1 1 0; }
+.player-choice .player-testimony-controls button {
+  justify-content:center; gap:4px; min-height:44px; min-width:0; padding:7px 10px;
+  text-align:center; overflow-wrap:anywhere;
+}
+.player-shell:not([data-settings-high-contrast="true"]) [data-case-palette] .player-testimony-controls button {
+  background-color:var(--gameplay-button-fill,var(--case-panel)); color:var(--gameplay-button-ink,var(--case-ink));
+}
+.player-choice .player-testimony-controls button:hover { transform:none; }
+.player-choice .player-testimony-controls button:focus-visible { outline-offset:-2px; }
+.player-testimony-controls .gameplay-window-region > button { width:100%; min-height:100%; }
+.player-testimony-controls .gameplay-window-region > .player-testimony-command-row { min-height:100%; align-items:stretch; }
+.player-testimony-controls [data-gameplay-region=navigation] > .player-testimony-command-row {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.player-testimony-controls [data-gameplay-region=navigation] [data-gameplay-action=testimonyNext] { grid-column:2; }
+
+.player-choice-surface > .player-choice[data-testimony-statement] {
+  grid-template-columns:minmax(0,1fr); gap:12px; align-items:stretch;
+}
+.player-choice-surface .player-choice[data-testimony-statement] > #player-choice-prompt {
+  grid-column:auto; margin:0; min-width:0; padding:clamp(12px,2vw,24px); text-align:start;
+  font-size:clamp(17px,2.1vw,27px); line-height:1.5; overflow-wrap:anywhere;
+}
+.player-testimony-statement-label { display:block; margin-bottom:6px; font:600 .85rem/1.3 system-ui,sans-serif; }
+.player-testimony-body { display:block; text-wrap:balance; }
+.player-testimony-instruction { display:block; margin-top:6px; font:500 clamp(.85rem,1.3vw,1rem)/1.5 system-ui,sans-serif; }
+.player-testimony-status {
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px;
+  margin-bottom:9px; font:500 .84rem/1.45 system-ui,sans-serif;
+}
+.player-testimony-identity,.player-testimony-meter { display:inline-flex; align-items:baseline; flex-wrap:wrap; gap:4px 7px; }
+.player-testimony-identity strong { font-weight:750; }
+.player-testimony-revision { padding:1px 7px; border:1px solid currentColor; border-radius:5px; }
+.player-testimony-meter { align-items:center; font-variant-numeric:tabular-nums; }
+.player-testimony-meter meter { width:54px; height:12px; accent-color:var(--item-book-accent,var(--player-accent,#eccb83)); }
+.player-testimony-actions {
+  min-width:0; display:grid; align-content:start; gap:5px; padding:clamp(10px,1.5vw,18px);
+  color:var(--skin-text,var(--player-ink,#f8f7ff)); background:var(--skin-window,var(--player-panel,#111425));
+  border:1px solid var(--skin-border,var(--player-muted,#c1bed2)); border-radius:12px;
+}
+.player-testimony-actions > strong { font:650 .9rem/1.4 system-ui,sans-serif; }
+.player-testimony-actions > .player-testimony-controls { grid-column:auto; }
+.player-shell[data-settings-high-contrast=true] .player-testimony-actions { color:#fff; background:#000; border-color:#fff; }
+.player-choice-surface:has(> .player-choice[data-testimony-statement=dock]) {
+  inset-inline:max(6px,calc((100% - 1040px) / 2));
+  justify-content:safe end;
+}
+.player-choice-surface > .player-choice[data-testimony-statement=dock] {
+  gap:6px; padding:clamp(10px,1.25vw,16px);
+  color:var(--skin-text,var(--player-ink,#f8f7ff));
+  background:var(--skin-window,var(--player-panel,#111425));
+  border:1px solid var(--skin-border,var(--player-muted,#c1bed2)); border-radius:12px;
+}
+.player-choice-surface .player-choice[data-testimony-statement=dock] > #player-choice-prompt {
+  padding:0 4px 5px; border:0; background:transparent; color:inherit;
+}
+.player-choice[data-testimony-statement=dock] .player-testimony-body { text-wrap:wrap; }
+.player-choice[data-testimony-statement=dock] > .player-testimony-actions {
+  padding:5px 0 0; border:0; border-top:1px solid var(--skin-border,var(--player-muted,#c1bed2));
+  border-radius:0; background:transparent;
+}
+.player-choice[data-testimony-statement=dock] .player-testimony-controls button:disabled {
+  opacity:.55; cursor:default; border-style:dashed;
+}
+.player-choice[data-testimony-statement=dock] .player-testimony-controls button:disabled:hover {
+  border-color:var(--gameplay-button-edge,var(--skin-border,var(--player-muted,#c1bed2)));
+}
+.player-testimony-controls .gameplay-action-key {
+  flex:none; min-width:19px; padding:1px 3px; opacity:.9; border:1px solid currentColor;
+  border-radius:3px; font:600 .75em/1.1 system-ui,sans-serif; text-align:center;
+}
+@media (pointer:coarse), (max-width:540px) {
+  .player-testimony-controls .gameplay-action-key { display:none; }
+}
+@media (max-width:640px) and (orientation:portrait) {
+  .player-choice-surface:has(> .player-choice[data-testimony-statement=dock]) { justify-content:start; }
+}
+@media(min-width:760px) {
+  .player-choice-surface:has(> .player-choice:is([data-testimony-statement=left],[data-testimony-statement=right])) {
+    left:max(12px,calc((100% - 992px) / 2)); right:max(12px,calc((100% - 992px) / 2));
+    justify-content:safe end;
+  }
+  .player-choice-surface > .player-choice[data-testimony-statement=left] { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); }
+  .player-choice-surface > .player-choice[data-testimony-statement=right] { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); }
+  .player-choice-surface .player-choice[data-testimony-statement=right] > #player-choice-prompt { grid-column:2; grid-row:1; }
+  .player-choice[data-testimony-statement=right] > .player-testimony-actions { grid-column:1; grid-row:1; }
+}
+
+@media (min-width: 520px) {
+  .player-choice-surface .player-choice:has([data-testimony-direction]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .player-choice-surface .player-choice:has([data-testimony-direction]) > :not(button) {
+    grid-column: 1 / -1;
+  }
+  .player-choice-surface:not([data-case-columns])
+    .player-choice:has([data-testimony-direction])
+    > button:not([data-testimony-direction]) {
+    grid-column: 1 / -1;
+  }
+  .player-choice-surface .player-choice > [data-testimony-direction="previous"] {
+    grid-column: 1;
+  }
+  .player-choice-surface .player-choice > [data-testimony-direction="next"] {
+    grid-column: 2;
+  }
+}

@@ -12,6 +12,7 @@ const object=(value:unknown):value is Record<string,unknown>=>!!value&&typeof va
 export interface LayoutGroupPageReference {readonly id:string;readonly name:string;}
 export interface LayoutGroupBundle extends SkinBundle {readonly group:WebLayoutComponentGroup;readonly variableReferences:readonly LayoutVariableReference[];readonly pageReferences:readonly LayoutGroupPageReference[];}
 export interface LayoutGroupImportOptions {
+ readonly pageOnly?:boolean;
  readonly name:string;readonly sameName:'copy'|'replace';readonly purpose:'library'|'apply';readonly surface:WebLayoutSurface;readonly customPageId?:string|undefined;
  readonly variables:Readonly<Record<string,string>>;readonly actions:Readonly<Record<string,string>>;readonly navigation:Readonly<Record<string,string>>;readonly placement:LayoutGroupPlan;readonly boundActionIds?:readonly string[]|undefined;
 }
@@ -156,12 +157,13 @@ export async function prepareLayoutGroupImport(bundle:LayoutGroupBundle,project:
 }
 /** Shared resource, correspondence, placement and preview pipeline for one component or a complete group. */
 export async function prepareLayoutBundleImport(bundle:LayoutGroupBundle,project:CanonicalProject,choices:Readonly<Record<string,SkinAssetChoice>>,reader:AssetLibraryReader|null,options:LayoutGroupImportOptions,kind:'group'|'component',signal?:AbortSignal):Promise<LayoutTransferImportPlan>{
+ if(options.pageOnly&&(kind!=='group'||options.purpose!=='apply'))throw Error('本次仅可取用到当前页面。');
  const mapped=remapLayoutGroupForImport(bundle,project,options);
  const {resources,assets,incoming}=await prepareLayoutGroupResources(bundle,mapped,project,choices,reader,signal);
  const original=readWebPlayerAppearance(project)??DEFAULT_WEB_PLAYER_APPEARANCE,skin=original.skin??{...defaultWebPlayerSkin(original.theme,original.accent),libraryOnly:'native' as const},library=skin.componentGroups??[];
  if(kind==='component'&&incoming.components.length!==1)throw Error('独立组件包只能包含一个组件。');
- const destination=kind==='group'?library:skin.componentTemplates??[],duplicate=destination.find(row=>row.name.trim().toLocaleLowerCase()===incoming.name.trim().toLocaleLowerCase());if(duplicate&&options.sameName!=='replace')throw Error(`已有同名${kind==='group'?'自由组合':'组件模板'}，请改名或明确替换库内记录。`);
- const group={...incoming,id:kind==='group'&&duplicate?duplicate.id:nextLayoutGroupId(library)},stored=kind==='component'?saveLayoutTemplate(skin.componentTemplates??[],options.surface,incoming.components[0]!,incoming.name,options.sameName):undefined,groups=kind==='group'?saveLayoutComponentGroup(library,group):undefined,layout=skin.layout??defaultWebPlayerLayout(),custom=options.customPageId?layout.pages?.find(page=>page.id===options.customPageId):undefined;
+ const destination=kind==='group'?library:skin.componentTemplates??[],duplicate=destination.find(row=>row.name.trim().toLocaleLowerCase()===incoming.name.trim().toLocaleLowerCase());if(!options.pageOnly&&duplicate&&options.sameName!=='replace')throw Error(`已有同名${kind==='group'?'自由组合':'组件模板'}，请改名或明确替换库内记录。`);
+ const group={...incoming,id:kind==='group'&&duplicate?duplicate.id:nextLayoutGroupId(library)},stored=kind==='component'?saveLayoutTemplate(skin.componentTemplates??[],options.surface,incoming.components[0]!,incoming.name,options.sameName):undefined,groups=kind==='group'&&!options.pageOnly?saveLayoutComponentGroup(library,group):undefined,layout=skin.layout??defaultWebPlayerLayout(),custom=options.customPageId?layout.pages?.find(page=>page.id===options.customPageId):undefined;
  if(options.customPageId&&(!custom||options.surface!=='menu'))throw Error('目标自定义页面已变化，请重新选择页面并导入。');
  const base=custom?.layout??layout[options.surface]??defaultWebPageLayout(options.surface),placement={...options.placement,actions:{},navigation:{},allowMissingVariables:false},adopted=options.purpose==='apply'?applyLayoutComponentGroup(base,options.surface,group,placement,project,options.boundActionIds??[]):undefined;
  if(adopted&&!adopted.changes.length)throw Error('本次没有可采用的成员变化，请调整取用范围或选择只入库。');

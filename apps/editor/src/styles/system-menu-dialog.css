@@ -1,0 +1,8 @@
+.sys-editor .rf-tools strong {margin-right:auto}
+.sys-editor .rf-editor aside button {overflow-wrap:anywhere;white-space:normal}
+.sys-editor .rf-editor aside .rf-pairs button {text-align:center;padding-inline:4px}
+.sys-editor .rf-editor .sys-sample .sys-card button {height:auto;width:auto;transform:none}
+.sys-editor .rf-editor .sys-sample .sys-actions button {width:100%}
+
+.sys-editor .rf-editor .rf-check {display:flex;align-items:center;gap:8px}
+.sys-editor .rf-editor .rf-check input[type=checkbox] {width:18px;height:18px;min-height:0;margin:0}

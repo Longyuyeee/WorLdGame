@@ -1,5 +1,5 @@
 import { schedulePlayerCorePlaybackV1, type PlayerCoreState, type PlayerCorePlaybackPolicyV1 } from '@world-studio/player-core';
-import { canOffloadStoryAdvance, type StoryAdvancePatch, type StoryAdvanceResult } from './story-advance-task';
+import { canOffloadStoryAdvance, hasStoryAdvancePatchFields, type StoryAdvancePatch, type StoryAdvanceResult } from './story-advance-task';
 
 export const canOffloadPlaybackAdvance = canOffloadStoryAdvance;
 
@@ -11,6 +11,7 @@ export function executePlaybackAdvance(state: PlayerCoreState, policy: PlayerCor
   if (next.status === 'error') return { ok: false, diagnostics: next.diagnostics };
   const patch: StoryAdvancePatch = { status: next.status, runtimeState: next.runtimeState, historySession: next.historySession,
     schedulerSession: next.schedulerSession, playback: next.playback, hostState: next.hostState, currentEvent: next.currentEvent,
+    ...(next.itemSourceFeedback ? { itemSourceFeedback: next.itemSourceFeedback } : {}),
     checkpointSaveCandidates: next.checkpointSaveCandidates, deferredCheckpointSaveCandidates: next.deferredCheckpointSaveCandidates,
     diagnostics: next.diagnostics, replayEntries: next.replayEntries };
   return { ok: true, sourceHash: state.historySession.checkpoints[state.historySession.cursor]!.stateHash, replayEntriesUnchanged: next.replayEntries === state.replayEntries, patch };
@@ -20,9 +21,8 @@ export function executePlaybackAdvance(state: PlayerCoreState, policy: PlayerCor
  * execute zero instructions; scheduler counters must survive the round trip. */
 export function validPlaybackAdvanceReply(state: PlayerCoreState, policy: PlayerCorePlaybackPolicyV1, result: Extract<StoryAdvanceResult, { ok: true }>): boolean {
   const patch = result.patch, history = patch?.historySession, runtime = patch?.runtimeState, source = state.historySession, scheduler = patch?.schedulerSession;
-  const keys: readonly (keyof StoryAdvancePatch)[] = ['status', 'runtimeState', 'historySession', 'schedulerSession', 'playback', 'hostState', 'currentEvent', 'checkpointSaveCandidates', 'deferredCheckpointSaveCandidates', 'diagnostics', 'replayEntries'];
   return source !== null && state.runtimeState !== null && patch != null &&
-    Object.keys(patch).length === keys.length && keys.every(key => Object.hasOwn(patch, key)) &&
+    hasStoryAdvancePatchFields(patch) &&
     typeof result.replayEntriesUnchanged === 'boolean' && (!result.replayEntriesUnchanged || Array.isArray(patch.replayEntries) && patch.replayEntries.length === state.replayEntries.length && patch.replayEntries.every((entry, i) => entry.checksum === state.replayEntries[i]?.checksum)) &&
     result.sourceHash === source.checkpoints[source.cursor]?.stateHash &&
     history?.projectId === source.projectId && history.buildId === source.buildId && history.executionId === source.executionId &&

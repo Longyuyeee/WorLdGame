@@ -120,8 +120,32 @@ function publishDiagnostics() {
     document.documentElement.dataset.nativeAtlasScheduler = JSON.stringify(nativeAtlasDiagnostics());
   }
 }
-function reserve(bytes: number) {
+// A staged image is expendable. Never evict the canvas being copied or
+// charge a foreground render for an unused look-ahead.
+const stagedImages = new Map<HTMLCanvasElement, () => void>();
+export async function primeOrdinaryCanvas(url: string) {
+  if (typeof document === "undefined" || !/^(blob:|data:image\/)/.test(url) ||
+      liveStaticImages.has(url) || accountedBytes >= RENDER_BUDGET / 2) return;
+  const canvas = document.createElement("canvas");
+  try {
+    const lease = await acquireOrdinaryCanvasImage(url, canvas, undefined, true);
+    if (accountedBytes > RENDER_BUDGET / 2) { lease.release(); return; }
+    const release = () => {
+      if (stagedImages.delete(canvas)) lease.release();
+    };
+    stagedImages.set(canvas, release);
+    return release;
+  } catch {
+    // Speculation is optional. The real image owns error handling and retry.
+    return;
+  }
+}
+function reserve(bytes: number, copying?: HTMLCanvasElement) {
   if (!Number.isSafeInteger(bytes) || bytes < 0) throw new ImageResourceBudgetError("Invalid image reservation");
+  for (const [canvas, release] of stagedImages) {
+    if (accountedBytes + bytes <= RENDER_BUDGET) break;
+    if (canvas !== copying) release();
+  }
   if (accountedBytes + bytes > RENDER_BUDGET) {
     const BudgetError = ordinaryImagePreparations > 1 ? ImageRenderBudgetBusyError : ImageResourceBudgetError;
     throw new BudgetError("Atlas renderer memory budget exceeded");
@@ -149,16 +173,89 @@ export async function waitForOrdinaryImageRelease(signal: AbortSignal, includePr
   });
 }
 
+// Only canvases owned by the static image renderer may be borrowed. Keep no
+// decoded pixels after the last owner unmounts, and charge each copy normally.
+const liveStaticImages = new Map<string,Set<HTMLCanvasElement>>();
+
+function copyLiveImage(url: string, canvas: HTMLCanvasElement) {
+  const previous = liveStaticImages.get(url)?.values().next().value;
+  if (!previous || previous === canvas || !previous.width || !previous.height) return 0;
+  const { width, height } = previous;
+  const bytes = width * height * 8;
+  reserve(bytes, previous);
+  try {
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw Error("Canvas unsupported");
+    context.imageSmoothingEnabled = false;
+    context.drawImage(previous, 0, 0);
+    canvas.dataset.imageDecode = "live-copy";
+    canvas.dataset.imagePreflight = previous.dataset.imagePreflight ?? "unavailable";
+    stagedImages.get(previous)?.();
+    return bytes;
+  } catch (error) {
+    accountedBytes -= bytes;
+    publishDiagnostics();
+    throw error;
+  }
+}
+
+// Cover the first paint while a layered portrait decodes. A live face must
+// never join the static pool or lend a talking/blinking frame to other slots.
+export function paintPortraitPoster(url: string, canvas: HTMLCanvasElement) {
+  let bytes = 0;
+  try {
+    bytes = copyLiveImage(url, canvas);
+  } catch {
+    // This speculative copy is optional. The face owns loading and fallback.
+    return;
+  }
+  if (!bytes) return;
+  canvas.dataset.portraitPoster = "true";
+  return () => {
+    delete canvas.dataset.portraitPoster;
+    accountedBytes -= bytes;
+    bytes = 0;
+    publishDiagnostics();
+  };
+}
+
 /** Use the same 1:1 Canvas source for ordinary PNG and Atlas fallback sampling. */
-export async function acquireOrdinaryCanvasImage(url: string, canvas: HTMLCanvasElement, signal?: AbortSignal) {
+export async function acquireOrdinaryCanvasImage(url: string, canvas: HTMLCanvasElement, signal?: AbortSignal, shareStatic=false) {
   signal?.throwIfAborted();
   if(ordinaryQuarantinedDecodes>0)throw new OrdinaryImageRetiringError("Ordinary decode quarantined; wait for physical completion");
   let image: HTMLImageElement | undefined;
   let bytes=0, encodedBytes=0, released=false, physicalPending=false;
   const clearBudget=()=>{if(!physicalPending){accountedBytes-=bytes;bytes=0;publishDiagnostics();}};
-  const release=()=>{if(released)return;released=true;if(image){image.onload=image.onerror=null;image.src="";}canvas.width=canvas.height=0;clearBudget();};
+  const share = shareStatic && (url.startsWith("data:image/") || url.startsWith("blob:"));
+  const release=()=>{
+    if(released)return;
+    released=true;
+    if(share) {
+      const owners=liveStaticImages.get(url);
+      if(owners?.delete(canvas) && !owners.size) liveStaticImages.delete(url);
+    }
+    if(image){image.onload=image.onerror=null;image.src="";}
+    canvas.width=canvas.height=0;
+    clearBudget();
+  };
+  function register() {
+    if(!share)return;
+    const owners=liveStaticImages.get(url) ?? new Set<HTMLCanvasElement>();
+    owners.add(canvas);
+    liveStaticImages.set(url,owners);
+  }
   ordinaryImagePreparations++;
   try {
+    // Opening a scene overlay must paint the already visible image on this
+    // layout pass, before the browser has a chance to show a blank canvas.
+    if (share) bytes = copyLiveImage(url, canvas);
+    if (bytes) {
+      const { width, height } = canvas;
+      register();
+      return {source:canvas,width,height,release};
+    }
     const owned=typeof createImageBitmap==="function";
     const source=owned?await readOrdinaryPngSource(url,signal,(width,height)=>{
       if(ordinaryQuarantinedDecodes>0)throw new OrdinaryImageRetiringError("Ordinary decode quarantined");
@@ -214,6 +311,7 @@ export async function acquireOrdinaryCanvasImage(url: string, canvas: HTMLCanvas
     canvas.dataset.imagePreflight=preflight===undefined?"unavailable":"png-header";
     const retained=width*height*8;accountedBytes-=bytes-retained;bytes=retained;publishDiagnostics();
     if(image)image.src="";
+    register();
     return {source:canvas,width,height,release};
   } catch(error){release();throw error;}
   finally {

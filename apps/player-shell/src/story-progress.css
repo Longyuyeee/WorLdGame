@@ -1,0 +1,77 @@
+.player-activity-board button.story-launch {
+  padding:.45em .8em;background:var(--activity-bg,#152b30);color:var(--activity-ink,#fff6e8);
+  border:1px solid currentColor;border-radius:.25em;white-space:nowrap;
+}
+.player-activity-board dialog.story-progress {
+  --paper:var(--activity-bg,#152b30);--gold:var(--activity-accent,#ffe09c);--ink:var(--activity-ink,#fcf6e9);
+  --rule:color-mix(in srgb,var(--ink) 19%,transparent);
+  position:fixed;inset:0;margin:auto;background:var(--paper);color:var(--ink);border:0;border-top:.18em solid var(--gold);
+  padding:0;width:min(82vw,940px);max-height:90dvh;text-align:left;white-space:normal;
+  box-shadow:0 1.5em 5em #041415a6;font:inherit;font-size:clamp(14px,min(1.55vw,2.8dvh),24px);text-shadow:none;
+}
+.story-progress::backdrop {background:#041317ad;}
+.story-sheet {padding:1.1em 1.65em;line-height:1.45;}
+.story-sheet :is(.story-head,.story-foot) {display:flex;align-items:center;gap:1em;}
+.story-head strong,.story-foot small {margin-right:auto;}
+.player-activity-board .story-head strong {color:var(--gold);font-size:1.35em;}
+.story-progress ol {margin:.8em 0;padding:0;max-height:55dvh;overflow:auto;overscroll-behavior:contain;}
+.story-progress li {display:grid;grid-template-columns:2em 1fr auto;gap:.45em;align-items:center;padding:.78em;border-bottom:1px solid var(--rule);}
+.story-progress li[aria-current] {color:var(--gold);box-shadow:inset .18em 0 currentColor;background:color-mix(in srgb,var(--gold) 9%,transparent);}
+.story-progress li div {overflow-wrap:anywhere;}
+.story-progress small {display:block;font-size:.86em;opacity:.89;}
+.story-progress li small {margin-top:.3em;}
+.player-activity-board dialog.story-progress button {background:transparent;border:1px solid var(--rule);color:var(--ink);padding:.4em .75em;}
+.player-activity-board :is(dialog.story-progress button,button.story-launch):is(:focus-visible,:enabled:hover) {outline:2px solid var(--activity-accent,#ffe09c);outline-offset:1px;}
+@media(max-width:750px) {
+ .player-activity-board dialog.story-progress {width:94vw;}
+ .story-sheet {padding:.7em;}
+ .story-foot {flex-wrap:wrap;}
+ .story-progress li {padding:.44em;}
+}
+
+.player-activity-board dialog.story-progress .story-go {
+  color:var(--paper);background:var(--gold);font-weight:700;line-height:1.4;
+  max-width:52%;white-space:normal;overflow-wrap:anywhere;
+}
+.story-go span {margin-left:.5em;}
+.story-sheet .story-foot {flex-wrap:wrap;row-gap:.45em;}
+.story-foot button:not(.story-go) {white-space:nowrap;}
+@media (max-height:580px) {
+  .story-progress li {padding:.48em;}
+  .story-sheet {padding:.8em 1.2em;}
+}
+
+.player-activity-board .quest-book {width:min(86vw,1000px);font-size:clamp(13px,min(1.47vw,2.65dvh),22px);}
+.quest-book .story-sheet {padding:0;}
+.quest-book .story-head,.quest-book .story-foot {padding:.75em 1.25em;min-height:2.5em;}
+.quest-book .story-head strong {margin-right:0;font-size:1.2em;}
+.quest-book .story-head span {margin-right:auto;font-size:.88em;}
+.quest-body {display:grid;grid-template-columns:29% minmax(0,1fr);border-block:1px solid var(--rule);height:min(48dvh,19em);}
+.quest-body .quest-list,.quest-body section {min-width:0;overflow:auto;overscroll-behavior:contain;padding:1em;overflow-wrap:anywhere;}
+.quest-body section {display:flex;flex-direction:column;padding:.75em 1em;overflow:hidden;}
+.quest-body section > :is(.quest-title,.quest-pages) {flex-shrink:0;}
+.quest-body .quest-list {display:flex;width:100%;box-sizing:border-box;align-items:stretch;flex-direction:column;gap:.5em;background:#0003;border-right:1px solid var(--rule);padding:.8em;}
+.player-activity-board .quest-book .quest-list button {text-align:left;white-space:normal;overflow-wrap:anywhere;flex-shrink:0;border-color:transparent;}
+.player-activity-board .quest-book .quest-list button[aria-pressed=true] {color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);border-color:currentColor;}
+.quest-book .quest-list small,.quest-book li small {color:var(--ink);}
+.quest-title,.quest-pages {display:flex;justify-content:space-between;align-items:center;gap:.5em;}
+.quest-title {border-bottom:1px solid var(--rule);padding:.45em .7em .65em;}
+.quest-title small {flex-shrink:0;}
+.player-activity-board .quest-title strong,.quest-confirm strong {color:var(--gold);font-size:1.1em;}
+.quest-book ol {margin:.35em 0;max-height:none;min-height:0;overflow:auto;flex:1;}
+.quest-book li {display:block;padding:.45em .8em;}
+.quest-book li small {margin-top:.12em;}
+.quest-confirm {padding:1em .7em;overflow:auto;}
+.quest-pages {font-size:.9em;justify-content:center;}
+@media (max-height:580px) {
+  .quest-body {height:55dvh;}
+  .quest-body .quest-list,.quest-body section {padding:.65em;}
+  .quest-book .story-head,.quest-book .story-foot {padding:.5em .9em;}
+}
+@media (max-width:560px) and (orientation:portrait){
+  .quest-body {display:flex;flex-direction:column;height:52dvh;}
+  .quest-body .quest-list {flex-direction:row;flex-shrink:0;}
+  .quest-body .quest-list button {max-width:10em;}
+}
+
+.player-activity-board strong .quest-bonus {display:inline-block;margin-left:.8em;color:var(--activity-accent,#ffe09c);font-size:.82em;white-space:nowrap;}

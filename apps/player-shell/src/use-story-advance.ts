@@ -28,7 +28,7 @@ export function useStoryAdvance(state: PlayerCoreState, setState: Dispatch<SetSt
       if (!reply.result.ok) throw Error('Story validation failed');
       // Only execution fields return. Keep live compiler, locale, policy and
       // other owner references; the worker never touches physical media or IO.
-      owner.setState({ ...task.source, ...reply.result.patch,
+      owner.setState({ ...task.source, ...reply.result.patch, itemSourceFeedback: reply.result.patch.itemSourceFeedback,
         replayEntries: reply.result.replayEntriesUnchanged ? task.source.replayEntries : reply.result.patch.replayEntries });
     }).catch(() => {
       if (current()) setError('继续故事的后台计算未完成，当前句和存档保持不变。可以重试，或使用兼容模式继续。');

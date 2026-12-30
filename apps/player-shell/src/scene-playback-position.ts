@@ -17,6 +17,7 @@ export interface ScenePlaybackPosition {
   readonly sceneId: string;
   readonly camera?: SceneCameraPosition;
   readonly voice?: SceneVoicePosition;
+  readonly sfx?: { readonly owner:string; readonly assetId:string; readonly elapsed:number; readonly ended:boolean };
 }
 
 export interface SceneRangePreview {
@@ -34,14 +35,17 @@ const key = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9][A-Za-
 const ms = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 86_400_000;
 
 export function isSavedScenePlaybackPosition(value: unknown): value is ScenePlaybackPosition {
-  if (!record(value) || !key(value.sceneId) || Object.keys(value).some(field=>!['sceneId','camera','voice'].includes(field))) return false;
-  const {camera, voice} = value;
+  if (!record(value) || !key(value.sceneId) || Object.keys(value).some(field=>!['sceneId','camera','voice','sfx'].includes(field))) return false;
+  const {camera, voice, sfx} = value;
   const validCamera = !Object.hasOwn(value,'camera') || record(camera) && Object.keys(camera).length === 3
     && ms(camera.elapsed) && (camera.recentCueId === null || key(camera.recentCueId))
     && typeof camera.active === 'boolean' && (!camera.active || camera.recentCueId !== null);
   const validVoice = !Object.hasOwn(value,'voice') || record(voice) && Object.keys(voice).length === 4
     && key(voice.assetId) && key(voice.effectId) && ms(voice.elapsed) && typeof voice.ended === 'boolean';
-  return (camera !== undefined || voice !== undefined) && validCamera && validVoice;
+  const validSfx = !Object.hasOwn(value,'sfx') || record(sfx) && Object.keys(sfx).length === 4
+    && key(sfx.assetId) && key(sfx.owner)
+    && ms(sfx.elapsed) && typeof sfx.ended === 'boolean';
+  return (camera !== undefined || voice !== undefined || sfx !== undefined) && validCamera && validVoice && validSfx;
 }
 
 /** Rebuild the real route prefix without starting native media or accepting a choice. */

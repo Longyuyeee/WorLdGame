@@ -1,5 +1,6 @@
 node_modules/
 dist/
+apps/editor/public/downloads/world-game-packager-win-x64.zip
 coverage/
 *.tsbuildinfo
 .vite/

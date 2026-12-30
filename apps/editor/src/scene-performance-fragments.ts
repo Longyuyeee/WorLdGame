@@ -1,7 +1,7 @@
 import type { CanonicalProject, JsonValue } from '@world-studio/project-domain';
 import { readSceneVoiceMarkers, readStageParticleBursts, stageParticleBurstsText, stageParticleBurstTextureIds } from '@world-studio/story-core';
 import { SAFE_STAGE_SLOT, SCENE_CAMERA_MAX_TIME } from '@world-studio/story-language';
-import { performanceEnd, validatePerformance, type PerformanceCue, type PerformancePreset } from './performance-arrangement';
+import { performanceTime, performanceEnd, validatePerformance, type PerformanceCue, type PerformancePreset } from './performance-arrangement';
 import {
   sceneTimelineLane, sceneTimelineTiming, reviseSceneTimeline, SCENE_TIMELINE_MAX_CLIPS, SCENE_TIMELINE_MAX_TIME,
   type SceneTimelineBlock, type SceneTimelineDraft, type SceneTimelineLane,
@@ -140,10 +140,43 @@ export interface FragmentMapping {
   readonly slots:Readonly<Record<string,string>>;
   readonly phrases:Readonly<Record<string,string>>;
   readonly shift:number;
+  readonly replace?:boolean;
+  readonly durations?:Readonly<Record<string,string>>;
 }
 
 export function fragmentMappedValue(values:Readonly<Record<string,string>>,id:string):string|undefined {
   return Object.hasOwn(values,id)?values[id]:undefined;
+}
+
+// Overrides are local to a take. A single cue can have both travel and pose timing.
+export function fragmentDurations(anchor:string|null,cue:PerformanceCue) {
+  const fields = cue.command==='show' ? ['motionDuration','duration']
+    : cue.command==='camera' && cue.parameters.action!=='effect' ? ['duration'] : [];
+  return fields.filter(field=>cue.parameters[field]!==undefined).map(field=>({
+    key:JSON.stringify([anchor,cue.id,field]), field, original:performanceTime(cue.parameters[field]),
+    label:cue.command==='camera'?'镜头':field==='motionDuration'?'人物动作':'人物移动',
+  }));
+}
+
+function timedParameters(anchor:string|null,cue:PerformanceCue,mapping:FragmentMapping) {
+  const parameters={...cue.parameters};
+  for (const {key,field} of fragmentDurations(anchor,cue)) {
+    const value=mapping.durations?.[key]?.trim();
+    if(!value)continue;
+    if(!/^\d+$/.test(value)||Number(value)<1||Number(value)>SCENE_TIMELINE_MAX_TIME)
+      throw Error('本次时长请填 1 至 120000 的整数毫秒，或留空保留原值。');
+    parameters[field]=value+'ms';
+  }
+  return parameters;
+}
+
+// Compare after slot mapping. Absolute camera tracks, effects and audio are independent.
+export function fragmentConflicts(existing:readonly PerformanceCue[],incoming:readonly PerformanceCue[],slots:FragmentMapping['slots']) {
+  const targets=new Set(incoming.map(actorSlot).filter((slot):slot is string=>!!slot)
+    .map(slot=>fragmentMappedValue(slots,slot)??slot));
+  const camera=(cue:PerformanceCue)=>cue.command==='camera'&&cue.parameters.action!=='effect';
+  const hasCamera=incoming.some(camera);
+  return existing.filter(cue=>targets.has(actorSlot(cue)??'')||(hasCamera&&camera(cue)));
 }
 
 export function takeSceneFragment(project:CanonicalProject,fragment:ScenePerformanceFragment,tracks:ReadonlySet<FragmentTrack>,mapping:FragmentMapping,
@@ -165,10 +198,10 @@ export function takeSceneFragment(project:CanonicalProject,fragment:ScenePerform
   const slotMap=new Map(source.slots.map(slot=>[slot,fragmentMappedValue(mapping.slots,slot)??slot]));
   const slots=[...slotMap.values()];
   if(slots.some(slot=>!SAFE_STAGE_SLOT.test(slot))||new Set(slots).size!==slots.length)throw Error('人物槽位需要有效且互不相同的名称。');
-  const shifted=(cue:PerformanceCue):PerformanceCue=>{
+  const shifted=(anchorId:string,cue:PerformanceCue):PerformanceCue=>{
     const at=cue.at+mapping.shift;
     if(!bounded(at,SCENE_TIMELINE_MAX_TIME))throw Error('平移后有句前动作超出了可用时长。');
-    const parameters={...cue.parameters};
+    const parameters=timedParameters(anchorId,cue,mapping);
     // Wrapper identities belong to the original script instance.
     for(const field of ['descriptorId','channel','cancellationScope','replayKey','compensationKind','barrierReason'])delete parameters[field];
     for(const field of assetFields)if(parameters[field])parameters[field]=asset(parameters[field]);
@@ -185,17 +218,19 @@ export function takeSceneFragment(project:CanonicalProject,fragment:ScenePerform
   source.anchors.forEach((anchor,index)=>{
     if(!anchor.cues.length)return;
     const block=chosen[index]!.block,current=sceneTimelineTiming(block,timing);
-    if(current.clips.length+anchor.cues.length>SCENE_TIMELINE_MAX_CLIPS)throw Error('这句加入后超过 24 个动作，请减少取用轨道或另选台词。');
-    const clips=anchor.cues.map(shifted);
+    const replaced=mapping.replace?fragmentConflicts(current.clips,anchor.cues,mapping.slots):[];
+    const kept=current.clips.filter(cue=>!replaced.includes(cue));
+    if(kept.length+anchor.cues.length>SCENE_TIMELINE_MAX_CLIPS)throw Error('这句加入后超过 24 个动作，请减少取用轨道或另选台词。');
+    const clips=anchor.cues.map(cue=>shifted(anchor.id,cue));
     const span=Math.max(current.span,anchor.span+mapping.shift,...clips.map(cue=>cue.at));
     if(!bounded(span,SCENE_TIMELINE_MAX_TIME))throw Error('平移后有句前等待超过 120 秒。');
-    timing=reviseSceneTimeline(timing,block,{clips:[...current.clips,...clips],span});
+    timing=reviseSceneTimeline(timing,block,{clips:[...kept,...clips],span});
   });
   const base=estimates.get(fragmentMappedValue(mapping.lines,fragment.anchors[0]!.id)??'')?.start??0;
   const cameras=source.fixed.map(cue=>{
     const at=base+cue.at+mapping.shift;
     if(!bounded(at,SCENE_CAMERA_MAX_TIME))throw Error('平移后有固定镜头超出了场景计时范围。');
-    return {...cue,id:createId(),at};
+    return {...cue,id:createId(),at,parameters:timedParameters(null,cue,mapping)};
   });
   const voices=source.voices.map(voice=>({...voice,id:createId(),asset:asset(voice.asset),
     from:mapping.lines[voice.from]!,through:mapping.lines[voice.through]!,

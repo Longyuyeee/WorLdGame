@@ -192,6 +192,8 @@ function compositionError(command: string, action: string, values: Readonly<Reco
   }
 }
 export function storyMotionError(command: string, action: string, values: Readonly<Record<string, unknown>>): string | undefined {
+  if (values.facing !== undefined && (command !== "show" || action === "hide" || (values.facing !== "original" && values.facing !== "mirror")))
+    return "立绘朝向仅可在显示或移动人物时选用原图或水平翻转";
   if (command === "textbox" && action === "motion" && values.motion === undefined) return "文字动效步骤需要 motion 参数";
   if (command === "show" && action === "hide" && values.motion !== "fade-out" && ["asset", "z", "position", "x", "y", "scale", "rotation", "anchorX", "anchorY"].some(key => values[key] !== undefined)) return "退场素材与位置仅用于渐隐退场动效";
   if (!STORY_MOTION_PARAMETERS.some(key => values[key] !== undefined)) return;

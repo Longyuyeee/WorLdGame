@@ -1,0 +1,468 @@
+/* Keep the world visible between a story beat, a choice and its receipt. */
+.player-activity-board[data-scene-panel] {
+  --scene-ink:var(--activity-ink,#f5f6ef);
+  --scene-bg:var(--activity-bg,#152b30);
+  --scene-accent:var(--activity-accent,#ffe09c);
+  color:var(--scene-ink);
+  background:var(--scene-bg);
+  font-family:var(--skin-font-ui,"Microsoft YaHei"),sans-serif;
+}
+.player-stage:has([data-scene-panel],[data-guided-map]) .player-save-feedback[data-autosave] {
+  clip-path:inset(50%);pointer-events:none;
+}
+.player-activity-board[data-scene-panel][data-layout] .activity-grid {
+  inset:0;grid-template:"meta" auto "note" minmax(0,max-content) "actions" minmax(0,1fr) "tip" auto "foot" auto / minmax(0,1fr);
+  row-gap:2cqh;box-sizing:border-box;font-size:clamp(14px,2.8cqh,27px);
+  padding:5cqh 3.6cqw 3cqh;width:44%;background:color-mix(in srgb,var(--scene-bg) 92%,transparent);
+  border-inline-end:1px solid color-mix(in srgb,var(--scene-accent) 55%,transparent);
+  box-shadow:0 0 8cqw #0005;
+}
+.player-activity-board[data-scene-panel=right][data-layout] .activity-grid {
+  margin-left:auto;border-inline-start:1px solid var(--scene-accent);border-inline-end:0;
+}
+.player-activity-board[data-scene-panel] .activity-picture {
+  position:absolute;inset:0;
+}
+.activity-scene-meta {
+  grid-area:meta;display:flex;align-items:center;justify-content:space-between;
+  color:var(--scene-accent);font-size:.92em;font-variant-numeric:tabular-nums;
+}
+.activity-scene-meta strong {color:var(--scene-ink);font-size:.95em;}
+.player-activity-board[data-scene-panel][data-layout] .activity-note,
+.player-activity-board[data-scene-panel] .activity-list {
+  padding:0;border:none;background:none;overflow-wrap:anywhere;
+}
+.player-activity-board[data-scene-panel] .activity-note {max-height:32cqh;}
+/* A linked receipt also contains a progress meter. Keep space for both prompt and actions. */
+.player-activity-board[data-scene-panel] .activity-note:has(> .relationship-meter) {max-height:48cqh;}
+.player-activity-board[data-scene-panel][data-layout] .activity-note h2 {
+  color:inherit;font-size:1.65em;line-height:1.26;margin:.2em 0 .38em;
+}
+.player-activity-board[data-scene-panel] .activity-list {gap:1.25cqh;padding-block:1cqh;}
+.player-activity-board[data-scene-panel] .activity-list button {
+  padding:.48em .95em;position:relative;text-align:left;
+  background:#ffffff0f;border:1px solid #ffffff38;line-height:1.35;
+  padding-right:2em;overflow-wrap:anywhere;
+}
+.player-activity-board[data-scene-panel] .activity-list button[aria-disabled=true] {color:inherit;opacity:.74;}
+.player-activity-board[data-scene-panel] .activity-list button small {color:inherit;}
+.player-activity-board[data-scene-panel] .activity-list button:not([aria-disabled=true])::after {
+  content:"";position:absolute;inset-inline-end:1em;top:50%;transform:translateY(-50%) rotate(45deg);
+  width:.36em;height:.36em;border-top:.11em solid;border-right:.11em solid;
+}
+.player-activity-board[data-scene-panel] .activity-list button[data-active]:not([aria-disabled=true]) {
+  color:var(--scene-bg);background:var(--scene-accent);font-weight:650;border-color:transparent;
+}
+.player-activity-board[data-scene-panel] .activity-list button:focus-visible {outline:2px solid currentColor;outline-offset:-4px;}
+.activity-scene-tip {
+  grid-area:tip;font-size:.86em;line-height:1.45;opacity:.85;min-height:2.9em;max-height:4.35em;
+  overflow:auto;overflow-wrap:anywhere;
+}
+.player-activity-board[data-scene-panel][data-layout] .activity-grid footer {
+  border-top:1px solid #ffffff38;padding-top:1.4cqh;font-size:.9em;gap:.35em;
+}
+.player-activity-board[data-scene-panel] .activity-grid footer > :last-child {margin-left:auto;}
+.player-activity-board[data-scene-panel] .activity-grid footer button {overflow-wrap:anywhere;}
+.player-activity-board[data-scene-panel] .activity-grid footer .activity-confirm {border-color:var(--scene-accent);color:inherit;}
+.player-activity-board[data-scene-panel] .activity-grid footer .activity-confirm:disabled {opacity:.55;}
+.player-activity-board[data-scene-panel] .activity-list[data-long-list] {font-size:.9em;gap:.6cqh;}
+
+.player-activity-board[data-shelf-tags] {font-family:var(--skin-font-ui,"Microsoft YaHei"),sans-serif;}
+[data-shelf-tags] :is(.activity-shelf,.activity-note) {border-color:color-mix(in srgb,currentColor 42%,transparent);}
+[data-shelf-tags] .activity-shelf-items button {
+  display:flex;align-items:center;justify-content:space-between;gap:.5em;font-size:.9em;
+}
+[data-shelf-tags] .activity-shelf-items button span {
+  white-space:nowrap;font-size:.84em;font-variant-numeric:tabular-nums;
+}
+[data-shelf-tags] .activity-shelf-items button[aria-disabled=true] {color:inherit;opacity:.78;}
+[data-shelf-tags] .activity-shelf-items button[data-active],
+[data-shelf-tags] .activity-grid footer .activity-confirm {
+  background:var(--activity-accent,#ffe09c);border-color:transparent;color:var(--activity-bg,#152b30);font-weight:650;
+}
+[data-shelf-tags] .activity-shelf-items button:focus-visible {outline:2px solid currentColor;}
+@container (min-aspect-ratio:1/1) {
+  .player-activity-board[data-shelf-tags][data-layout=counter] .activity-grid {
+    inset:6% 6% 4%;
+    grid-template:"photo actions" 43cqh "note actions" minmax(0,1fr) "foot foot" auto / 43cqw minmax(0,1fr);
+    gap:2.5cqh 6cqw;
+  }
+  .player-activity-board[data-shelf-tags] .activity-note {font-size:clamp(13px,2.8cqh,28px);}
+}
+
+/* Highlight the suggested destination independently of hover and keyboard focus. */
+.activity-map[data-guided-map] header .activity-clock-action[data-destination] {
+  background:var(--activity-accent,#ffe09c);color:var(--activity-bg,#152b30);font-weight:650;
+}
+.activity-map[data-guided-map] header .activity-clock-action[data-destination]:focus-visible {outline-offset:3px;}
+.activity-map[data-guided-map][data-markers=building] button.activity-map-pin[data-destination] {padding:0;}
+.activity-map[data-guided-map][data-markers=building] button.activity-map-pin[data-destination] span {
+  width:max-content;max-width:100%;font-size:.86em;box-sizing:border-box;text-wrap:balance;
+}
+.activity-map[data-guided-map] .activity-map-field button.activity-map-pin[data-destination]::after {visibility:hidden;}
+.activity-map[data-guided-map] .activity-map-field button.activity-map-pin[data-destination] span {
+  opacity:1;background:var(--activity-accent,#ffe09c);color:var(--activity-bg,#152b30);
+  box-shadow:0 .14em .55em #081a2a88;padding:.35em .55em;font-weight:700;
+}
+.activity-map[data-guided-map] .activity-map-pin[data-destination] span::before {
+  content:"";display:inline-block;width:.42em;height:.42em;vertical-align:.16em;
+  margin-right:.5em;background:currentColor;transform:rotate(45deg);
+}
+.activity-map[data-guided-map] > footer {gap:1.2cqw;min-height:11.8cqh;box-sizing:border-box;font-size:.89em;}
+.activity-map[data-guided-map] > footer .activity-route {
+  flex:0 1 30%;padding:0 1.2cqw 0 .55em;border-left:3px solid currentColor;
+  color:var(--activity-accent,#ffe09c);overflow-wrap:anywhere;
+}
+.activity-map[data-guided-map] > footer .activity-route span {color:var(--activity-ink,#fff);font-size:.91em;line-height:1.32;}
+.activity-map[data-guided-map] > footer .activity-route:hover b {text-decoration:underline;}
+.activity-map[data-guided-map] > footer .activity-route:focus-visible {outline-offset:4px;}
+.activity-map[data-guided-map] > footer .activity-map-cost {max-width:16em;}
+@container (max-aspect-ratio: 1/1) {
+  .player-activity-board[data-scene-panel][data-layout] .activity-grid {
+    width:100%;top:22%;padding:2cqh 6cqw;row-gap:1cqh;font-size:clamp(14px,4cqw,21px);
+  }
+  .activity-map[data-guided-map] > footer .activity-route {flex-basis:100%;}
+}
+
+/* Labels stay inside the authored building bounds, leaving the whole hit area usable. */
+.activity-map[data-signs][data-markers=building] .activity-map-field .activity-map-pin {
+  padding: 0; grid-template-columns: minmax(0,1fr);
+}
+.activity-map[data-signs][data-markers=building] .activity-map-field .activity-map-pin::after { visibility: hidden; }
+.activity-map[data-signs][data-markers=building] .activity-map-field .activity-map-pin span {
+  opacity: 1; width: max-content; max-width: 100%; box-sizing: border-box;
+  font-size: clamp(12px,2.3cqh,21px); padding: .32em .56em;
+  box-shadow: 0 .12em .6em #081a2a80; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere;
+}
+.activity-map[data-signs] .activity-map-field .activity-map-pin[aria-disabled=true] span {
+  background: color-mix(in srgb,var(--activity-bg,#14272c) 90%,transparent);
+  color: var(--activity-ink,#fff);
+}
+.activity-map[data-signs] .activity-map-field .activity-map-pin span small {
+  display: block !important; margin: .18em 0 0; font-size: .87em; font-variant-numeric: tabular-nums;
+}
+.activity-map[data-signs] .activity-map-field .activity-map-pin:not([data-destination]) span small {
+  color: var(--activity-accent,#ffe09c) !important;
+}
+.activity-map footer .activity-sign-toggle {
+  border: 1px solid currentColor; padding: .34em .75em; font-size: .9em; white-space: nowrap;
+}
+.activity-map footer .activity-sign-toggle:hover {color:var(--activity-accent,#ffe09c);}
+
+.player-activity-board[data-scene-panel] .activity-summary {
+  position:absolute;z-index:2;top:15%;right:6%;width:36%;box-sizing:border-box;
+  max-height:76%;overflow:auto;overscroll-behavior:contain;
+  padding:.35em 1.2em;background:color-mix(in srgb,var(--scene-bg) 91%,transparent);
+  box-shadow:0 1em 3em #0005;border-top:3px solid var(--scene-accent);
+  font-size:clamp(13px,min(2.75cqh,1.68cqw),28px);line-height:1.45;overflow-wrap:anywhere;
+}
+.player-activity-board[data-scene-panel=right] .activity-summary {left:6%;right:auto;}
+.activity-summary summary {display:flex;align-items:center;gap:.55em;padding:.55em 0;cursor:pointer;color:var(--scene-accent);}
+.activity-summary summary::after {content:"＋";font-size:.9em;}
+.activity-summary[open] summary::after {content:"−";}
+.activity-summary summary strong {flex:1;font-size:1.1em;}
+.activity-summary summary time {font-size:.84em;}
+.activity-summary dl {margin:0;}
+.activity-summary dl div {display:grid;grid-template-columns:1fr 1fr;gap:.6em;
+  border-top:1px solid color-mix(in srgb,var(--scene-ink) 20%,transparent);padding:.56em 0;}
+.activity-summary dd {margin:0;text-align:right;font-variant-numeric:tabular-nums;}
+.activity-summary dd span {opacity:.8;}
+.activity-summary dd b {color:var(--scene-accent);}
+@container (max-aspect-ratio: 1/1) {
+  .player-activity-board[data-scene-panel][data-layout] .activity-summary {
+    top:1.5%;left:4%;width:92%;font-size:clamp(12px,2.1cqh,18px);padding:0 .8em;
+  }
+  .activity-summary dl {display:grid;grid-template-columns:1fr 1fr;gap:0 1em;}
+  .activity-summary dl div {padding:.17em 0;display:flex;justify-content:space-between;gap:.2em;}
+}
+
+.player-activity-board[data-scene-panel] .activity-summary[data-ticket] {
+  top:24%;width:43%;background:#fff5db;color:#233d42;--scene-ink:#233d42;--scene-accent:#214953;
+  border-color:var(--activity-accent,#eda85e);border-width:.34em;
+}
+.activity-summary[data-ticket] .activity-ticket-line {
+  font-size:1.76em;line-height:1.45;font-weight:750;text-align:center;padding:.45em 0 .6em;
+  border-block:1px dashed #978974;letter-spacing:.06em;text-wrap:balance;
+}
+.activity-summary[data-ticket] dl div:first-child {border-top:none;}
+.player-activity-board .activity-picture[data-product-art] {
+  background:radial-gradient(ellipse at center,#ffefc522,transparent 79%),
+    color-mix(in srgb,var(--activity-bg,#152b30) 90%,var(--activity-ink,white));
+}
+.player-activity-board .activity-picture[data-product-art] :is(img,canvas) {
+  object-fit:contain;padding:1.5cqh;box-sizing:border-box;filter:drop-shadow(0 .3em .7em #0003);
+}
+.player-activity-board .activity-checkout {
+  --pay:var(--activity-accent,#ffe09c);
+  width:min(88cqw,26em);max-height:92cqh;padding:1.25em 1.6em;box-sizing:border-box;
+  border:1px solid var(--pay);border-top:4px solid var(--pay);box-shadow:0 15px 50px #0007;
+  color:var(--activity-ink,#fff);background:var(--activity-bg,#152b30);overflow-wrap:anywhere;
+  font:500 clamp(14px,2.75cqh,28px)/1.45 var(--skin-font-ui,system-ui),sans-serif;
+}
+.activity-checkout::backdrop {background:#051319b8;}
+.activity-checkout h2 {margin:0;font-size:1.2em;}
+.activity-checkout p {margin:.35em 0;opacity:.9;font-size:.9em;}
+.activity-checkout dl {margin:.72em 0;font-variant-numeric:tabular-nums;border-bottom:1px solid #a9bdd970;}
+.activity-checkout dl > div {display:flex;gap:1em;align-items:baseline;padding:.56em 0;border-top:1px solid #a9bdd970;}
+.activity-checkout dd {margin:0 0 0 auto;color:var(--pay);font-weight:700;}
+.activity-checkout dd + dt {margin-left:2em;}
+.activity-checkout .checkout-actions {display:flex;justify-content:space-between;align-items:center;gap:.8em;}
+.player-activity-board .activity-checkout button {font:inherit;color:inherit;line-height:1.35;padding:.58em .85em;min-width:6em;}
+.player-activity-board .activity-checkout button[data-pay] {
+  font-weight:bold;color:var(--activity-bg,#152b30);background:var(--pay);max-width:65%;text-align:center;
+}
+.player-activity-board .activity-checkout button:focus-visible {outline:2px solid currentColor;outline-offset:3px;}
+.activity-checkout kbd {font:inherit;opacity:.75;font-size:.8em;}
+@container (max-aspect-ratio: 1/1) {
+  .activity-summary[data-ticket] .activity-ticket-line {font-size:1.25em;padding:.15em 0;}
+  .player-activity-board .activity-checkout {padding:1em;font-size:clamp(13px,4cqw,20px);}
+}
+
+.player-activity-board .activity-checkout {user-select:none;}
+
+.player-activity-board[data-paged-counter] .activity-note button.shelf-route {
+  box-sizing:border-box; width:100%; padding:.36em .65em; display:flex; justify-content:space-between;
+  align-items:center; gap:.6em; margin:0 0 .55em; border:0; border-radius:0;
+  color:var(--activity-bg,#152b30); background:var(--activity-accent,#ffe09c);
+  text-align:start; font-size:.92em; line-height:1.35; overflow-wrap:anywhere;
+}
+.shelf-route b { white-space:nowrap; }
+.shelf-route kbd { font:inherit; border:1px solid currentColor; border-radius:3px; padding:0 .2em; }
+.player-activity-board[data-paged-counter] button.shelf-route:is(:hover,:focus-visible) {
+  outline:1px solid currentColor; outline-offset:-4px;
+}
+[data-shopping-goal] i { color:var(--activity-accent,#ffe09c); font-style:normal; font-size:.7em; }
+[data-shopping-goal]:is([data-active],:focus-visible,:hover) i { color:inherit; }
+
+.activity-map[data-guided-map] > footer .activity-route-go {
+  background:var(--activity-accent,#ffe09c);color:var(--activity-bg,#152b30);font-weight:650;
+  border:1px solid transparent;padding:.55em .85em;max-width:20%;line-height:1.35;overflow-wrap:anywhere;
+}
+.activity-map[data-guided-map] > footer .activity-route-go span {display:inline;}
+.activity-map[data-guided-map] > footer .activity-route-go:is(:hover,:focus-visible) {
+  outline:2px solid currentColor;outline-offset:-5px;
+}
+.activity-map[data-guided-map] > footer #activity-map-detail {
+  padding-inline-start:1.5cqw;border-inline-start:1px solid #ffffff4d;
+}
+.activity-map[data-guided-map] > footer #activity-map-detail strong {color:inherit;opacity:.85;font-size:.9em;}
+@container (max-aspect-ratio: 1/1) {
+  .activity-map[data-guided-map] > footer .activity-route-go {max-width:43%;}
+  .activity-map[data-guided-map] > footer:has(.activity-route-go) .activity-route {flex:1 0 54%;}
+  .activity-map[data-guided-map] > footer:has(.activity-route-go) #activity-map-detail {flex:1 0 60%;}
+}
+
+/* The chooser sits in the top layer, never in the map footer’s flex row. */
+.activity-map .activity-goal-picker {
+  position:fixed; inset:0; box-sizing:border-box; margin:auto;
+  width:min(94vw,108dvh,850px); max-height:94dvh; padding:1em 1.3em;
+  background:var(--activity-bg,#162d31); color:var(--activity-ink,#fbf8ee);
+  border:0; border-top:.2em solid var(--activity-accent,#ffe19b);
+  box-shadow:0 1.2em 4em #07131c88;
+  font:500 clamp(13px,min(2.9dvh,3.5vw),23px)/1.36 var(--skin-font-ui,system-ui),sans-serif;
+  text-align:start;
+}
+.activity-goal-picker::backdrop {background:#05161eb5;}
+.activity-map .activity-goal-picker[open],.activity-goal-picker .goal-list {display:grid;gap:.54em;}
+.activity-goal-picker :is(.goal-title,.goal-actions,.goal-pages) {
+  display:flex; align-items:center; justify-content:space-between; gap:.6em;
+}
+.activity-goal-picker .goal-title strong {color:var(--activity-accent,#ffe19b);font-size:1.28em;}
+.activity-goal-picker .goal-title time {font-variant-numeric:tabular-nums;font-size:.9em;}
+.activity-map .activity-goal-picker button {
+  position:static; width:auto; height:auto; transform:none; font:inherit;
+  background:#fff1; border:1px solid #fffa; padding:.34em .75em; color:inherit;
+}
+.activity-map .activity-goal-picker button[data-goal] {
+  display:flex; align-items:center; justify-content:space-between; gap:.7em;
+  padding:.65em .9em; border-color:#fff4; overflow-wrap:anywhere;
+}
+.activity-goal-picker button[data-goal] span span {display:block;font-size:.92em;margin-top:.16em;}
+.activity-goal-picker button[data-goal] strong {font-size:.9em;flex:none;font-weight:600;}
+.activity-map .activity-goal-picker button[aria-current=true] {
+  background:var(--activity-accent,#ffe19b); color:var(--activity-bg,#162d31);
+}
+.activity-map .activity-goal-picker button:disabled {opacity:.55;cursor:default;}
+.activity-map .activity-goal-picker button:is(:hover,:focus-visible):enabled {
+  outline:2px solid var(--activity-accent,#ffe19b);outline-offset:2px;
+}
+.activity-goal-picker .goal-actions {
+  border-top:1px solid #fff4; margin-top:.45em; padding-top:.82em; font-size:.86em; text-align:center;
+}
+.activity-goal-picker .goal-actions button {flex:none;}
+@media (max-height:480px) {
+  .activity-map .activity-goal-picker {width:94vw; padding:.6em 1em;}
+  .activity-map .activity-goal-picker button[data-goal] {padding:.36em .6em;}
+  .activity-goal-picker .goal-actions {margin-top:0;padding-top:.5em;}
+}
+
+.activity-goal-picker .goal-list[data-paged] {min-height:17.6em;align-content:start;}
+.activity-map[data-guided-map] > footer:has(.activity-map-cost):not(:has(#activity-map-detail)) .activity-route {
+  flex:1 1 auto;
+}
+.activity-map[data-guided-map] > footer:has(.activity-map-cost):not(:has(#activity-map-detail)) .activity-map-cost {
+  max-width:none;
+}
+
+.player-activity-board .activity-picture:has(.activity-shift-actor) {overflow:hidden;isolation:isolate;}
+.player-activity-board:not([data-scene-panel]) .activity-picture:has(.activity-shift-actor) {position:relative;}
+.activity-picture .activity-shift-actor {display:block;position:absolute;bottom:0;width:100%;pointer-events:none;}
+.player-activity-board .activity-picture .activity-shift-actor :is(img,canvas) {
+  width:100%; height:100%; object-fit:contain; object-position:bottom center;
+}
+
+.player-activity-board[data-layout=journal] .activity-next-badge {
+  display:inline-flex; align-items:center; align-self:center; flex:none; margin-inline-start:.7em;
+  font-size:.73em; line-height:1.4; border:1px solid currentColor; padding:.06em .46em;
+  border-radius:4px; color:var(--activity-accent,#ffe09c); white-space:nowrap;
+}
+.player-activity-board[data-layout=journal] button:is([data-active],:hover,:focus-visible) .activity-next-badge {
+  color:inherit;
+}
+
+.player-activity-board[data-layout=journal] #activity-next-step {text-wrap:balance;}
+.player-activity-board[data-scene-panel][data-layout=journal] .activity-grid footer button:has(.activity-next-badge) {
+  background:var(--scene-accent); color:var(--scene-bg); border-radius:3px;
+}
+.player-activity-board[data-scene-panel][data-layout=journal] .activity-grid footer .activity-next-badge {color:inherit;}
+
+.activity-summary [data-met] dd {white-space:nowrap}
+.activity-summary [data-met=true] dd span {opacity:1; color:var(--scene-accent)}
+
+/* The active goal and its real action share a single footer. */
+.activity-map[data-goal-focus] > footer .activity-route {
+  flex:1.4 1 20em; max-width:none; width:auto; padding-inline:.9em; line-height:1.4;
+}
+.activity-map[data-goal-focus] > footer .activity-route span {font-size:1em}
+.activity-map[data-goal-focus] > footer .activity-clock-action span {display:inline}
+.activity-map[data-goal-focus] > footer .activity-clock-action {
+  border:1px solid currentColor; border-radius:.25em; padding:.42em .75em; font-size:.95em;
+}
+.activity-map[data-goal-focus] > footer :is(.activity-clock-action[data-destination],.activity-route-go) {
+  padding:.56em 1em; border-radius:.25em; font-size:1.04em; font-weight:bold;
+  background:var(--activity-accent,#ffe09c); color:var(--activity-bg,#132728); border:0;
+}
+.activity-map[data-goal-focus] > footer button:focus-visible {outline-offset:3px}
+.activity-map[data-goal-focus] > footer #activity-map-detail {flex:1 1 11em}
+@container (max-width:850px) {
+  .activity-map[data-goal-focus] > footer .activity-route {flex-basis:14em}
+}
+
+/* In select mode the bill belongs to the pinned item, independent of hover. */
+.player-activity-board[data-select-counter] .activity-note button.shelf-route {
+  background:transparent; color:var(--activity-accent,#ffe09c); border-left:2px solid; font-size:.88em;
+}
+[data-select-counter] .activity-shelf-items button[aria-pressed=true] i {font-style:normal;}
+.player-activity-board[data-select-counter] .activity-grid footer button[data-select-product] {
+  color:var(--activity-bg,#152b30); background:var(--activity-accent,#ffe09c);
+  border:1px solid transparent; padding:.38em .85em; font-size:.9em;
+  line-height:1.35; max-width:33cqw; overflow-wrap:anywhere;
+}
+.player-activity-board[data-select-counter] .activity-grid footer [data-select-product] b {
+  margin-left:.65em; white-space:nowrap;
+}
+.player-activity-board[data-select-counter] .activity-grid footer [data-select-product]:disabled {
+  background:transparent; color:inherit; border-color:currentColor; opacity:.68;
+}
+.player-activity-board[data-select-counter] .activity-grid footer [data-select-product]:enabled:is(:hover,:focus-visible) {
+  outline:2px solid currentColor; outline-offset:-5px;
+}
+@container (max-aspect-ratio:1/1) {
+  .player-activity-board[data-select-counter] .activity-grid footer {flex-wrap:wrap; gap:.45em;}
+  .player-activity-board[data-select-counter] .activity-grid footer button[data-select-product] {
+    order:-1; flex:1 0 100%; max-width:100%;
+  }
+}
+
+/* Keep the already painted stage behind the sheet until its own scenery
+   has decoded. Only the picture is deferred, never the menu or its focus. */
+.player-stage:has(.player-stage-background) .player-activity-board[data-scene-panel]:has(> .activity-picture > [aria-busy=true]),
+.player-stage:has(.player-stage-background) .player-activity-board[data-scene-panel] > .activity-picture:has(> [aria-busy=true]) {
+  background:transparent;
+}
+.player-activity-board[data-scene-panel] .activity-picture:has(> [aria-busy=true]) .activity-shift-actor {visibility:hidden;}
+/* Reveal the full-screen receipt together with its backdrop and portrait.
+   Slow media must still expose the loading indicator and recovery controls. */
+.player-stage:has(.player-stage-background) .player-activity-board[data-scene-panel][data-layout=journal]:has(> .activity-picture [aria-busy=true]) {
+  animation:activity-receipt-ready .4s step-end backwards;
+}
+@keyframes activity-receipt-ready {from {visibility:hidden} to {visibility:visible}}
+.player-activity-board[data-scene-panel] .activity-picture .player-art-pending {
+  animation:activity-art-delay .4s step-end backwards;
+}
+@keyframes activity-art-delay {from {opacity:0} to {opacity:1}}
+
+.player-activity-board dialog.activity-review {
+  --review-accent:var(--activity-accent,#ffe09c);
+  background:var(--activity-bg,#152b30); color:var(--activity-ink,#fcf6e9);
+  margin:auto; width:min(92vw,34em); max-height:90dvh; box-sizing:border-box;
+  padding:clamp(14px,3.4cqh,30px); font:inherit; font-size:clamp(15px,2.52cqh,22px);
+  border:1px solid color-mix(in srgb,var(--review-accent) 56%,transparent);
+  border-block-start:4px solid var(--review-accent); overflow-wrap:anywhere;
+}
+.activity-review[open] {display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:.8em}
+.activity-review::backdrop {background:#050e19b8}
+.activity-review :is(header,footer),.activity-review dl > div {display:flex;align-items:baseline;justify-content:space-between;gap:.6em}
+.player-activity-board .activity-review header h2 {font-size:1.22em;line-height:1.35;color:var(--review-accent);margin:0}
+.activity-review time {white-space:nowrap;font-size:.9em}
+.activity-review-body {overflow:auto;overscroll-behavior:contain;min-height:0}
+.activity-review-body p {margin:0 0 .6em;white-space:pre-line}
+.activity-review-body dl {margin:0;font-variant-numeric:tabular-nums}
+.activity-review dl > div {border-top:1px solid #a9bdd958;padding:.45em 0}
+.activity-review dd {margin:0;text-align:right}
+.activity-review [data-missing] {color:var(--review-accent)}
+.activity-review dd b {display:inline-block;margin-left:1em}
+.player-activity-board .activity-review footer button {
+  min-height:40px; border:1px solid var(--review-accent);padding:.55em 1em;text-align:center;
+}
+.player-activity-board .activity-review footer button:first-child {background:var(--review-accent);color:var(--activity-bg,#152b30)}
+.player-activity-board .activity-review footer button:focus-visible {outline:2px solid var(--activity-ink,#fcf6e9);outline-offset:3px}
+@media (max-width:520px) {
+  .activity-review header {flex-wrap:wrap}
+  .activity-review dt {max-width:48%}
+}
+
+.player-activity-board .activity-review footer {justify-content:flex-start;align-items:center;flex-wrap:wrap}
+.player-activity-board .activity-review footer button:last-child {margin-inline-start:auto}
+
+/* Paged shelves keep the selected item and the purchase action in fixed places. */
+.player-activity-board[data-shelf-grid] .activity-shelf-items {
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1cqh .7cqw;
+  padding:.4cqh .28cqw;box-sizing:border-box;
+}
+.player-activity-board[data-shelf-grid] .activity-shelf {gap:1cqh;padding:0;border:0}
+.player-activity-board[data-shelf-grid] .activity-shelf-items button {
+  min-height:0;min-width:0;justify-content:flex-start;gap:.75cqw;padding:.65cqh .6cqw;
+  font:inherit;font-size:clamp(12px,min(1.65cqw,3cqh),28px);
+  background:color-mix(in srgb,currentColor 9%,transparent);border-radius:.22em;
+  border:1px solid color-mix(in srgb,currentColor 16%,transparent);
+}
+.player-activity-board[data-shelf-grid] .activity-shelf-items button[data-active] {
+  background:var(--activity-accent,#ffe09c);color:var(--activity-bg,#152b30);
+}
+.player-activity-board[data-shelf-grid] .activity-shelf-items button:is(:focus-visible,:hover) {
+  outline:2px solid var(--activity-accent,#ffe09c);outline-offset:1px;
+}
+.player-activity-board[data-shelf-grid] .activity-shelf-items button[aria-disabled=true] {opacity:.78}
+.player-activity-board[data-shelf-grid] .shelf-thumb {
+  display:block;position:relative;flex:none;height:100%;aspect-ratio:1;max-width:34%;
+  border-radius:.25em;overflow:hidden;
+}
+.shelf-thumb :is(img,canvas) {display:block;width:100%;height:100%;object-fit:contain}
+.shelf-thumb .player-art-pending {display:none}
+.player-activity-board[data-shelf-grid] button .shelf-caption {min-width:0;font-size:1em;line-height:1.35}
+.shelf-caption :is(strong,small) {display:block;text-overflow:ellipsis;overflow:hidden}
+.player-activity-board[data-shelf-grid] .shelf-caption small {font-size:.86em;color:inherit;font-weight:500}
+@container (min-aspect-ratio:1/1) {
+  .player-activity-board[data-shelf-grid][data-layout=counter] .activity-grid {
+    inset:5% 5% 4%;gap:2.4cqh 3.6cqw;
+    grid-template:"photo actions" 39cqh "note actions" minmax(0,1fr) "foot foot" auto / 36cqw minmax(0,1fr);
+  }
+  .player-activity-board[data-shelf-grid][data-layout=counter] .activity-note {
+    font-size:clamp(13px,min(1.52cqw,2.64cqh),26px);padding:1.3cqh 1.2cqw;
+  }
+}
+@container (max-width:760px) {
+  .player-activity-board[data-shelf-grid] .activity-shelf-items button {font-size:clamp(11px,2cqw,15px)}
+  .player-activity-board[data-shelf-grid] .activity-shelf-items {gap:4px}
+}

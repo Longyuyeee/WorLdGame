@@ -1,0 +1,16 @@
+.cycle-config {min-width:0;display:grid;gap:10px;padding:12px;margin:8px 0;border:1px solid var(--studio-border,#d9d9e6);border-radius:8px;}
+.cycle-config summary {font-weight:650;cursor:pointer;}
+.cycle-config .cycle-line {display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.cycle-line :is(label,select,input) {flex:1;min-width:92px;max-width:100%;}
+.cycle-config label {display:block;min-width:0;}
+.cycle-config label :is(select,input:not([type=checkbox])) {width:100%;display:block;margin-top:5px;}
+.cycle-config :is(button,select,input:not([type=checkbox])) {min-height:32px;}
+.cycle-config small {display:block;line-height:1.6;opacity:.88;}
+.cycle-config .cycle-week {display:grid;gap:5px;grid-template-columns:repeat(7,minmax(0,1fr));}
+.cycle-config .cycle-week button {padding:4px;}
+.cycle-config .cycle-week button[aria-pressed=true] {background:#6253bb;color:#fff;}
+.cycle-config [role=alert] {color:#b74243;}
+.stage-question-settings-grid > .cycle-dates {grid-column:1/-1;align-items:center;}
+.cycle-dates .cycle-line input[type=date] {min-width:145px;flex:2;}
+.cycle-dates .cycle-line select {min-width:90px;}
+.cycle-dates > button {justify-self:start;}

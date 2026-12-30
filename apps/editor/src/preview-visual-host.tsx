@@ -91,6 +91,7 @@ export function PreviewStageCharacter({
   >
     <img
       src={character.url}
+      style={character.mirrored ? {transform: "scaleX(-1)"} : undefined}
       alt={`角色资源 ${character.assetId}${character.expression === undefined ? "" : ` · ${character.expression}`}`}
       draggable={false}
       onError={onDecodeError}

@@ -97,7 +97,7 @@ export function useLayoutComponentMotion(root: RefObject<HTMLElement | null>, mo
     const focus = () => { if (touch) return; if (!pointer && !focused) engage(); focused = true; };
     const blur = () => { focused = false; if (!pointer) disengage(); };
     const click = () => {
-      if (previewState !== "normal" || !button || button.disabled) return;
+      if (previewState !== "normal" || !button || button.disabled || button.getAttribute("aria-disabled") === "true") return;
       if (motion.emphasis && policy.stopOn === "click") endEmphasis();
       else if (motion.emphasis && policy.trigger === "click") {
         const playing = active.background?.phase === "emphasis";

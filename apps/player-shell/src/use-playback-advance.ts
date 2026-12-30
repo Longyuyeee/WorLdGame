@@ -28,7 +28,7 @@ export function usePlaybackAdvance(state: PlayerCoreState, setState: Dispatch<Se
     void task.runner.run({ kind: 'playback', state: task.source, policy }, task.controller.signal).then(reply => {
       if (!current()) return;
       if (!reply.result.ok) throw Error('Playback validation failed');
-      owner.setState({ ...task.source, ...reply.result.patch,
+      owner.setState({ ...task.source, ...reply.result.patch, itemSourceFeedback: reply.result.patch.itemSourceFeedback,
         replayEntries: reply.result.replayEntriesUnchanged ? task.source.replayEntries : reply.result.patch.replayEntries });
     }).catch(() => {
       if (current()) setError('自动／快进的后台计算未完成，已停止。当前句和存档保持不变。可手动继续，或重新开启自动／快进。');

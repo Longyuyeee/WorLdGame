@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { CanonicalProject } from "@world-studio/project-domain";
 import { ChoiceAvailabilityDialog } from "./ChoiceAvailabilityDialog";
+import { SceneActionSettings } from "./SceneActionSettings";
 import { ChoiceInspector } from "./ChoiceInspector";
 import { choiceAvailabilityFixture, conditionalProject } from "./choice-availability-fixture";
 import { projectCanonicalForEditor } from "./canonical-project-adapter";
@@ -158,4 +159,33 @@ it("opens from the exact writing option and retains the entire unsaved branch dr
   expect(applied).toHaveBeenCalledTimes(1);
   expect(applied.mock.lastCall![0]).toMatchObject({ prompt:"你会赴约吗？", options:[{ id:"take_left" }, { id:"take_right", label:"一起去车站", enabledWhen:"letter" }] });
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("opens conditions for the chosen identity after sorting and returns without applying", () => {
+  const project = choiceAvailabilityFixture(), story = projectCanonicalForEditor(project).project;
+  const statement = story.scenes[0]!.statements[0] as ChoiceStatement, apply = vi.fn();
+  render(<ChoiceInspector statement={statement} scenes={story.scenes} variables={story.variables!} sceneId="garden" project={project}
+    disabled={false} createId={() => "new"} onDirtyChange={() => undefined} onApply={apply} onOpenTarget={() => undefined}/>);
+  fireEvent.change(screen.getByLabelText("快速定位选项"), {target:{value:"take_right"}});
+  fireEvent.click(screen.getByRole("button",{name:"上移选项 2"}));
+  const entry = screen.getByRole("button",{name:"条件与试看"});
+  fireEvent.click(entry);
+  expect(ui().getByLabelText("条件编辑选项")).toHaveValue("take_right");
+  press("取消本轮条件");
+  expect(apply).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("快速定位选项")).toHaveValue("take_right");
+});
+
+it("swaps complete hit areas, preserving the notes and unmatched actions", () => {
+  const project=choiceAvailabilityFixture();
+  const positions={a:{x:15,y:40,width:11,height:9},b:{x:65,y:60,width:20,height:17},c:{x:46,y:28}};
+  const board={layout:"journal" as const,day:"",funds:"",currency:"",startDate:"2026-01-01",notes:{a:"说明"},back:"",sceneActions:positions};
+  const update=vi.fn();
+  render(<SceneActionSettings board={board} options={[{id:"a",label:"甲"},{id:"b",label:"乙"},{id:"c",label:"丙"}]}
+    project={project} reader={null} update={update}/>);
+  fireEvent.click(screen.getByText(/场景行动 ·/));
+  fireEvent.change(screen.getByLabelText("互换对象"),{target:{value:"b"}});
+  fireEvent.click(screen.getByText("互换位置"));
+  expect(update).toHaveBeenCalledWith({...board,sceneActions:{a:positions.b,b:positions.a,c:positions.c}});
+  expect(board.sceneActions.a.x).toBe(15);
 });

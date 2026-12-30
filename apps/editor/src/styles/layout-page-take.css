@@ -1,0 +1,67 @@
+.layout-page-take {
+  width:min(1220px,96vw);height:min(710px,94dvh);max-width:none;max-height:none;
+  margin:auto;padding:0;border:1px solid #dcddea;border-radius:16px;
+  color:#272a44;background:#fff;font-size:14px;line-height:1.5;
+  box-shadow:0 20px 85px #17112b44;overflow:hidden;
+}
+.layout-page-take[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.layout-page-take::backdrop{background:#15112b88}
+.layout-page-take :is(h3,h4,p){margin:0;overflow-wrap:anywhere}
+.layout-page-take h3{font-size:19px}
+.layout-page-take h4{font-size:16px}
+.layout-page-take small{color:#666980;font-size:12px}
+.layout-page-take>header,.layout-page-take>footer,.take-switch{
+  display:flex;align-items:center;gap:10px;
+}
+.layout-page-take>header,.layout-page-take>footer{padding:14px 20px}
+.layout-page-take>header{border-bottom:1px solid #e2e3ee}
+.layout-page-take>footer{border-top:1px solid #e2e3ee}
+.layout-page-take>header>div,.layout-page-take>footer>div,.take-switch strong{
+  margin-right:auto;overflow-wrap:anywhere;max-height:4.6em;overflow:auto;
+}
+.layout-page-take>header>button,.layout-page-take>footer>button,.take-columns>nav button,.take-switch button{
+  border:1px solid #d8d9e6;border-radius:8px;padding:8px 13px;min-height:36px;
+  background:white;color:inherit;font:inherit;flex:none;cursor:pointer;
+}
+.layout-page-take button:disabled{opacity:.52;cursor:default}
+.layout-page-take :is(.take-columns>nav,.take-switch) button:is(:hover,[aria-pressed=true]):enabled{
+  border-color:#8876d5;background:#f0edff;color:#5636b2;
+}
+.layout-page-take>footer button.take-primary{background:#6549ca;color:white;border-color:#6549ca}
+.layout-page-take>footer button.take-primary:hover:enabled{background:#5035ad}
+.take-columns{display:grid;grid-template-columns:19% minmax(0,1fr) 24%;min-height:0}
+.take-columns>nav,.take-detail,.take-center{padding:18px;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
+.take-columns>nav{display:flex;flex-direction:column;gap:10px}
+.take-columns>nav button{display:flex;text-align:left;justify-content:space-between;align-items:center;gap:8px;padding:12px}
+.take-columns>nav span{overflow-wrap:anywhere}
+.take-columns>nav small{flex:none}
+.take-center{background:#f7f7fc;border-inline:1px solid #e4e3ed;display:grid;grid-template-rows:auto minmax(200px,1fr) auto;gap:10px}
+.take-player,.take-player>.skin-preview{min-width:0;min-height:0;height:100%}
+.take-player>.skin-preview:not([data-expanded=true]){max-height:100%;padding:6px}
+.take-detail fieldset{display:grid;gap:14px;margin:16px 0;padding:0;border:none;min-width:0}
+.take-detail label{display:grid;gap:5px;overflow-wrap:anywhere;min-width:0;font-weight:600}
+.take-detail :is(select,input){padding:8px 10px;border-radius:8px;border:1px solid #d7d8e9;color:inherit;background:white;width:100%;min-width:0;font:inherit;font-weight:400}
+.take-diff{max-height:7em;overflow:auto;overflow-wrap:anywhere}
+.take-diff p{font-size:13px;color:#555974}
+.layout-page-take .take-alert{color:#98420d}
+@media(max-height:660px),(max-width:1040px){
+  .layout-page-take>header,.layout-page-take>footer,.take-columns>nav,.take-detail,.take-center{padding:9px 12px}
+  .layout-page-take{width:98vw;height:97dvh;font-size:13px}
+  .take-columns{grid-template-columns:18% minmax(0,1fr) 25%}
+  .take-columns>nav button,.take-switch button{padding:6px}
+  .take-center{gap:6px}
+}
+@media(max-width:740px){
+  .take-columns{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(335px,52dvh) auto;overflow:auto}
+  .take-columns>nav{flex-direction:row;align-items:center;overflow-x:auto}
+  .take-columns>nav h4{display:none}
+  .take-detail{overflow:visible}
+  .layout-page-take>footer{flex-wrap:wrap}
+}
+
+.take-player>.skin-preview[data-expanded=false] .skin-preview-content>.skin-preview-tools,
+.take-player>.skin-preview[data-expanded=false] .skin-preview-content>header>div:first-child{display:none}
+.take-player>.skin-preview[data-expanded=false] .skin-preview-content>header{justify-content:space-between}
+.layout-page-take .take-detail fieldset{padding:0;border:0;border-radius:0;background:transparent}
+.layout-page-take .take-detail label{display:grid;grid-template-columns:minmax(0,1fr)}
+.layout-group-bundle-tools>button{width:100%;margin-bottom:6px}

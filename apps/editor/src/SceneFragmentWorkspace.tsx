@@ -2,11 +2,11 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CanonicalProject } from '@world-studio/project-domain';
 import { readPerformancePresets } from './performance-arrangement';
 import {
-  captureSceneFragment, fragmentAssets, fragmentMappedValue, fragmentMarkerKey, fragmentSelection, FRAGMENT_TRACKS,
+  captureSceneFragment, fragmentAssets, fragmentConflicts, fragmentDurations, fragmentMappedValue, fragmentMarkerKey, fragmentSelection, FRAGMENT_TRACKS,
   readSceneFragments, sceneFragmentFromPreset, writeSceneFragments,
   type FragmentMapping, type FragmentTimeline, type FragmentTrack, type ScenePerformanceFragment,
 } from './scene-performance-fragments';
-import type { SceneTimelineBlock } from './scene-timeline-arrangement';
+import { sceneTimelineTiming, type SceneTimelineBlock } from './scene-timeline-arrangement';
 
 const trackOrder = Object.keys(FRAGMENT_TRACKS) as FragmentTrack[];
 const everyTrack = new Set(trackOrder);
@@ -52,6 +52,8 @@ export function SceneFragmentWorkspace({project,sceneTitle,blocks,selectedLine,t
   useLayoutEffect(()=>{
     navigation.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus({preventScroll:true});
   },[]);
+  const [replace,setReplace]=useState(false);
+  const [durations,setDurations]=useState<Record<string,string>>({});
   const [name,setName]=useState('');
   const initial=Math.max(0,blocks.findIndex(block=>block.line.id===selectedLine));
   const [from,setFrom]=useState(blocks[initial]?.line.id??'');
@@ -77,13 +79,25 @@ export function SceneFragmentWorkspace({project,sceneTitle,blocks,selectedLine,t
   const parts=choice.split(':'),fragment=(parts[0]==='legacy'?legacy:library.rows)[Number(parts[1])];
   const take=fragment?fragmentSelection(fragment,takeTracks):undefined;
   const chosen=take?.anchors.map((anchor,index)=>[anchor.id,fragmentMappedValue(lines,anchor.id)??blocks[initial+index]?.line.id??''] as const)??[];
-  const mapping:FragmentMapping={lines:Object.fromEntries(chosen),assets:assetMap,slots,phrases,shift:shift.trim()?Number(shift):NaN};
+  const mapping:FragmentMapping={lines:Object.fromEntries(chosen),assets:assetMap,slots,phrases,replace,durations,shift:shift.trim()?Number(shift):NaN};
+  const conflicts=take?.anchors.map(anchor=>{
+    const target=blocks[indices.get(mapping.lines[anchor.id]??'')??-1];
+    return target?fragmentConflicts(sceneTimelineTiming(target,timeline.timing).clips,anchor.cues,slots).length:0;
+  })??[];
+  const affected=conflicts.reduce((sum,count)=>sum+count,0);
+  const times=take?[
+    ...take.anchors.flatMap(anchor=>anchor.cues.flatMap(cue=>fragmentDurations(anchor.id,cue).map(field=>{
+      const asset=fragment?.assets.find(row=>row.id===cue.parameters.asset)?.name??cue.parameters.slot;
+      return {...field,title:`第 ${fragment!.anchors.findIndex(row=>row.id===anchor.id)+1} 句 · ${field.label}${asset?' · '+asset:''}`};
+    }))),
+    ...take.fixed.flatMap((cue,index)=>fragmentDurations(null,cue).map(field=>({...field,title:`固定镜头 ${index+1}`}))),
+  ]:[];
   const run=(task:()=>void)=>{
     try{setNotice(undefined);task();}
     catch(error){setNotice({error:true,text:(error as Error).message});}
   };
   const select=(value:string)=>{
-    setChoice(value);setTakeTracks(everyTrack);setLines({});setAssetMap({});setSlots({});setPhrases({});setShift('0');setNotice(undefined);
+    setReplace(false);setDurations({});setChoice(value);setTakeTracks(everyTrack);setLines({});setAssetMap({});setSlots({});setPhrases({});setShift('0');setNotice(undefined);
   };
   const save=()=>run(()=>{
     if(!onLibraryChange||!saveCount)return;
@@ -136,6 +150,11 @@ export function SceneFragmentWorkspace({project,sceneTitle,blocks,selectedLine,t
           <h3>取用轨道</h3>
           <TrackOptions labels="取用轨道" availability={counts(fragment)} selected={takeTracks} onChange={track=>setTakeTracks(toggleTrack(takeTracks,track))}/>
           <label>整体平移（毫秒）<input aria-label="整体平移（毫秒）" type="number" step="1" value={shift} onChange={event=>setShift(event.target.value)}/></label>
+          <label>已有演出<select aria-label="已有演出" value={replace?'replace':'append'} onChange={event=>setReplace(event.target.value==='replace')}>
+            <option value="append">保留并追加</option>
+            <option value="replace">替换同位置的动作</option>
+          </select></label>
+          <small role="status">{replace?'将替换':'将保留'} {affected} 个原动作。只匹配目标句的同一人物槽位和句前镜头，原片段不变。</small>
           {take?.fixed.length? <small>固定镜头以对应首句的预计起点定位。</small>:null}
           {take?.voices.length? <small>跨句配音按对应台词开始和结束。</small>:null}
         </>}
@@ -144,13 +163,24 @@ export function SceneFragmentWorkspace({project,sceneTitle,blocks,selectedLine,t
         <div className="scene-fragment-title"><h3>对应目标台词</h3><small>本场「{sceneTitle}」</small></div>
         {!take?.count&&<p>选好片段与轨道后，在这里对应本场台词。</p>}
         {take?.anchors.map((anchor,index)=><div className="scene-fragment-mapping" key={anchor.id}>
-          <div><small>片段第 {fragment!.anchors.findIndex(row=>row.id===anchor.id)+1} 句</small><strong>{anchor.text}</strong></div>
+          <div><small>片段第 {fragment!.anchors.findIndex(row=>row.id===anchor.id)+1} 句</small><strong>{anchor.text}</strong>
+            {!!conflicts[index]&&<small>{replace?'将替换':'将保留'} {conflicts[index]} 个原动作</small>}
+          </div>
           <label>应用到<select aria-label={`片段锚点 ${index+1} 的目标台词`} value={mapping.lines[anchor.id]??''}
             onChange={event=>setLines({...lines,[anchor.id]:event.target.value})}>
             <option value="">选择本场台词</option>
             {blocks.map((block,lineIndex)=><option value={block.line.id} key={block.line.id}>{blocksLabel(block,lineIndex)}</option>)}
           </select></label>
         </div>)}
+        {times.length>0&&<>
+          <div className="scene-fragment-title"><h3>本次时长</h3><small>毫秒 · 留空保留原值</small></div>
+          {times.map(({key,title,original},index)=><label key={key} className="scene-fragment-mapping">
+            <span>{title} · 原 {original} ms</span>
+            <input aria-label={`本次时长 ${index+1} · ${title}（毫秒）`} type="text" inputMode="numeric"
+              placeholder={String(original)} value={durations[key]??''}
+              onChange={event=>{setDurations({...durations,[key]:event.target.value});setNotice(undefined);}} />
+          </label>)}
+        </>}
         {take?.assetIds.length? <h3>对应素材</h3>:null}
         {take?.assetIds.map(id=>{
           const reference=fragment!.assets.find(asset=>asset.id===id);

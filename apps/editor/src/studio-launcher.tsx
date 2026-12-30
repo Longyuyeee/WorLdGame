@@ -5,6 +5,7 @@ import { App } from "./App";
 import { BrowserRecentProjectStore, loadDirectoryHandle, saveDirectoryHandle, projectEntryIsArchived, RECENT_PROJECTS_KEY } from "./browser-project-registry";
 import { BrowserDirectoryProjectWorkspace, createOpfsProjectWorkspace, pickBrowserDirectoryWorkspace, type BrowserProjectPicker } from "./browser-project-workspace";
 import { ProjectHome, type ProjectHomeActions } from "./project-home";
+import { loadShowcase, showcases } from "./showcase-catalog";
 import { ProjectEntityManager } from "./project-entity-manager";
 import { projectCanonicalFromStory, projectCanonicalWithStory } from "./canonical-project-adapter";
 import { IndexedDbAssetRepository } from "./indexeddb-asset-repository";
@@ -150,6 +151,10 @@ export function StudioLauncher() {
       const workspace = managedWorkspace(); const project = projectCanonicalFromStory(campusStoryProject, entropy());
       await workspace.writeFiles(saveProject(project), null); return finish(workspace,await openCompiledLifecycleProject(workspace));
     },
+    openShowcase: async (id, options) => {
+      const sample = await loadShowcase(id, options);
+      return importPrepared(forkImportedProject(sample, `project_${entropy().replaceAll("-", "")}`, showcases[id].title), options);
+    },
     openN23Benchmark: async () => {
       const workspace = managedWorkspace(); const project = projectCanonicalFromStory(loadN23BenchmarkProject(), entropy());
       await workspace.writeFiles(saveProject(project), null); return finish(workspace, await openCompiledLifecycleProject(workspace));
@@ -225,7 +230,7 @@ export function StudioLauncher() {
     if (editing.view === "structure") return <>
       <ProjectEntityManager
         returnLabel="返回创作"
-        {...(editing.intent ? { initialCreate: editing.intent.create, returnAfterCreate: true } : {})}
+        {...(editing.intent ? { initialCreate: editing.intent.create, initialStatementId: editing.intent.statementId, initialOptionId: editing.intent.optionId, returnAfterCreate: true } : {})}
         {...(editing.sceneId === undefined ? {} : { initialSceneId: editing.sceneId })}
         session={editing.session}
         workspace={editing.workspace}

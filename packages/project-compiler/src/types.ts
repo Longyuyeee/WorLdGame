@@ -75,7 +75,14 @@ export interface RuntimeStoryIrV1 {
   readonly entrySceneId: string;
   readonly scenes: readonly RuntimeSceneV1[];
   readonly variableLifecycle?: {
+    readonly storyEvents?: readonly import("@world-studio/project-domain").StoryEvent[];
     readonly variables: readonly { readonly id: string; readonly scope: "story" | "chapter" | "scene" | "meta"; readonly defaultValue: null | boolean | number | string }[];
+    readonly itemDiscoveries?: Readonly<Record<string,string>>;
+    readonly itemVerifications?: Readonly<Record<string,string>>;
+    readonly itemArchiveHistory?: Readonly<Record<string, { readonly variableId: string; readonly caseState: boolean; readonly keepUses: boolean }>>;
+    readonly itemArchiveClockId?: string;
+    readonly itemRouteCarryVariables?: readonly string[];
+    readonly itemDurability?: Readonly<Record<string, { readonly variableId: string; readonly maximum: number; readonly initial: number; readonly resetOnAcquire: boolean }>>;
     readonly chapterByScene: Readonly<Record<string, string>>;
   };
 }

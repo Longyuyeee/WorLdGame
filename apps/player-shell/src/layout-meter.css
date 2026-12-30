@@ -4,7 +4,34 @@
 .player-layout-meter-fill { display: block; position: absolute; top: 0; left: 0; height: 100%; width: 100%; box-sizing: border-box; background: var(--meter-fill); transition: width var(--meter-duration) ease-out, height var(--meter-duration) ease-out; }
 .player-layout-meter[data-meter-direction=left] .player-layout-meter-fill { left: auto; right: 0; }
 .player-layout-meter[data-meter-direction=up] .player-layout-meter-fill { top: auto; bottom: 0; }
+.player-layout-meter[data-meter-segmented] .player-layout-meter-track {
+  display: flex;
+  direction: ltr;
+  background: transparent;
+  gap: min(var(--meter-gap), calc(50% / (var(--meter-segments) - 1)));
+}
+.player-layout-meter[data-meter-segmented][data-meter-direction=left] .player-layout-meter-track { flex-direction: row-reverse; }
+.player-layout-meter[data-meter-segmented][data-meter-direction=up] .player-layout-meter-track { flex-direction: column-reverse; }
+.player-layout-meter[data-meter-segmented][data-meter-direction=down] .player-layout-meter-track { flex-direction: column; }
+.player-layout-meter-segment { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; background: var(--meter-track); }
+.player-layout-meter:not([data-meter-segmented]) .player-layout-meter-track,
+.player-layout-meter-segment {
+  background-image: var(--meter-track-image, none);
+}
+.player-layout-meter-fill { background-image: var(--meter-fill-image, none); }
+.player-layout-meter :is(.player-layout-meter-track, .player-layout-meter-segment, .player-layout-meter-fill) {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: var(--meter-image-size, 100% 100%);
+}
+.player-layout-meter[data-meter-textured-fill] .player-layout-meter-fill {
+  inset: 0;
+  transition: clip-path var(--meter-duration) ease-out;
+}
 .player-shell[data-settings-high-contrast=true] .player-layout-meter { color: #fff; background: #000; }
 .player-shell[data-settings-high-contrast=true] .player-layout-meter-track { border-color: #fff; background: #000; }
+.player-shell[data-settings-high-contrast=true] .player-layout-meter-segment { background: #444; }
 .player-shell[data-settings-high-contrast=true] .player-layout-meter-fill { background: #fff; }
-@media (prefers-reduced-motion: reduce) { .player-layout-meter-fill { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .player-layout-meter-fill, .player-layout-meter[data-meter-textured-fill] .player-layout-meter-fill { transition-duration: 0ms; }
+}

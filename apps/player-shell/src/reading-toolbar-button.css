@@ -1,4 +1,4 @@
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance] {
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-appearance] {
   color: var(--toolbar-color, var(--layout-color, var(--player-ink, #f8f7ff)));
   background: var(--toolbar-background, var(--layout-background, var(--player-panel, #111425)));
   border-color: var(--toolbar-border-color, var(--layout-border-color, var(--player-muted, #77758b)));
@@ -12,11 +12,11 @@
   opacity: var(--toolbar-opacity, var(--layout-opacity, var(--toolbar-default-opacity, 1)));
 }
 
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance]:disabled,
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance][data-toolbar-preview-state="disabled"] { --toolbar-default-opacity: .45; }
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-appearance]:disabled,
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-appearance][data-toolbar-preview-state="disabled"] { --toolbar-default-opacity: .45; }
 
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance]:not([data-toolbar-preview-state]):is(:hover, :focus-visible):not(:disabled),
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance][data-toolbar-preview-state="hover"] {
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-appearance]:not([data-toolbar-preview-state]):is(:hover, :focus-visible):not(:disabled),
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-appearance][data-toolbar-preview-state="hover"] {
   --toolbar-color: var(--layout-hover-color);
   --toolbar-background: var(--layout-hover-background);
   --toolbar-border-color: var(--layout-hover-border-color);
@@ -38,8 +38,8 @@
   --toolbar-image-border-width: var(--layout-hover-image-border-width);
 }
 
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance]:not([data-toolbar-preview-state]):active:not(:disabled),
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance][data-toolbar-preview-state="pressed"] {
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-appearance]:not([data-toolbar-preview-state]):active:not(:disabled),
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-appearance][data-toolbar-preview-state="pressed"] {
   --toolbar-color: var(--layout-pressed-color);
   --toolbar-background: var(--layout-pressed-background);
   --toolbar-border-color: var(--layout-pressed-border-color);
@@ -61,8 +61,8 @@
   --toolbar-image-border-width: var(--layout-pressed-image-border-width);
 }
 
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance]:not([data-toolbar-preview-state]):disabled,
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-appearance][data-toolbar-preview-state="disabled"] {
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-appearance]:not([data-toolbar-preview-state]):disabled,
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-appearance][data-toolbar-preview-state="disabled"] {
   --toolbar-color: var(--layout-disabled-color);
   --toolbar-background: var(--layout-disabled-background);
   --toolbar-border-color: var(--layout-disabled-border-color);
@@ -84,7 +84,7 @@
   --toolbar-image-border-width: var(--layout-disabled-image-border-width);
 }
 
-.player-shell:not([data-settings-high-contrast="true"]) .player-compact-toolbar > button[data-toolbar-images] {
+.player-shell:not([data-settings-high-contrast="true"]) :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-images] {
   --layout-current-radius: var(--toolbar-radius, var(--layout-radius, 12px));
   --layout-current-padding: var(--toolbar-padding, var(--layout-padding, 8px));
   --layout-current-border-width: var(--toolbar-border-width, var(--layout-border-width, 1px));
@@ -101,7 +101,7 @@
   border-width: var(--toolbar-image-border-width, var(--layout-normal-image-border-width));
 }
 
-.player-shell .player-compact-toolbar > button[data-toolbar-content] {
+.player-shell :is(.player-compact-toolbar, .player-location-actions) > button[data-toolbar-content] {
   display: inline-flex;
   align-items: center;
   justify-content: var(--toolbar-align, var(--layout-align, center));

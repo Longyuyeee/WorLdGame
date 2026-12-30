@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { backgroundAppearanceError, backgroundArtworkStyle, DEFAULT_BACKGROUND_APPEARANCE as look, DEFAULT_BACKGROUND_EFFECT as effect, readBackgroundEffect, backgroundEffectParameters, validBackgroundAppearance } from "@world-studio/story-core";
+import { backgroundAppearanceAt, backgroundAppearanceError, backgroundArtworkStyle, DEFAULT_BACKGROUND_APPEARANCE_MOTION as motion, DEFAULT_BACKGROUND_APPEARANCE as look, DEFAULT_BACKGROUND_EFFECT as effect, readBackgroundEffect, backgroundEffectParameters, validBackgroundAppearance } from "@world-studio/story-core";
 import { createProjectTemplate, loadProject, saveProject } from "@world-studio/project-domain";
 import { insertDirectiveAfter, parseStory } from "@world-studio/story-language";
 import { compileProject } from "@world-studio/project-compiler";
@@ -17,6 +17,17 @@ it("strictly validates and round-trips appearance fields through script editing 
   expect(validBackgroundAppearance({ ...look, x: "2" })).toBe(false); expect(validBackgroundAppearance({ ...look, extra: 1 })).toBe(false);
   expect(Number.isNaN(backgroundAppearanceValue({ ...backgroundAppearanceForm(), scale: "" }).scale)).toBe(true);
   expect(backgroundArtworkStyle(value.appearance).filter).toContain("blur(2.5px)");
+});
+it("frames wide backgrounds through a cut or pan and reopens older centered compositions", () => {
+  const { focusX, ...legacy } = look;
+  expect(validBackgroundAppearance(legacy)).toBe(true);
+  expect(backgroundAppearanceForm(legacy).focusX).toBe("50");
+  expect(backgroundAppearanceError({backgroundFocusX: "101"})).toBeTruthy();
+  const target = { ...look, fit: "cover" as const, focusX: 0 };
+  expect(readBackgroundEffect(backgroundEffectParameters({ ...effect, appearance:target })).appearance).toEqual(target);
+  const halfway = backgroundAppearanceAt({ ...motion, enabled:true, composition:{ ...motion.composition, duration:400, easing:"linear" } }, legacy, target, 200);
+  expect(backgroundArtworkStyle(halfway).objectPosition).toBe("25% 50%");
+  expect(backgroundArtworkStyle({ ...target, fit:"contain" }).objectPosition).toBe("50% 50%");
 });
 function fixture() { const p = createProjectTemplate("背景外观", "018f08d8-71a1-7bc2-a627-2f4a843ee150"), id = p.manifest.entrySceneId; return { ...p, assets: { ...p.assets, assets: [{ assetId: "day", kind: "background" }] }, scripts: { [id]: { schemaVersion: 1 as const, sceneId: id, statements: [{ id: "before", kind: "direction", command: "background", summary: "asset=day backgroundBrightness=80 backgroundScale=1.15" },{ id: "line", kind: "narration", textId: "words", text: "原图之后" },{ id: "end", kind: "end", endingName: "完成" }] } } }; }
 it("inherits the visible background look, applies one undoable cue and retains the old look in the preview reference", () => {

@@ -17,7 +17,7 @@ function stream(chunks: Uint8Array[] = [png()], headers = new Headers(), status 
 }
 function rendering() {
   const draw = vi.fn(), imageLoads = vi.fn();
-  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue({ drawImage:draw } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(canvas2DPrototype(),"getContext").mockReturnValue({ drawImage:draw } as unknown as CanvasRenderingContext2D);
   class CheckedImage { naturalWidth=8; naturalHeight=8; onload:(()=>void)|null=null; onerror=null; set src(value:string) { if(value){imageLoads(value);queueMicrotask(()=>this.onload?.());} } }
   vi.stubGlobal("Image",CheckedImage);
   const close = vi.fn(), bitmap = {width:8,height:8,close}; vi.stubGlobal("createImageBitmap",vi.fn(async()=>bitmap));
@@ -123,3 +123,8 @@ describe("direct Blob bitmap ownership",()=>{
     expect(createImageBitmap).not.toHaveBeenCalled();expect(nativeAtlasDiagnostics().accountedBytes).toBe(0);
   });
 });
+
+// Narrow the overloaded DOM method to the context these decoder tests provide.
+function canvas2DPrototype(): {getContext(type:"2d", options?:CanvasRenderingContext2DSettings):CanvasRenderingContext2D|null} {
+  return HTMLCanvasElement.prototype;
+}
