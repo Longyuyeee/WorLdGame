@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>按路线设定解锁条件</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:32px;background:#e9edf4;color:#25334c;font:16px/1.5 "Microsoft YaHei UI",sans-serif}main{max-width:1140px;margin:auto}h1{font-size:28px;margin:0 0 20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}article{border:1px solid #cbd5e5;border-radius:14px;background:#fff;overflow:hidden}header,footer{padding:14px 18px;border-bottom:1px solid #dce2ee}h2{font-size:21px;margin:0}small{color:#566881}.body{padding:18px}.body label{display:block;margin-bottom:12px}section{border:1px solid #dbe1ed;border-radius:8px;padding:12px 13px;margin-bottom:12px}section h3{font-size:15px;margin:0 0 7px}.entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0}.entry label{margin:0;font-weight:600}.selected{background:#f0eeff;color:#4c37bc;border-color:#897bea}.notice{border-left:3px solid #8475e9;padding:8px 10px;background:#f6f4ff;margin:0 0 14px}button,select,input[type=text]{font:inherit;padding:7px 10px;border:1px solid #cbd5e5;border-radius:8px;color:inherit;background:white}input[type=text]{width:100%}footer{border-top:1px solid #dce2ee;border-bottom:0;display:flex;justify-content:flex-end;gap:8px}.primary{background:#6251dc;color:white;border-color:#6251dc}@media(max-width:750px){body{padding:14px}.grid{grid-template-columns:1fr}}
+</style>
+<body><main><h1>从不同地点进入同一目的地</h1>
+<div class="grid">
+<article><header><h2>移动路线</h2><small>营业厅</small></header>
+<div class="body">
+<section><h3>地点总览</h3><input type="checkbox" checked> 在地点总览中列出「营业厅」</section>
+<section><h3>从这里可以直达</h3>
+<div class="entry"><label><input type="checkbox" checked> 值班室</label><button class="selected">设置路线条件</button></div>
+<div class="entry"><label><input type="checkbox" checked> 封存室</label><button>设置路线条件</button></div>
+</section><small>为某条路线单独设置条件后，该方向按专属条件通行。</small></div>
+<footer><button>取消</button><button class="primary">采用移动路线</button></footer></article>
+<article><header><h2>调查解锁条件</h2><small>「营业厅」→「值班室」</small></header>
+<div class="body"><p class="notice">设置后，此方向改用路线自己的条件。清除后沿用目的地的进入条件。</p><section><h3>需要哪些线索</h3>
+<label><input type="checkbox" checked> 值班钥匙</label><select><option>已取得</option></select></section>
+<label>给玩家的提示 <input type="text" value="先从营业厅椅背取下钥匙。"></label></div>
+<footer><button>清除条件</button><button class="primary">采用条件</button></footer></article>
+</div></main></body></html>

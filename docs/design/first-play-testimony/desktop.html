@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 盘问界面设计</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; color: #f8edd7; background: #0e191a; font: 16px/1.55 system-ui, 'Microsoft YaHei', sans-serif; }
+  main { width: min(1120px,100%); background: radial-gradient(ellipse at 20% 0%,#715431,#213336 60%,#101e22); border: 1px solid #6e6854; border-radius: 22px; padding: 40px; }
+  .scene { margin: 0 0 30px; color: #f1dba8; }
+  section { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 14px; align-items: stretch; }
+  article, aside { min-width: 0; padding: 26px; border: 1px solid #7c7358; border-radius: 14px; background: #14292a; }
+  h1, h2, p { margin: 0; }
+  h1 { font: 700 clamp(18px, 3vw, 29px)/1.5 Georgia,'Microsoft YaHei',serif; }
+  h2 { font-size: 15px; }
+  h1 span { display: block; margin-bottom: 12px; font: 600 14px/1.4 system-ui,sans-serif; color: #efc47e; }
+  .actions { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { min-height: 44px; border-radius: 7px; font: inherit; font-weight: 600; color: #f8edd7; border: 1px solid #68877c; background: #23413d; }
+  .submit { color: #192322; background: #f1c17a; border-color: #f1c17a; }
+  .nav { margin-top: 8px; }
+  small { color: #dbd0b3; }
+  @media(max-width: 620px) { body { padding: 10px; } main { padding: 14px; } .scene { margin-bottom: 15px; } section { grid-template-columns: minmax(0,1fr); gap: 8px; } article, aside { padding: 14px; } }
+</style>
+<main>
+  <p class="scene">末班交接 · 值班室</p>
+  <section aria-label="核对证词">
+    <article><h1><span>沈岚 · 第 2 / 2 句</span>交接簿到晚上九点仍是空白。</h1></article>
+    <aside>
+      <h2>本句操作</h2>
+      <div class="actions"><button>追问</button><button class="submit">出示证物</button></div>
+      <div class="actions nav"><button>← 上一句</button></div>
+    </aside>
+  </section>
+</main>
+</html>

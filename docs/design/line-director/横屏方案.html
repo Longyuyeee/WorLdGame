@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>对白联排 · 时间轴横屏设计</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 "Microsoft YaHei",sans-serif;color:#223449;background:#8e919f;display:grid;height:100vh;place-content:center}
+article{background:white;width:min(1080px,96vw);border-radius:16px;overflow:hidden;box-shadow:0 18px 60px #31303e42}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header,footer{padding:15px 22px;background:#f6f3fb}
+h1,h2,p{margin:0}h1{font-size:21px}h2{font-size:19px}small{color:#516480;font-size:13px}main{display:grid;grid-template-columns:34% 1fr;height:460px}
+aside{padding:16px;background:#f5f7fb;border-right:1px solid #dbe1ed}button,.box{padding:7px 12px;background:white;border:1px solid #d5ddea;border-radius:8px;color:inherit;font:inherit}
+.active{background:#724fa0;color:white}.item{margin-top:10px;padding:10px 12px;border:1px solid #dae1ee;border-radius:10px;background:white}
+.item.selected{border-color:#7352ad;background:#efe9fb;outline:2px solid #a597dd;outline-offset:2px}
+.item p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:310px;font-size:14px}i{color:#24765e;font:13px sans-serif}.warn{color:#975216}
+section{padding:22px 26px}section p{margin:10px 0 18px}section .row>*{flex:1}section .row{margin:16px 0}section .box{margin-top:4px;display:flex;justify-content:space-between}section strong{color:#68439a}
+</style>
+<article><header><div><h1>对白联排</h1><small>值班室开场　·　按说话人核对本场立绘与口型</small></div><button>取消</button></header>
+<main><aside><div class="row"><b>5 句对白</b><small>2 句待核对</small></div>
+<div class="item selected"><div class="row"><b>03　林夏</b><i>随字显示</i></div><p>沈岚，先别着急。我们只要把两件事弄清楚。</p></div>
+<div class="item"><div class="row"><b>04　沈岚</b><i>随字显示</i></div><p>我记得那时站台上还在下雨。</p></div>
+<div class="item"><div class="row"><b>05　林夏</b><i class="warn">未绑定</i></div><p>那就从你看到的时间说起吧。</p></div>
+<div class="item"><div class="row"><b>06　沈岚</b><i class="warn">未绑定</i></div><p>我记得很清楚，末班车进站以后我才签字。</p></div>
+<div class="item"><div class="row"><b>07　林夏</b><i>随字显示</i></div><p>我先看看左边桌上的红皮登记簿。</p></div></aside>
+<section><h2>第 3 句　林夏</h2><p>沈岚，先别着急。我们只要把两件事弄清楚。第一件是你把名字签在交接簿上的时间，第二件是末班列车越过站台信号灯的时间。两边的记录都在，今晚就能查清楚。</p>
+<strong>林夏 · 随字显示</strong>　<small>沈岚保持原姿态</small>
+<div class="row"><div>在场位置<div class="box">左侧 · 林夏<span>⌄</span></div></div><div>立绘与表情<div class="box">林夏 · 案台陈述<span>⌄</span></div></div></div>
+<div class="row"><div>横向位置（%）<div class="box">32</div></div><div>纵向位置（%）<div class="box">100</div></div><div>人物大小<div class="box">1.72</div></div><div>句前动作<div class="box">点头<span>⌄</span></div></div></div>
+<small>更换立绘会延续到下一次换人或退场。只调整选中的位置。</small>
+<div class="row"><button>本句前退场</button><button>还原本句</button><button>下一句待核对</button></div></section></main>
+<footer><small>先带回时间轴，可撤销、静音试看，再统一应用。</small><div><button>静音试看本句</button> <button class="active">带回时间轴</button></div></footer></article></html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 调查进度</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; padding:clamp(16px,4vw,48px); background:#101b1b; color:#fff2db; font:17px/1.5 system-ui,'Microsoft YaHei',sans-serif; }
+  main { max-width:1090px; margin:auto; }
+  h1,h2,h3,p { margin:0; } h1 { font-size:24px; margin-bottom:16px; } h2 { font-size:23px; } h3 { font-size:16px; }
+  .room { display:grid; grid-template-columns:1.65fr 1fr; align-items:start; gap:18px; }
+  button { font:inherit; min-height:44px; border-radius:8px; padding:7px 14px; border:1px solid #ad9c74; background:#293c36; color:inherit; }
+  .map { aspect-ratio:16/9; position:relative; background:linear-gradient(152deg,#4b514a,#1f3538 65%,#182828); border:1px solid #716e59; border-radius:12px; margin-top:9px; }
+  .map button { position:absolute; left:9%; top:50%; background:#20392f; }
+  .rail { display:grid; gap:10px; }
+  .panel { padding:16px; background:#182d29; border:1px solid #726f58; border-radius:12px; }
+  .panel p { margin-top:5px; color:#ddd4c2; }
+  header { display:flex; justify-content:space-between; align-items:center; }
+  ul { list-style:none; padding:0; margin:8px 0 0; }
+  li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; border-top:1px solid #4d5b50; padding-block:8px; }
+  small { display:block; color:#dccfb1; }
+  .done { color:#b9ecd1; }
+  .gate { text-align:start; border-color:#716e59; color:#dccfb1; background:#253631; }
+  .gate small { font-size:13px; }
+  @media(max-width:730px) { .room { grid-template-columns:1fr; } }
+</style>
+<main>
+  <h1>末班交接 · 调查进度</h1>
+  <div class="room">
+    <section aria-label="站台现场">
+      <button>移动</button> <button>证物册</button>
+      <div class="map"><button>进站记录 · 已收录</button></div>
+    </section>
+    <section class="rail" aria-label="位置与任务">
+      <div class="panel"><h2>站台</h2><p>查清沈岚签字和末班车到站的先后。</p></div>
+      <section class="panel">
+        <header><h3>核对前要收集</h3><span>1 / 2</span></header>
+        <ul>
+          <li><span>值班登记簿<small>值班室 · 左侧桌面</small></span><small>待收集</small></li>
+          <li><span>末班车进站记录<small>站台 · 长椅旁</small></span><small class="done">✓ 已收集</small></li>
+        </ul>
+      </section>
+      <button class="gate" disabled>找沈岚核对<small>先收齐两份记录。</small></button>
+    </section>
+  </div>
+</main>
+</html>

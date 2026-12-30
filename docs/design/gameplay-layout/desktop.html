@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>玩法页面布局</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:36px;background:#e8edf3;color:#243149;font:15px/1.5 "Microsoft YaHei UI",sans-serif}main{max-width:1160px;margin:auto;background:#fff;border:1px solid #cbd4e0;border-radius:16px;overflow:hidden}header,footer{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid #e1e7ef}footer{justify-content:end;gap:12px;border-bottom:0;border-top:1px solid #e1e7ef}h1,h2,p{margin:0}h1{font-size:22px}h2{font-size:17px}small,p{color:#52617b}button,select{font:inherit;color:inherit;background:#fff;border:1px solid #cbd4e0;border-radius:8px;min-height:40px;padding:5px 12px}.primary,button[aria-pressed=true]{color:white;background:#5145b9;border-color:#5145b9}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding:20px 24px}.bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}.board{background:#172923;border:1px solid #638275;color:#f6e8cc;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;border-radius:12px;padding:16px}.board button{min-width:0;background:#273d34;color:inherit;border:1px solid #8e9e80;text-align:start;overflow-wrap:anywhere}.board .map{position:relative;grid-column:span 12;padding:0;overflow:hidden;display:grid;border:2px solid #f1c672}.map img{width:100%;height:190px;object-fit:cover;object-position:center 56%;filter:brightness(.8)}.map strong{position:absolute;bottom:10px;left:12px;padding:4px 9px;background:#172923;border-radius:5px}.board .title,.board .pan{grid-column:span 8}.board .return,.board .views,.board .tools{grid-column:span 4}.board .views{grid-column:span 12}.side{padding:15px;border:1px solid #d8e0eb;border-radius:12px;align-self:start;display:grid;gap:12px}.side label{display:grid;gap:4px}.side div{display:flex;gap:8px;flex-wrap:wrap}.side button{flex:1}@media(max-width:780px){body{padding:12px}.workspace{grid-template-columns:1fr;gap:12px;padding:12px}.board button{grid-column:1/-1!important}header,footer{padding:12px}}
+</style>
+<main>
+<header><div><h1>现场调查布局</h1><small>页面工作台 · 玩法页面</small></div><button>关闭</button></header>
+<div class="workspace"><section><div class="bar"><button aria-pressed="true">横屏</button><button>手机</button></div>
+<div class="board">
+<button class="title">地点标题 · 值班室</button><button class="return">返回现场</button>
+<button class="views">视角切换 · 主视角 / 登记簿近景</button>
+<button class="map"><img src="../../../assets/mail-showcase/duty-office.png" alt=""><strong>调查画面</strong></button>
+<button class="pan">横向观察 · ◀ ━━━━━ ▶</button><button class="tools">热点提示</button>
+</div></section><aside class="side"><h2>调查画面</h2><p>拖动区域可以换位置。可用下方按钮调整顺序。</p>
+<label>占用宽度<select><option>12 / 12</option></select></label><div><button>往前移</button><button>往后移</button></div>
+<label>区域对齐<select><option>填满</option></select></label><button>恢复该设备的默认布局</button></aside></div>
+<footer><button>取消</button><button class="primary">采用布局</button></footer>
+</main>
+</html>

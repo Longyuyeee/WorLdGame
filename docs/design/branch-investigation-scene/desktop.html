@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>值班室 · 现场调查设计</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; color: #faf0de; background: #102022; font: 16px/1.55 system-ui,'Microsoft YaHei',sans-serif; }
+  main { max-width: 1080px; margin: auto; }
+  h1,h2,p { margin: 0; } h1 { font-size: 22px; } h2 { font-size: 17px; }
+  .room { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); align-items: start; gap: 16px; }
+  .map { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; border: 1px solid #827b5a; overflow: hidden; background: radial-gradient(ellipse at 28% 75%,#987245,#32423b 55%,#17302f); }
+  .map button { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%,-50%); }
+  .panel { border: 1px solid #827b5a; background: #183433; border-radius: 12px; padding: 18px; }
+  .panel p { margin-block: 7px 13px; color: #e2d8c2; }
+  button { min-height: 44px; padding: 7px 13px; border-radius: 8px; font: 650 14px system-ui,sans-serif; border: 1px solid #d8b679; background: #f0c382; color: #1a2d29; }
+  .second { background: #23473e; color: #fff0d6; }
+  .author { color: #253243; background: #f5f7fc; margin-top: 28px; }
+  .author p { color: #526078; }
+  @media(max-width: 720px) { body {padding:12px} .room {grid-template-columns:minmax(0,1fr)} }
+</style>
+<main>
+  <div class="room" aria-label="玩家调查界面">
+    <div class="map" aria-label="值班室场景">
+      <button style="--x:34%;--y:68%">值班登记簿</button>
+      <button class="second" style="--x:18%;--y:34%">值班室钥匙</button>
+    </div>
+    <section class="panel"><h1>值班室</h1><p>点图上的物件查看。先找到有签字的交接记录，再去问沈岚。</p></section>
+  </div>
+  <section class="panel author"><h2>作者配置调查画面</h2><p>给当前分支选插画。切换要编辑的选项，再点击插画放置位置。选项的剧情条件和去向继续生效。</p></section>
+</main>
+</html>

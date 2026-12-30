@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>现场按钮 · 页面工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b19;color:#fff5dc;font:16px/1.55 "Microsoft YaHei UI",sans-serif;padding:34px}h1{font-size:32px;margin:0 0 8px}p{margin:0 0 24px;color:#b7c4b8}h2{font-size:20px;margin:0 0 12px}h3{margin:0 0 10px;font-size:17px}.boards{display:grid;grid-template-columns:1fr 1.33fr;gap:24px}.panel{background:#fbfcff;color:#192338;border:1px solid #e0e5ee;border-radius:15px;overflow:hidden}.head,.foot{padding:18px 20px;border-bottom:1px solid #e0e5ee}.head strong{display:block;font-size:21px}.head small,.card small,.panel small{color:#52627a}.rows{padding:16px;display:grid;gap:12px}.card{padding:14px;border:1px solid #d7dceb;border-radius:10px}.card.on{border-color:#675bee;background:#f4f1ff}.card b,.card small{display:block}.foot{border-bottom:0;border-top:1px solid #e0e5ee;display:flex;justify-content:flex-end;gap:8px}.select{padding:8px 14px;border:1px solid #cdd4e3;border-radius:8px}.primary{background:#5f52e3;color:white;border-color:#5f52e3}.stage{position:relative;background:#192b25;border:1px solid #746647;border-radius:16px;min-height:325px;padding:23px 20px 22px;display:grid;grid-template-columns:1fr 122px;gap:20px;align-items:start}.picture{height:184px;background:linear-gradient(145deg,#365446,#0b1714 80%);border:1px solid #655738;display:grid;place-items:center;border-radius:10px;color:#bcbf9f;letter-spacing:3px}.stage-nav,.mobile-nav{display:grid;gap:8px}.key{font-size:14px;padding:8px 11px;border:1px solid #7b7157;border-radius:8px;background:#263932;color:#fff3d3}.key.on{border-color:#d7ae60;background:#433b27}.mobile{margin-top:16px;background:#1b2925;border:1px solid #524d3e;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}.mobile-nav{display:flex;flex-wrap:wrap}.sub{margin:13px 0 0;font-size:14px;color:#c0b99e}
+@media(max-width:850px){body{padding:20px}.boards{grid-template-columns:1fr}}
+</style>
+<body>
+<h1>把现场命令绑定到自己的按钮</h1>
+<p>页面工作台 · 阅读对白 · 内容与动作</p>
+<div class="boards">
+<section>
+<h2>作者设置</h2>
+<div class="panel">
+<div class="head"><strong>绑定按钮动作</strong><small>阅读 · 台区路线</small></div>
+<div class="rows">
+<h3>调查玩法</h3>
+<div class="card on"><b>◉ 打开现场移动</b><small>读取当前位置的直达路线，沿用该地点的进入条件。</small></div>
+<div class="card"><b>○ 打开现场交谈</b><small>读取当前位置的话题和已交谈状态。</small></div>
+</div>
+<div class="foot"><span class="select">取消</span><span class="select primary">应用绑定</span></div>
+</div>
+</section>
+<section>
+<h2>试玩 · 桌面横屏</h2>
+<div class="stage"><div><div class="picture">钟楼邮局 · 营业厅</div><p class="sub">椅上搁着一本维修手册。窗外的报时灯已经亮了。</p><p class="sub">查看营业厅　·　值班手记</p></div><div class="stage-nav"><span class="key on">台区路线</span><span class="key">问问沈岚</span></div></div>
+<div class="mobile"><strong>手机 · 现场操作区</strong><div class="mobile-nav"><span class="key">查看营业厅</span><span class="key on">台区路线</span><span class="key">问问沈岚</span></div></div>
+</section>
+</div>
+</body>
+</html>

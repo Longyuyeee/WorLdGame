@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 声音触发清除</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px;background:#151e27;color:#263246;font:15px/1.5 system-ui,sans-serif}main{max-width:1140px;margin:auto}h1{margin:0 0 16px;color:#f4eee2}h2,p{margin:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}article{background:#fafbfe;border:1px solid #a7b4c9;border-radius:12px;overflow:hidden}header,footer{padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #d7e0ed}footer{border:0;border-top:1px solid #d7e0ed;justify-content:flex-end}.body{display:grid;gap:12px;padding:16px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:grid;gap:4px}button,input,select{min-height:38px;padding:6px 9px;border:1px solid #aebad0;border-radius:7px;background:transparent;color:inherit;font:inherit}.toggle{display:flex;gap:8px;align-items:center}.toggle input{min-height:0}.note{font-size:13px;color:#4c5e76}.cta{background:#6952cc;color:#fff;border-color:#6952cc}.player{background:#18312f;color:#f8eed7;border-color:#99815a}.player header,.player footer,.player button{border-color:#99815a}.plate{position:relative;aspect-ratio:1.8;display:grid;place-items:center;background:linear-gradient(135deg,#dbab76,#865d41);border:1px solid #b58959;box-shadow:inset 0 0 0 9px #654631;border-radius:10px}.plate span{display:grid;place-items:center;width:66%;height:46%;background:linear-gradient(104deg,#513a2d 27%,#4f9189 27%);font:700 23px monospace;color:#ffe4ae}.microphone{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px;border:1px solid #537773;border-radius:8px}.microphone p{font-size:13px;color:#b9e4d7}.player .cta{background:#e5b67b;color:#173332}@media(max-width:790px){body{padding:14px}.grid,.fields{grid-template-columns:1fr}}
+</style>
+<main><h1>末班交接 · 声音触发清除</h1><div class="grid">
+<article><header><div><h2>表面操作流程</h2><small>维修记录 · 仪表指针</small></div><button>关闭</button></header>
+<div class="body"><label>清除方式<select><option>按按钮清除</option></select></label><label class="toggle"><input type="checkbox" checked>允许麦克风触发</label>
+<div class="fields"><label>触发音量（%）<input value="7"></label><label>持续时间（毫秒）<input value="320"></label></div>
+<p class="note">声音达到门槛会清除一批。停顿后可再次触发，玩家随时可使用清除按钮。</p></div><footer><button>取消</button><button class="cta">采用流程</button></footer></article>
+<article class="player"><header><div><h2>清除覆盖层</h2><p>仪表指针 · 校准片</p></div><button>返回选物</button></header>
+<div class="body"><p>吹气或按下风球，分批清除显影层。</p><div class="plate"><span>NIGH</span></div><p>已清除 25% · 需要 62%</p>
+<div class="microphone"><button>关闭麦克风</button><p>正在监听。发出声音后停顿，可继续清除。</p></div></div><footer><button class="cta">吹开一层</button></footer></article>
+</div></main>
+</html>

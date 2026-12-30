@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>按钮绑定剧情选项 · 设计图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9edf1;color:#182334;font:16px "Microsoft Yahei",sans-serif}main{padding:56px 70px}h1{margin:0 0 26px;font-size:32px}h2{margin:0;font-size:20px}p,small{line-height:1.65}main>div{display:grid;grid-template-columns:520px 1fr;gap:30px}.dialog,.game{border-radius:20px;overflow:hidden}.dialog{background:white;border:1px solid #d5dde8}.dialog header,.dialog section,.dialog footer{padding:19px 24px}.dialog header{border-bottom:1px solid #e2e7ef}.dialog header small{color:#556579}.dialog section{display:grid;gap:11px}.dialog label{display:grid;gap:5px;font-weight:600}.dialog select,button{font:inherit;border:1px solid #9aacc1;border-radius:7px;padding:9px 11px}.dialog select{background:#f7f9fc}.dialog section p{margin:0;color:#435268;font-size:14px}.saved{border:1px solid #dae1eb;border-radius:8px;padding:9px 11px;display:flex;align-items:center;justify-content:space-between}.dialog footer{display:flex;justify-content:flex-end;gap:12px;border-top:1px solid #e2e7ef}.dialog button{color:#1e2940;background:white}.dialog button.primary{background:#483db0;border-color:#483db0;color:white}.game{background:#1d2e32;color:#faf4e7;padding:28px}.game h2{margin:0 0 22px}.stage{position:relative;min-height:420px;padding:32px;background:linear-gradient(145deg,#233e44,#172725 55%);border:1px solid #587575;border-radius:12px}.stage aside{position:absolute;top:37px;right:24px;display:flex;gap:10px;flex-wrap:wrap}.stage button{background:#284847;color:#fff0d1;border-color:#cbb98e;font-weight:600}.stage p{position:absolute;bottom:15px;inset-inline:24px;background:#132524;padding:12px 16px;border-radius:7px}
+</style>
+<main><h1>自由按钮承接剧情选项</h1><div>
+<section class="dialog"><header><h2>绑定剧情选项</h2><small>阅读页 · 去营业厅</small></header><section><label>剧情分支<select><option>调查地点 · 钟楼邮局</option></select></label><label>这个按钮执行的选项<select><option>营业厅</option></select></label><button>添加绑定</button><strong>已绑定选项</strong><div class="saved">调查地点 · 营业厅 <button>移除</button></div><div>☑ 只在命中绑定时显示</div><p>命中时使用按钮自己的位置与外观。按钮不可用时，玩家可在正常列表选择。</p></section><footer><button>取消</button><button class="primary">采用到页面草稿</button></footer></section>
+<section class="game"><h2>横屏试玩 · 夜班邮局</h2><div class="stage"><aside><button>去营业厅</button><button>值班手记</button></aside><p>要去哪里调查？</p></div></section>
+</div></main>
+</html>

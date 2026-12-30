@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>现场调查的多视角</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:30px;background:#edf0f6;color:#243552;font:16px/1.5 "Microsoft YaHei UI",sans-serif}main{max-width:1260px;margin:auto}h1{font-size:27px;margin:0 0 18px}h2{font-size:20px;margin:0}p{margin:4px 0 16px}small{color:#53647c}article{background:white;border:1px solid #d1dae9;border-radius:14px;overflow:hidden}.boards{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}header,footer{padding:14px 18px;border-bottom:1px solid #dde3ed}footer{border-bottom:0;border-top:1px solid #dde3ed;display:flex;justify-content:flex-end}.inside{padding:16px 18px}.row,.fields,.views{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.fields>label{flex:1}.fields{margin:12px 0}input,button,select{font:inherit;border:1px solid #c9d2e2;border-radius:8px;background:#fff;color:inherit;padding:8px 11px}input{width:100%}label{display:grid;gap:4px}button.primary{background:#6758d8;border-color:#6758d8;color:#fff}.stage{position:relative;display:grid;place-items:center;min-height:180px;background:linear-gradient(140deg,#684739,#253735);border:1px solid #a58769;border-radius:10px;margin:12px 0;overflow:hidden;color:#ecdbbc}.stage::before{content:"";position:absolute;inset:8px;border:1px solid #d8be88a5;border-radius:6px;pointer-events:none}.marker{position:absolute;left:70%;top:43%;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#4b3a68;color:white;border:2px solid #f6e8c7}.dark{background:#152a25;color:#fff2d6;border-color:#927850}.dark header{border-color:#8f7956}.dark button{border-color:#9c8159;background:#233a31;color:inherit}.dark button.active{background:#423723;border-color:#e6bd76}.notes{margin:12px 0 4px}.dark small{color:#dac9a6}@media(max-width:760px){body{padding:12px}.boards{grid-template-columns:1fr}}
+</style>
+<body><main><h1>在一个地点切换调查视角</h1>
+<div class="boards">
+<article><header><h2>布置现场调查点</h2><small>值班室</small></header><div class="inside">
+<div class="row"><label>调查视角<select><option>登记簿近景</option></select></label><button>添加视角</button></div>
+<div class="fields"><label>视角名称<input value="登记簿近景"></label><label>视角图片<select><option>红布登记簿</option></select></label></div>
+<label>调查动作<select><option>翻开登记簿 · 进出登记</option></select></label>
+<div class="stage">登记簿近景<span class="marker">1</span></div>
+<small>在当前视角放置，调查点会移动到这张图。</small></div><footer><button class="primary">采用调查点</button></footer></article>
+<article class="dark"><header><h2>值班室 · 现场调查</h2></header><div class="inside">
+<div class="views"><button>主视角</button><button class="active">登记簿近景</button></div>
+<div class="stage">登记簿近景<span class="marker">1</span></div>
+<div class="row"><small>移动指针找线索。</small><button>显示全部热点</button></div>
+</div></article></div></main></body></html>

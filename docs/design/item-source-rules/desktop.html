@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>领取规则</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:16px;background:#293548;color:#233046;font:15px/1.55 system-ui,sans-serif}main{width:min(980px,100%);background:#f4f6fb;border-radius:16px;overflow:hidden;box-shadow:0 24px 66px #0e172680}header,footer{padding:19px 24px;background:#fff}h1,h2,p{margin:0}h1{font-size:23px}h2{font-size:17px}small{color:#4e6076}.grid{padding:18px 24px;display:grid;grid-template-columns:1.1fr 1fr;gap:16px}.panel{background:#fff;border:1px solid #dce2ec;border-radius:12px;min-width:0;padding:15px;display:grid;gap:12px;align-content:start}label{display:grid;gap:4px}select,input,button{color:inherit;font:inherit;min-height:37px;background:white;border:1px solid #cbd5e4;border-radius:8px;padding:5px 10px;min-width:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.condition{display:grid;grid-template-columns:1.2fr .8fr .65fr;gap:6px}.actions{display:flex;flex-wrap:wrap;gap:7px}.receipt{display:grid;gap:4px;padding:12px;border:1px solid #f0d58e;border-radius:9px;background:#fff4d6;color:#60461a}footer{display:flex;justify-content:end;gap:8px;border-top:1px solid #dce2ec}.primary{background:#5942ab;border-color:#5942ab;color:white}@media(max-width:720px){.grid{grid-template-columns:1fr;padding:12px}.pair{gap:6px}header,footer{padding:12px}}
+</style>
+<main>
+<header><h1>领取规则</h1><small>补给饮品 · 救护站补给柜</small></header>
+<div class="grid">
+ <section class="panel"><h2>什么时候可以领</h2><div class="pair"><label>领取次数<select><option>每个周期一次</option></select></label><label>周期变量<select><option>救护站值班日</option></select></label></div><label>库存不足以装下时<select><option>等全部装得下再领</option></select></label><h2>领取条件</h2><div class="condition"><select aria-label="条件变量"><option>交接完成</option></select><select aria-label="比较方式"><option>等于</option></select><select aria-label="条件值"><option>是</option></select></div><div class="actions"><button>添加条件</button></div></section>
+ <section class="panel"><h2>领取试算</h2><div class="pair"><label>当前持有量<input value="2"></label><label>救护站值班日<input value="3"></label></div><label><span><input type="checkbox"> 模拟本周期已经领过</span></label><div class="receipt"><strong>库存空间不足</strong><span>持有 2 → 2 件 · 本周期仍可领取</span></div><small>试算只使用这里填写的状态。</small></section>
+</div>
+<footer><button>取消</button><button class="primary">采用领取规则</button></footer>
+</main>
+</html>

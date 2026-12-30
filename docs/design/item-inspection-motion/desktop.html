@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>末班交接 · 检查按钮动效</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10231e;color:#f1eada;font:15px "Microsoft YaHei",sans-serif}
+main{max-width:1440px;margin:auto;padding:36px}
+h1{margin:0 0 24px;font-size:26px}h2{font-size:16px}h3,p{margin:0}
+.panels{display:grid;grid-template-columns:1fr 1.12fr;gap:22px}
+.panel{padding:20px;border:1px solid #887756;border-radius:12px;background:#182e2a}
+.editor{background:#f8fafc;color:#26364a;border-color:#c8d3de}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #8d7f62;padding-bottom:12px;margin-bottom:16px}
+.editor header{border-color:#c8d3de}
+button,select,input{font:inherit;min-height:38px;padding:6px 12px;border:1px solid #8c7854;border-radius:7px;background:#213730;color:inherit}
+.editor :is(select,input,button){background:white;border-color:#c4cede}
+.editor button[aria-pressed=true]{border-color:#6654c9;background:#eeebfb}
+.tools,.states,.actions{display:flex;flex-wrap:wrap;gap:7px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:15px}
+label{display:grid;gap:5px;margin-bottom:12px}
+.preview,.note{border:1px solid #8d7c55;border-radius:8px;padding:12px}
+.preview{background:#e9eff6;border-color:#cad3e0}
+.preview h3{margin:0 0 12px;font-size:14px}
+.brass{background:#a8793e;color:#201807;border-color:#d3b171}
+.teal{background:#1f5250;color:#ebf5e8;border-color:#85b8a8}
+.editor .brass{background:#a8793e;color:#201807;border-color:#d3b171}.editor .teal{background:#1f5250;color:#ebf5e8;border-color:#85b8a8}
+.art{display:grid;place-items:center;aspect-ratio:1.1;background:linear-gradient(135deg,#8e603b,#4b2d22);border-radius:8px}
+.art span{display:grid;place-items:center;width:75%;height:68%;border:1px solid #a0774b;transform:rotate(-5deg);font-size:18px;color:#66462a;background:repeating-linear-gradient(#dec192 0 22px,#b28b5e 23px)}
+.note p{margin:7px 0 12px}.output{display:grid;gap:10px}.muted{font-size:13px;color:#586779}
+@media(max-width:800px){.panels{grid-template-columns:1fr}}
+</style>
+<main><h1>末班交接 · 检查按钮动效</h1>
+<div class="panels">
+<section><h2>作者设置</h2><article class="panel editor">
+<header><h3>道具册布局</h3><span>单个按钮</span></header>
+<div class="tools"><button aria-pressed="true">桌面</button><button>手机</button><button>外观</button><button>图标与贴图</button><button aria-pressed="true">动效</button></div>
+<div class="layout">
+<div class="preview"><h3>物证检查按钮</h3><div class="actions"><button>查看细节</button><button>返回道具</button><button>前一面</button><button>后一面</button><button class="brass">盖章入档</button><button class="teal">已入档</button></div></div>
+<div><label>当前按钮<select><optgroup label="物证检查"><option>已记录线索</option></optgroup></select></label>
+<label>成功提示动效<select><option>轻弹出现</option><option>柔和淡入</option></select></label><label>时长 420 毫秒<input type="range" min="100" max="900" value="420"></label><label>强度 55%<input type="range" value="55"></label>
+<div class="states"><button>播放动效</button></div>
+<p class="muted">记录成功时播放一次。</p>
+</div></div></article></section>
+<section><h2>玩家界面</h2><article class="panel">
+<header><h3>维修记录 · 查看细节</h3><button>返回道具</button></header>
+<div class="layout"><div class="note"><strong>交接签章</strong><p>签收时间与维修记录相符。</p><div class="output"><div><button class="brass">盖章入档</button></div><div><button class="teal" disabled>已入档</button></div></div></div>
+<div class="output"><div class="art"><span>交接登记</span></div><div class="actions"><button>前一面</button><button>后一面</button></div></div></div>
+</article></section></div></main>
+</html>

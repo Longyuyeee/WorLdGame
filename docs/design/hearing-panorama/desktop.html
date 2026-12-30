@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>末班交接 · 三席核对分镜</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:5vw;background:#111826;color:#f5f0e4;font:16px/1.5 "Microsoft YaHei",sans-serif}h1{font-size:30px;margin:0 0 4px}p{color:#bfd1df;margin:0 0 28px}main{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}figure{margin:0}section{aspect-ratio:16/9;position:relative;overflow:hidden;background:#65432d;border:1px solid #aa834f}svg{width:100%;height:100%}.dialogue{position:absolute;bottom:0;left:0;width:100%;height:28%;padding:7px 14px 3px;background:#111d32;color:white;font-size:clamp(10px,1.2vw,17px)}b{position:absolute;bottom:100%;left:5%;background:#21618a;padding:1px 10px;color:#fff;font-size:.85em}figcaption{margin-top:8px;color:#cedae3}form{margin-top:35px;background:#203044;border:1px solid #506179;padding:16px;width:min(570px,100%);border-radius:8px}label{display:block;margin:8px 0}input{width:100%;accent-color:#68b9de}small{display:flex;justify-content:space-between;color:#c1d2e4}
+</style>
+<h1>同一间听证室，三个发言位置</h1><p>先由复核员说明核对什么，转到证人席听证词。追问或出示时转向林夏，回答时回到沈岚。</p>
+<main id="shots"></main>
+<form><strong>背景构图</strong><label for="focus">横向取景</label><input id="focus" type="range" min="0" max="100" value="50"><small><span>最左</span><span>居中</span><span>最右</span></small></form>
+<h2>物件调查</h2><section style="max-width:620px;background:linear-gradient(140deg,#38352b,#725132 55%,#2b2724);color:white"><span style="position:absolute;left:20%;top:62%;font-size:24px">◉</span><span style="position:absolute;left:16%;top:48%;background:#241f17;border:1px solid #d1b57e;padding:3px 10px">值班登记簿</span><span style="position:absolute;left:74%;top:33%;font-size:24px">◉</span></section><p>进入现场时可见物件标记。指向或键盘聚焦后显示名称，点选后就地选择动作。</p>
+<script>
+const shots=[['林夏','登记簿上是 20:47。','左侧问询席 · 朝向证人','#334b60',120],['沈岚','末班车在 20:51 进站。','中央证人席 · 正面作证','#554130',200],['复核员','我们只核对一件事。','右侧复核席 · 主持与提问','#312d35',265]];
+for(const [name,line,caption,color,x] of shots)document.getElementById('shots').insertAdjacentHTML('beforeend','<figure><section><svg viewBox="0 0 400 225"><rect width="400" height="225" fill="'+color+'"/><path d="M0 50H400 M0 145H400 M44 0V150 M350 0V150" stroke="#bc995f" stroke-width="7"/><ellipse cx="'+x+'" cy="66" rx="24" ry="30" fill="#dcc0a0"/><path d="M'+(x-58)+' 172 Q'+(x-54)+' 94 '+x+' 92 Q'+(x+53)+' 94 '+(x+58)+' 172" fill="#243346"/></svg><div class="dialogue"><b>'+name+'</b>'+line+'</div></section><figcaption>'+caption+'</figcaption></figure>')
+</script></html>

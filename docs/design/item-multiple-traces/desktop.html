@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 多处痕迹</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:30px;background:#141d26;color:#1d2b3d;font:15px/1.5 system-ui,sans-serif}main{max-width:1280px;margin:auto}h1{margin:0 0 18px;color:#f8efe0}h2,p{margin:0}.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start}article{background:#fafbfe;border:1px solid #aab4c6;border-radius:12px;overflow:hidden}header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid #dce3ed}footer{justify-content:flex-end;border-bottom:0;border-top:1px solid #dce3ed}.body{display:grid;gap:12px;padding:16px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.editor{display:grid;gap:12px;grid-template-columns:1.25fr 1fr}label{display:grid;gap:4px}button,select,input{min-height:36px;font:inherit;color:inherit;border:1px solid #bac6d6;border-radius:7px;padding:5px 10px;background:transparent}.selected,.cta{background:#6a54d0;color:#fff}.plate{position:relative;aspect-ratio:4/3;border-radius:9px;border:1px solid #ad8559;background:linear-gradient(150deg,#deaa71,#956642 85%);box-shadow:inset 0 0 0 9px #54382d;display:grid;place-items:center;overflow:hidden}.plate b{background:#372a23;color:#efcf9e;padding:10% 13%;font:700 clamp(18px,2vw,28px) monospace}.target{position:absolute;display:grid;place-items:center;width:17%;height:17%;border:2px dashed #b388ff;background:#8156ba4d;color:#fff5e4;font-weight:bold}.t1{left:58%;top:43%;border-color:#ffe1a1;background:#b17e3766}.t2{left:33%;top:57%}.hint{font-size:13px;color:#536378}.player{color:#f8edd6;background:#18312e;border-color:#97784e}.player header,.player footer{border-color:#97784e}.player .body{gap:10px}.player button{border-color:#ac8b5d}.player .cta{background:#e6b773;color:#203834}.pin{position:absolute;left:66%;top:52%;width:30px;height:30px;border-radius:50%;background:#183e3a;border:2px solid #93d9c6;display:grid;place-items:center}.progress{display:flex;gap:12px;align-items:center}.progress strong{color:#ace4d2}.info{color:#e2ca9e}@media(max-width:860px){body{padding:16px}.grid,.editor{grid-template-columns:1fr}}
+</style>
+<main><h1>末班交接 · 多处痕迹</h1><div class="grid">
+<article><header><div><h2>定位正确痕迹</h2><p class="hint">维修记录 · 仪表指针</p></div><button>关闭</button></header>
+<div class="body"><div class="row"><label>确认顺序<select><option>按列表顺序</option></select></label></div>
+<div class="row"><button class="selected">1 · 批号末尾</button><button>2 · 校准印记</button><button>＋ 添加痕迹</button></div>
+<div class="editor"><div class="plate"><b>NIGHT–07</b><span class="target t1">1</span><span class="target t2">2</span></div><div class="body" style="padding:0">
+<label>痕迹名称<input value="批号末尾"></label><div class="row"><button>上移</button><button>下移</button><button>移除痕迹</button></div>
+<label>选错痕迹时的提示<input value="先确认编号末尾的 07。"></label></div></div>
+<p class="hint">选中一处痕迹后在图上框选。各目标需要占用不同的格子。</p></div><footer><button>取消</button><button class="cta">采用痕迹</button></footer></article>
+<article class="player"><header><div><h2>定位痕迹</h2><p>仪表指针 · 校准片</p></div><button>返回选物</button></header><div class="body">
+<div class="plate"><b>NIGHT–07</b><span class="pin">1</span></div>
+<p>核对批号末尾和校准印记。</p><p class="progress"><strong>已确认 1 / 2</strong><span class="info">下一处 · 校准印记</span></p></div>
+<footer><button class="cta">核验刻印</button></footer></article>
+</div></main>
+</html>

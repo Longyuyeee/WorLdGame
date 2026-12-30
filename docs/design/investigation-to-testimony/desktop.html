@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>值班簿疑点 · 调查到盘问</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 26px; background: #102022; color: #fff0d6; font: 16px/1.55 system-ui,'Microsoft YaHei',sans-serif; }
+  main { display: grid; max-width: 1030px; margin: auto; gap: 16px; }
+  article { background: #183433; border: 1px solid #6f7761; border-radius: 12px; padding: 20px; }
+  h1,h2,p { margin: 0; } h1 { font-size: 22px; } h2 { font-size: 16px; }
+  small { display: block; color: #d9c8a9; margin-block: 3px 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; } .primary { background: #efc282; color: #1b2d29; }
+  button { font: 650 15px system-ui,sans-serif; min-height: 44px; padding: 8px 15px; border: 1px solid #927e5c; border-radius: 7px; background: #28514b; color: #fff1d7; }
+  .testimony { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 12px; }
+  .actions { display: grid; gap: 9px; } .actions button { flex: 1 1 auto; }
+  @media(max-width: 720px) { body { padding: 10px; } .testimony { grid-template-columns: minmax(0,1fr); } article { padding: 14px; } }
+</style>
+<main>
+  <article>
+    <h1>值班室 · 调查</h1>
+    <small>值班登记簿已收录。可以带它去核对交接时间。</small>
+    <div class="row"><button class="primary">开始盘问</button><button>查看门边的钥匙</button></div>
+  </article>
+  <section class="testimony" aria-label="盘问界面">
+    <article><small>沈岚 · 第 2 / 2 句</small><h1>晚上九点，值班登记簿上还没有签字。</h1></article>
+    <article class="actions">
+      <h2>本句操作</h2>
+      <div class="row"><button>追问</button><button class="primary">出示证物</button></div>
+      <div class="row"><button>← 上一句</button><button>查看证物</button></div>
+    </article>
+  </section>
+</main>
+</html>

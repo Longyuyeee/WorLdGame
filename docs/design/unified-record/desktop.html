@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 同册查阅与出示</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100vh; padding:clamp(12px,4vw,56px) 16px; color:#f5ecdb; font:15px/1.5 "Microsoft YaHei",sans-serif; background:linear-gradient(#091312c7,#0b1715d9), url("../../../assets/rain-story/station-night-v2.png") center/cover }
+  main { max-width:830px; margin:auto; padding:clamp(14px,2.5vw,28px); border:1px solid #b49d71; border-radius:14px; background:#172d29 }
+  h1,h2,p { margin:0 }
+  h1 { font-size:24px }
+  h2 { font-size:19px }
+  header,footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px }
+  button { min-height:42px; padding:7px 13px; color:inherit; font:inherit; border:1px solid #8b856d; border-radius:6px; background:#223b35 }
+  button[aria-pressed=true] { border-color:#e7be78; background:#423d2c }
+  button:disabled { opacity:.55 }
+  .quote { margin:10px 0 16px; padding:8px 11px; background:#253b33; border-inline-start:2px solid #edb97a }
+  nav { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0; border-block:1px solid #7b7258 }
+  .body { display:grid; grid-template-columns:minmax(150px,1fr) minmax(0,2fr); gap:18px; margin-top:16px }
+  .tile { display:grid; justify-items:center; align-content:center; gap:6px; min-height:125px }
+  .tile img { width:68px; height:68px; object-fit:contain; background:#304739 }
+  .tile small,.notice { color:#ead6af }
+  .detail { padding:13px; border:1px solid #5e7669; border-radius:8px }
+  footer { margin-top:16px; padding-top:12px; border-top:1px solid #7b7258 }
+  @media(max-width:560px) { .body { grid-template-columns:1fr } }
+</style>
+<main>
+  <header><h1>证物册</h1><button>返回证词</button></header>
+  <div class="quote"><small>沈岚 · 第 2 / 2 句 · 核对机会 3 / 3</small><p>末班车到站后，我才在值班登记簿上签字。</p></div>
+  <nav><button>证物</button><button aria-pressed="true">人物档案</button></nav>
+  <div class="body">
+    <button class="tile" aria-pressed="true"><img src="../../../assets/mail-showcase/postmaster.png" alt=""><strong>沈岚</strong><small>仅供查阅</small></button>
+    <div class="detail"><small>夜班站务员</small><h2>沈岚</h2><p>负责值班室交接。列车到站时间由站台值勤组另行记录。</p></div>
+  </div>
+  <footer><p class="notice">可以查阅这份资料，核对本句需要出示一份记录。</p><button disabled>确认出示</button></footer>
+</main>
+</html>

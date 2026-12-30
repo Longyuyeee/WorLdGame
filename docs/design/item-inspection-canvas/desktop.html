@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>末班交接 · 道具检查自由画布</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0e221e;color:#f3ebd9;font:15px "Microsoft YaHei",sans-serif}
+main{max-width:1440px;margin:auto;padding:30px}
+h1{margin:0 0 16px;font-size:26px}
+h2{margin:0 0 8px;font-size:16px}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.panel{min-width:0;padding:16px;background:#18312e;border:1px solid #8d7b58;border-radius:12px}
+.editor{background:#fafaff;color:#243149;border-color:#c9d1e2}
+header{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #87816a}
+.editor header{border-color:#d6dceb}
+.tools{display:flex;gap:6px;margin:10px 0}
+button,select,input{font:inherit;padding:6px 10px;border:1px solid #a59572;border-radius:7px;background:#233e37;color:inherit}
+.editor :is(button,select,input){background:white;border-color:#c3cbe0}
+.editor button.selected{background:#ede9ff;border-color:#7664db}
+.work{display:grid;grid-template-columns:1fr 164px;gap:12px;margin-top:10px}
+.canvas{position:relative;height:374px;background:#122724;border:1px solid #786948;border-radius:8px}
+.canvas>*{position:absolute;display:grid;place-items:center;text-align:center;overflow:hidden}
+.editor .canvas{height:360px;background:#edf1f9;border-color:#c6d1e2}
+.editor .canvas>*{background:#fafaff;border:1px dashed #7d8ba5;border-radius:6px;font-size:13px}
+.art{left:3%;top:3%;width:61%;height:58%;border-radius:7px;background:linear-gradient(145deg,#8e5a34,#51321e)}
+.paper{padding:34px 20px;background:repeating-linear-gradient(#e1bb82 0 22px,#b88d5f 23px);color:#593e27;transform:rotate(-6deg);box-shadow:3px 5px 12px #311e16}
+.details{left:68%;top:3%;width:29%;height:69%;align-content:start;justify-items:start;padding:12px;line-height:1.65;font-size:13px;border:1px solid #887759;border-radius:7px}
+.previous{left:3%;top:64%;width:19%;height:10%}
+.angle{left:25%;top:64%;width:20%;height:10%}
+.next{left:47%;top:64%;width:17%;height:10%}
+.zoom{left:3%;top:78%;width:61%;height:10%}
+.record{left:68%;top:78%;width:29%;height:12%;background:#d3aa67;color:#2e2111}
+.fields{display:grid;align-content:start;gap:8px}
+.fields label{display:grid;gap:4px;font-size:13px}
+.fields input,.fields select{width:100%}
+.note{font-size:13px;line-height:1.45}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<h1>末班交接 · 检查窗自由画布</h1>
+<div class="grid">
+<section><h2>作者设置</h2><article class="panel editor">
+<header><strong>插画检查点</strong><button>关闭</button></header>
+<div class="tools"><button>插画与检查点</button><button>窗口布局</button><button class="selected">自由画布</button></div>
+<div class="tools"><button class="selected">宽屏画布</button><button>窄屏画布</button></div>
+<div class="work"><div class="canvas"><div class="art">检查插画</div><div class="details">检查点与说明</div><button class="previous selected">上一面</button><div class="angle">观察角度</div><button class="next">下一面</button><div class="zoom">缩放工具</div><button class="record">记录线索</button></div>
+<div class="fields"><label>窗口布局<select><option>自由摆放</option></select></label><label>当前区域<select><option>上一面</option></select></label><label>左边距（%）<input value="3"></label><label>上边距（%）<input value="64"></label><label>宽度（%）<input value="19"></label><label>高度（%）<input value="10"></label></div></div>
+</article></section>
+<section><h2>玩家检查窗口</h2><article class="panel">
+<header><strong>维修记录 · 查看细节</strong><button>回到道具册</button></header>
+<p class="note"> </p>
+<div class="canvas"><div class="art"><span class="paper">末班交接登记</span></div><div class="details"><strong>交接签章</strong><p>签收时间与维修记录相符。</p></div><button class="previous">前一面</button><div class="angle">3 / 3 · 登记簿</div><button class="next">后一面</button><button class="zoom">−　100%　＋　适合窗口</button><button class="record">盖章入档</button></div>
+</article></section>
+</div></main>
+</html>

@@ -1,0 +1,567 @@
+{
+  "editor": "Bquh1vF6",
+  "files": [
+    [
+      "dist/web-final-check/末班交接.html",
+      29970316,
+      "afb05bf80dc8149a79fbadd444105e7d712cab71768ec95bf0dd9567d4aebfa5"
+    ],
+    [
+      "dist/web-final-check/末班交接-观察表.html",
+      9263,
+      "be39f1447009ead073f789611616278ffacc1ebd747bca3fda903781b5a5e421"
+    ],
+    [
+      "dist/web-final-check/末班交接-首次试玩.zip",
+      21125515,
+      "ac9cc32bcefb43cb423835bfe563afc5d62152028db79afcf09c06d6eb886fb5"
+    ],
+    [
+      "evidence/web-first-trial/末班交接.zip",
+      18503613,
+      "78103217c581e5213eb4cde5a3e99c67b34e091cd84c0ec4bf8806751e580b78"
+    ],
+    [
+      "dist/web-final-check/潮汐线索.html",
+      24800324,
+      "71bc61466b925b7a3e50975f11b1bc674de1de909ac740be489695c1ede18a20"
+    ],
+    [
+      "dist/web-final-check/潮汐线索-观察表.html",
+      9251,
+      "fbf615a619d9ad0c2961f4e4da8a30b4cc26f5936bc0650a61a8350cee9e47da"
+    ],
+    [
+      "dist/web-final-check/潮汐线索-首次试玩.zip",
+      17260567,
+      "29b94871a99050afd48a3d413b7f28eeec8a574915b51769aa93a4a0891a0fa9"
+    ],
+    [
+      "evidence/web-reading-return/潮汐线索.zip",
+      16160301,
+      "f63eaef37d3ce9f29da247039589d4ed305691e813baa094d54ef85d2e66a28c"
+    ],
+    [
+      "dist/web-final-check/海岬夜班.html",
+      21505012,
+      "c3708b294364695441852c7a79eefc4ab9ef33cef2c40e926267e964a50a992a"
+    ],
+    [
+      "dist/web-final-check/海岬夜班-观察表.html",
+      9269,
+      "6e18099ddd4094ea8b6b202e6c21d5e808490d72ec067c8fb29b965f49e5f9eb"
+    ],
+    [
+      "dist/web-final-check/海岬夜班-首次试玩.zip",
+      14749567,
+      "347367b28ab62be1d9b47bc54cf2502b934ff50fb131a1c054e42fe4042ef222"
+    ],
+    [
+      "evidence/web-first-trial/海岬夜班.zip",
+      13807715,
+      "2c2aaf370375fb23398aad889e4ebb4ce8ac76c5c4e953f66ed14ace256bd84e"
+    ],
+    [
+      "dist/web-final-check/给明天的回信.html",
+      17510433,
+      "b51181c945763867716cd904cadff19e5bdecbbea09cb6e8c1043590bd7c92f6"
+    ],
+    [
+      "evidence/web-reading-return/给明天的回信.zip",
+      10711640,
+      "48a3c044ae4f5ca3ec541add2b88fa6546fbe6df349d117aa1b6940f53b4992d"
+    ]
+  ],
+  "projects": [
+    {
+      "title": "末班交接",
+      "projectId": "project_1e2aedd5ccc00657d6ed",
+      "version": "1.0.0",
+      "assets": [
+        {
+          "id": "arrival_log",
+          "mime": "image/png",
+          "length": 108092,
+          "digest": "9ac359bbc5264c1787daf0f571d4a5b6b210c8a004e5453b8f2c7b33706c3739",
+          "identical": true
+        },
+        {
+          "id": "asset_201",
+          "mime": "audio/wav",
+          "length": 66194,
+          "digest": "78c4a9d21f19861265c4ce8c8e3b56f4a8bdb0777515ec93a9e53facbb17b863",
+          "identical": true
+        },
+        {
+          "id": "asset_201_2",
+          "mime": "audio/wav",
+          "length": 524772,
+          "digest": "47d6db64822685757d97b85836ae5890602a41fa61adb5520defac54eaf6962a",
+          "identical": true
+        },
+        {
+          "id": "clerk_closed",
+          "mime": "image/png",
+          "length": 9201,
+          "digest": "0b65abcd5ad480c59a0bea62a7be448e26076d831a219388f9b90b4f35459526",
+          "identical": true
+        },
+        {
+          "id": "clerk_open",
+          "mime": "image/png",
+          "length": 9239,
+          "digest": "d13c7bc0c4f2e849ab7a70d39e0e4b28fde0f2ed9c99577372a26d8aeb4d5653",
+          "identical": true
+        },
+        {
+          "id": "duty_office",
+          "mime": "image/png",
+          "length": 2443433,
+          "digest": "ec8ddc3d38effebc8d2514061b5ca123443cf184d8104f6000f3364079053653",
+          "identical": true
+        },
+        {
+          "id": "hearing_room",
+          "mime": "image/png",
+          "length": 2361817,
+          "digest": "501d97901e60fd04032bf7d5322f56881518bc1c964da2d135701bdbd8e01bc0",
+          "identical": true
+        },
+        {
+          "id": "investigator_desk_contact",
+          "mime": "image/png",
+          "length": 726355,
+          "digest": "a15f4fd33017ab78822b92e4517c0f943bbe56007f881175ce8b9e72e1f001c1",
+          "identical": true
+        },
+        {
+          "id": "investigator_points",
+          "mime": "image/png",
+          "length": 1350171,
+          "digest": "d4aa929585864fed0b428fc12d5e96652e5430e2a2d6bb7fdfa40dbe20fbfe4c",
+          "identical": true
+        },
+        {
+          "id": "investigator_xia",
+          "mime": "image/png",
+          "length": 1809416,
+          "digest": "02ab310670cd897e865ebb590e66094b188c305ee61959e8b4160e6f30ba2e9a",
+          "identical": true
+        },
+        {
+          "id": "ledger_signature",
+          "mime": "image/png",
+          "length": 112700,
+          "digest": "eccb4c30647b804ec7321d51babe84b17223b06439daec7a9ff4c23668646ed8",
+          "identical": true
+        },
+        {
+          "id": "postmaster",
+          "mime": "image/png",
+          "length": 940491,
+          "digest": "26adba3d0904564bea96ffc70205fced78bb8ccc27a3823eba6a3103c6a76edd",
+          "identical": true
+        },
+        {
+          "id": "postmaster_speech",
+          "mime": "image/png",
+          "length": 940491,
+          "digest": "26adba3d0904564bea96ffc70205fced78bb8ccc27a3823eba6a3103c6a76edd",
+          "identical": true
+        },
+        {
+          "id": "postmaster_startled",
+          "mime": "image/png",
+          "length": 941072,
+          "digest": "0aeb0aff86545d31097db197ddde3bd3fe4dc609f381ba9d75938c9e3998da19",
+          "identical": true
+        },
+        {
+          "id": "postmaster_startled_speech",
+          "mime": "image/png",
+          "length": 1114935,
+          "digest": "5d85f83f0749dd1227a3971a5a598c68ef72bb46eb236f728e3bac674baf1e4e",
+          "identical": true
+        },
+        {
+          "id": "register",
+          "mime": "image/png",
+          "length": 1199648,
+          "digest": "cbe20fabf70e838a76a519f3a1c5b3cea5930175e2b050f2c3c52b030a5fe419",
+          "identical": true
+        },
+        {
+          "id": "review_officer",
+          "mime": "image/png",
+          "length": 634223,
+          "digest": "64662871f88579b411ccfcb0364d7c28415806680724f83bd2307d5b39e48389",
+          "identical": true
+        },
+        {
+          "id": "station_night_v2",
+          "mime": "image/png",
+          "length": 2534090,
+          "digest": "7b0aeee0aef6219584fef7833b6960ecb316bffa3b565ab13f847151068ba0bd",
+          "identical": true
+        },
+        {
+          "id": "title_mark",
+          "mime": "image/png",
+          "length": 172278,
+          "digest": "9f03970885185c245b2a89c5a426864c3284a064926ee3f27e209111063d8b2f",
+          "identical": true
+        },
+        {
+          "id": "xia_desk_raised",
+          "mime": "image/png",
+          "length": 1195255,
+          "digest": "c255f34a8e68ff8952036963e76d3c268954c86c0a2b235d6c69195e15d65388",
+          "identical": true
+        },
+        {
+          "id": "xia_desk_voice",
+          "mime": "image/png",
+          "length": 726355,
+          "digest": "a15f4fd33017ab78822b92e4517c0f943bbe56007f881175ce8b9e72e1f001c1",
+          "identical": true
+        },
+        {
+          "id": "xia_rest",
+          "mime": "image/png",
+          "length": 118,
+          "digest": "9adaced3ea5882026dbd45ce0e3aaf3835be50fda1be1d61aabeb09c40c07203",
+          "identical": true
+        },
+        {
+          "id": "xia_vowel",
+          "mime": "image/png",
+          "length": 501,
+          "digest": "91002a369a72242cb67a0643084a3fcb56ce910d15a9c87552a9e87a4ab7b6f4",
+          "identical": true
+        }
+      ]
+    },
+    {
+      "title": "潮汐线索",
+      "projectId": "project_dcc12dbe005005384393",
+      "version": "1.0.0",
+      "assets": [
+        {
+          "id": "base",
+          "mime": "image/png",
+          "length": 6595,
+          "digest": "dfe191607a73480411c005fe243ef60c2269f87c69dd748fa00af12ba1ea51d5",
+          "identical": true
+        },
+        {
+          "id": "disabled",
+          "mime": "image/png",
+          "length": 6315,
+          "digest": "98fac51888f60d83bf3663e35edde55ad2af2e27334c8203a9f493bb30fbb4c4",
+          "identical": true
+        },
+        {
+          "id": "duty_office",
+          "mime": "image/png",
+          "length": 2443433,
+          "digest": "ec8ddc3d38effebc8d2514061b5ca123443cf184d8104f6000f3364079053653",
+          "identical": true
+        },
+        {
+          "id": "hover",
+          "mime": "image/png",
+          "length": 6391,
+          "digest": "fb85c0df7863501bf60310311d3276263e478c933cb4697401f4c42ba5268f04",
+          "identical": true
+        },
+        {
+          "id": "icon",
+          "mime": "image/png",
+          "length": 4083,
+          "digest": "ac1cbc4e4b02834fce2f66328a19479cdaf2466892acfd0441bcf36359bd8525",
+          "identical": true
+        },
+        {
+          "id": "key",
+          "mime": "image/png",
+          "length": 1046750,
+          "digest": "a9cdd981c1823a67007dfcf270487144ddec187aa54ea59d89eb9d05d6948e61",
+          "identical": true
+        },
+        {
+          "id": "night_train",
+          "mime": "image/png",
+          "length": 1968450,
+          "digest": "6ef4b958c86328d5515b034a7060e5081430fcdc279536ceeaac43f15ce7f83b",
+          "identical": true
+        },
+        {
+          "id": "night_travel_theme",
+          "mime": "audio/wav",
+          "length": 1411244,
+          "digest": "d69d2e28ca0d7d547c27f32cbd49703ebc40ddf36b0224f56001f7d2a73bd16a",
+          "identical": true
+        },
+        {
+          "id": "phone",
+          "mime": "image/png",
+          "length": 6571,
+          "digest": "048838639f98223f590dad2b156066179baa875ab769b6c3f5bd95ace8d435c1",
+          "identical": true
+        },
+        {
+          "id": "postmaster",
+          "mime": "image/png",
+          "length": 1995340,
+          "digest": "d2983a19180006ff8ec432d201dee94828fe81acb049c83ff5f0a32501270557",
+          "identical": true
+        },
+        {
+          "id": "press",
+          "mime": "image/png",
+          "length": 7501,
+          "digest": "d6f76172d90a86e01b0a18f5af433a1c665fa189d850eea15a262aac74ecba6e",
+          "identical": true
+        },
+        {
+          "id": "register",
+          "mime": "image/png",
+          "length": 1199648,
+          "digest": "cbe20fabf70e838a76a519f3a1c5b3cea5930175e2b050f2c3c52b030a5fe419",
+          "identical": true
+        },
+        {
+          "id": "repair",
+          "mime": "image/png",
+          "length": 1175377,
+          "digest": "4250ec3db151d415f9202cd7b135985174b315527e920f1a3438289840de681d",
+          "identical": true
+        },
+        {
+          "id": "selected",
+          "mime": "image/png",
+          "length": 6453,
+          "digest": "291ae9d065412249b2f06e2b1cd9064b82465ed985282fe36b5205fcff00775a",
+          "identical": true
+        },
+        {
+          "id": "station_night_v2",
+          "mime": "image/png",
+          "length": 2534090,
+          "digest": "7b0aeee0aef6219584fef7833b6960ecb316bffa3b565ab13f847151068ba0bd",
+          "identical": true
+        },
+        {
+          "id": "waiting_room",
+          "mime": "image/png",
+          "length": 2308345,
+          "digest": "9a2a3bce8a89205a0ae6ac1cd22620dedae77bd519db5ec5c90b2302b55db47b",
+          "identical": true
+        }
+      ]
+    },
+    {
+      "title": "海岬夜班",
+      "projectId": "project_ae5b99977901d9febd27",
+      "version": "1.0.0",
+      "assets": [
+        {
+          "id": "cape_map",
+          "mime": "image/jpeg",
+          "length": 811237,
+          "digest": "0ddf9fd07135b6edb0170003063775880dfe637a8c1c56654b4e99dace4d96f9",
+          "identical": true
+        },
+        {
+          "id": "duty_office",
+          "mime": "image/png",
+          "length": 2443433,
+          "digest": "ec8ddc3d38effebc8d2514061b5ca123443cf184d8104f6000f3364079053653",
+          "identical": true
+        },
+        {
+          "id": "goods_badge",
+          "mime": "image/webp",
+          "length": 8890,
+          "digest": "da6627d8fc8638ac27c83552c6d6d1d70f7920513bd2769e268c4c7c667f9979",
+          "identical": true
+        },
+        {
+          "id": "goods_card",
+          "mime": "image/webp",
+          "length": 10516,
+          "digest": "65c4d6f10fc2ed6b3389c60eb9157cd75864b2143cb4ee8c8331276322a72b4a",
+          "identical": true
+        },
+        {
+          "id": "goods_envelope",
+          "mime": "image/webp",
+          "length": 4668,
+          "digest": "3564724152afb51a82619b6529bfed5355f86eaf37745b884bc3de48cdb5c68d",
+          "identical": true
+        },
+        {
+          "id": "goods_gloves",
+          "mime": "image/webp",
+          "length": 9408,
+          "digest": "e7b1a25da438b6946808334a428d014d6138b1381807e7f9be4e6f03fc5b2574",
+          "identical": true
+        },
+        {
+          "id": "goods_hot_tea",
+          "mime": "image/webp",
+          "length": 8954,
+          "digest": "604943042909b07755225d9c558bec07f3aed772a77cc093d1f480be7cd39f85",
+          "identical": true
+        },
+        {
+          "id": "goods_inkpad",
+          "mime": "image/webp",
+          "length": 8464,
+          "digest": "6b20982c3c4fecb59a38eb5e23a4ac5394284729f9ee0434956e9dbef016491b",
+          "identical": true
+        },
+        {
+          "id": "goods_map",
+          "mime": "image/webp",
+          "length": 13586,
+          "digest": "49e64c4268551a211b26e1090d748e7347316bfe9a46440e3776478449aae0ea",
+          "identical": true
+        },
+        {
+          "id": "goods_memo",
+          "mime": "image/webp",
+          "length": 6606,
+          "digest": "1d381797e4f6cee9235b398934650d8987262650e816ac120d3875147100fb46",
+          "identical": true
+        },
+        {
+          "id": "goods_pencil",
+          "mime": "image/webp",
+          "length": 3900,
+          "digest": "49b6507e28f6a08e0b7d67fa4c70d9676da1933e6231039cf8ac2db3214c207f",
+          "identical": true
+        },
+        {
+          "id": "goods_print",
+          "mime": "image/webp",
+          "length": 8570,
+          "digest": "528c890590818e1ee8e14744b2939617d94ee40e6a33d2aa43a0ab86bfe022a0",
+          "identical": true
+        },
+        {
+          "id": "goods_sleeve",
+          "mime": "image/webp",
+          "length": 7896,
+          "digest": "3490a61cd866bd1d86ed7487cb634ea012ef598ebce1c7586f7484ca610589e4",
+          "identical": true
+        },
+        {
+          "id": "goods_ticket_paper",
+          "mime": "image/webp",
+          "length": 3396,
+          "digest": "a83abc53dbd26b3c2bc6c2f458b90e9d0903a732e504771c14913941d4310f0a",
+          "identical": true
+        },
+        {
+          "id": "goods_twine",
+          "mime": "image/webp",
+          "length": 6226,
+          "digest": "d6359e43e29e29ef46686239776697ad0489e8b28bc1627a6c86aef1cf02d09b",
+          "identical": true
+        },
+        {
+          "id": "postmaster",
+          "mime": "image/png",
+          "length": 1995340,
+          "digest": "d2983a19180006ff8ec432d201dee94828fe81acb049c83ff5f0a32501270557",
+          "identical": true
+        },
+        {
+          "id": "review_officer",
+          "mime": "image/png",
+          "length": 1946805,
+          "digest": "d0431b3e293592d665b53b91d2ac72e5a7afc1c070c9c05dbc62c43d4338ab2f",
+          "identical": true
+        },
+        {
+          "id": "station_day",
+          "mime": "image/png",
+          "length": 3004142,
+          "digest": "49e0d7f4aedf5242a8c5001d3875ec3cae7836d5c73e57415db7f5fdaf627807",
+          "identical": true
+        },
+        {
+          "id": "station_night_v2",
+          "mime": "image/png",
+          "length": 2534090,
+          "digest": "7b0aeee0aef6219584fef7833b6960ecb316bffa3b565ab13f847151068ba0bd",
+          "identical": true
+        },
+        {
+          "id": "supply_clerk",
+          "mime": "image/png",
+          "length": 726355,
+          "digest": "a15f4fd33017ab78822b92e4517c0f943bbe56007f881175ce8b9e72e1f001c1",
+          "identical": true
+        }
+      ]
+    },
+    {
+      "title": "给明天的回信",
+      "projectId": "project_a0f93d5ea60cad1fb662",
+      "version": "1.0.0",
+      "assets": [
+        {
+          "id": "letter_demo",
+          "mime": "font/woff2",
+          "length": 110992,
+          "digest": "98047083a6a3c82c7d33277d59ea687c16b7cde56bedf198d899db652eff9f9b",
+          "identical": true
+        },
+        {
+          "id": "night_train",
+          "mime": "image/png",
+          "length": 1968450,
+          "digest": "6ef4b958c86328d5515b034a7060e5081430fcdc279536ceeaac43f15ce7f83b",
+          "identical": true
+        },
+        {
+          "id": "night_travel_theme",
+          "mime": "audio/wav",
+          "length": 1411244,
+          "digest": "d69d2e28ca0d7d547c27f32cbd49703ebc40ddf36b0224f56001f7d2a73bd16a",
+          "identical": true
+        },
+        {
+          "id": "soft_rain",
+          "mime": "audio/wav",
+          "length": 529244,
+          "digest": "fbbc665d5ebb4e5dad123383d1077f3d968a620b7e36cce46795c08669605c98",
+          "identical": true
+        },
+        {
+          "id": "station_night_v2",
+          "mime": "image/png",
+          "length": 2534090,
+          "digest": "7b0aeee0aef6219584fef7833b6960ecb316bffa3b565ab13f847151068ba0bd",
+          "identical": true
+        },
+        {
+          "id": "waiting_room",
+          "mime": "image/png",
+          "length": 2308345,
+          "digest": "9a2a3bce8a89205a0ae6ac1cd22620dedae77bd519db5ec5c90b2302b55db47b",
+          "identical": true
+        },
+        {
+          "id": "xia_smile",
+          "mime": "image/png",
+          "length": 1783270,
+          "digest": "5ab4b3cf1b83bf897d386238f1fad4e87f36b6eea3d940e0c3d4101204404e37",
+          "identical": true
+        }
+      ]
+    }
+  ]
+}

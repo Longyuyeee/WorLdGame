@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>取证流程编辑设计</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 46px 18px; color: #202a43; background: #e2e5f0; font: 15px/1.5 system-ui, 'Microsoft YaHei', sans-serif; }
+    main { max-width: 916px; margin: auto; background: white; border: 1px solid #e0e4ef; border-radius: 16px; box-shadow: 0 24px 72px #24214328; overflow: hidden; }
+    header, footer { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 18px 24px; }
+    header { border-bottom: 1px solid #e0e4ef; }
+    footer { border-top: 1px solid #e0e4ef; justify-content: flex-end; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 23px; } h2 { font-size: 16px; }
+    small, p { color: #566380; } small { display: block; }
+    .workbench { display: grid; grid-template-columns: minmax(280px, 0.84fr) minmax(0, 1.16fr); gap: 22px; padding: 22px 24px; align-items: start; }
+    .steps { display: grid; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+    li { display: flex; align-items: center; gap: 5px; min-height: 62px; padding: 7px 8px; border: 1px solid #e0e4ef; border-radius: 8px; }
+    li.selected { background: #f1eeff; border-color: #aa9cf2; }
+    .name { min-width: 0; flex: 1; font-weight: 650; } .name small { font-weight: 400; }
+    button, select { padding: 8px 10px; border: 1px solid #d4daea; border-radius: 7px; color: inherit; background: #fff; font: inherit; }
+    button[disabled] { opacity: .42; } .primary { color: white; background: #654bce; border-color: #654bce; }
+    .detail { display: grid; gap: 14px; padding: 16px; border: 1px solid #e0e4ef; border-radius: 10px; background: #fafbff; }
+    .detail label { display: grid; gap: 5px; }
+    .detail aside { background: #efecfc; padding: 10px; border-radius: 6px; }
+    @media (max-width: 700px) { .workbench { grid-template-columns: 1fr; } body { padding: 12px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><div><h1>表面操作流程</h1><p>维修记录 · 仪表指针</p></div><button>关闭</button></header>
+    <div class="workbench">
+      <section aria-label="操作步骤">
+        <h2>操作步骤</h2>
+        <ol class="steps">
+          <li><span class="name">施加介质<small>覆盖达到 75%</small></span><button disabled>↑</button><button>↓</button><button>移除</button></li>
+          <li class="selected"><span class="name">定位痕迹<small>依次确认 2 处</small></span><button>↑</button><button>↓</button><button>移除</button></li>
+          <li><span class="name">清除覆盖层<small>按按钮或用声音清除</small></span><button>↑</button><button disabled>↓</button><button>移除</button></li>
+          <li><span class="name">记录结果<small>确认后结算道具和剧情</small></span></li>
+        </ol>
+        <small>施加介质和清除同时存在时，先施加再清除。</small>
+      </section>
+      <section class="detail" aria-label="定位痕迹设置">
+        <h2>定位痕迹</h2>
+        <label>处理前底图<select><option>维修仪空白批号牌</option></select></label>
+        <label>点错位置时<select><option>返回选择道具</option></select></label>
+        <aside>返回选物时会清空本次进度。玩家可以再次使用道具。</aside>
+        <small>在检查点的「编辑痕迹」里设置痕迹位置和说明。</small>
+      </section>
+    </div>
+    <footer><button>取消</button><button class="primary">采用流程</button></footer>
+  </main>
+</body>
+</html>

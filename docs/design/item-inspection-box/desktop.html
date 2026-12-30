@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 六面物件</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:44px;background:#142523;color:#f3ecd9;font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+h1{margin:0 0 18px;font-size:25px}h2{font-size:19px}h2,h3,p{margin:0}main{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;max-width:1350px;align-items:start}
+section{border:1px solid #9d9c8a75;border-radius:14px;overflow:hidden}.author{background:#fafafc;color:#25334b}.player{background:#1a302e}
+header,footer{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #9d9c8a75}footer{justify-content:end;border-top:1px solid #9d9c8a75;border-bottom:0}
+.content{display:grid;gap:14px;padding:18px 20px}.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}label{display:grid;gap:5px}
+button,select,input{font:inherit;color:inherit;min-height:40px;padding:7px 10px;border:1px solid #9d9c8a99;background:transparent;border-radius:8px}
+.author select,.author input{width:100%;min-width:0;background:white}.apply{color:white;background:#584cc1;border-color:#584cc1}
+fieldset{border:1px solid #c1c6ce;border-radius:9px;padding:12px;min-width:0;margin:0}fieldset .row+.row{margin-top:10px}legend{font-weight:600}
+.note{font-size:13px;opacity:.84}.board{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+.stage{position:relative;min-height:328px;border-radius:10px;display:grid;place-items:center;perspective:750px;background:radial-gradient(ellipse at center,#41584b,#172c29)}
+.box{position:relative;width:172px;height:139px;transform-style:preserve-3d;transform:rotateX(24deg) rotateY(-50deg)}
+.face{position:absolute;display:grid;place-items:center;border:1px solid #bc9c6d;border-radius:1px;background:#80603d}.front,.rear{width:172px;height:139px;transform:translateZ(51px)}.rear{transform:rotateY(180deg) translateZ(51px)}.right,.left{width:102px;height:139px;left:35px;transform:rotateY(90deg) translateZ(86px);background:#a17f54}.left{transform:rotateY(-90deg) translateZ(86px)}.top,.bottom{width:172px;height:102px;top:18.5px;transform:rotateX(90deg) translateZ(69.5px);background:#6c4b30}.bottom{transform:rotateX(-90deg) translateZ(69.5px)}
+.paper{border:1px solid #e5bc83;padding:16px 8px;color:#4a301c;background:repeating-linear-gradient(0deg,#0000 0 17px,#77512f44 18px),#d5b781;text-align:center}.stamp{border:2px solid #d6b37b;border-radius:50%;position:absolute;right:8px;bottom:15px;width:32px;height:32px;display:grid;place-items:center;background:#193530}
+.controls{position:absolute;bottom:8px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:6px}.controls button{background:#1a302e}
+.details{display:grid;gap:9px}.details>*{border:1px solid #9f8b60;border-radius:8px;padding:10px}.details .record{background:#d2ae71;color:#332515}
+@media(max-width:850px){body{padding:12px}main,.board,.row{grid-template-columns:1fr}}
+</style>
+<h1>末班交接 · 六面立体物件</h1>
+<main>
+<section class="author">
+<header><h2>插画检查点</h2><button>关闭</button></header>
+<div class="content">
+<label>玩家观察方式<select><option>六面立体物件</option></select></label>
+<fieldset><legend>盒体</legend><div class="row"><label>高度（%）<input value="80"></label><label>厚度（%）<input value="60"></label><label>盒体底色<input type="color" value="#805d3d"></label></div></fieldset>
+<fieldset><legend>盒面与检查视图</legend>
+<div class="row"><label>正面<input value="原插画" readonly></label><label>右侧<select><option>背面批注</option></select></label><label>底面<select><option>登记簿对照</option></select></label></div>
+<div class="row"><label>左侧<select><option>仅显示底色</option></select></label><label>顶面<select><option>仅显示底色</option></select></label><label>背面<select><option>仅显示底色</option></select></label></div>
+</fieldset>
+<p class="note">选中检查视图，在下方设置该面的检查点。</p>
+</div>
+<footer><button>取消</button><button class="apply">采用到道具草稿</button></footer>
+</section>
+<section class="player">
+<header><h2>维修记录 · 查看细节</h2><button>回到道具册</button></header>
+<div class="content">
+<div class="board">
+<div class="stage"><div class="box"><div class="face rear"></div><div class="face left"></div><div class="face top"></div><div class="face bottom"></div><div class="face front"><strong>维修记录匣</strong></div><div class="face right"><div class="paper">复核批注</div><div class="stamp">1</div></div></div>
+<div class="controls"><button>前一面</button><span>右侧 · 背面批注</span><button>后一面</button></div></div>
+<div class="details"><strong>1 · 复核补签</strong><p>复核批注附在收纳匣右侧。</p><button class="record">盖章入档</button></div>
+</div>
+<p class="note">可上下左右拖动盒子，转到侧面或底面查看检查点。</p>
+</div>
+</section>
+</main>
+</html>

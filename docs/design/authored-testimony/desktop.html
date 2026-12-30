@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分支的盘问操作</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#e7edf2;color:#253148;font:15px/1.55 "Microsoft YaHei UI",sans-serif}
+main{width:min(100%,790px);border:1px solid #c6d2e0;border-radius:16px;overflow:hidden;background:white;box-shadow:0 24px 80px #26354e20}
+header,footer{padding:15px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e0e7ef}
+footer{justify-content:end;gap:8px;border-bottom:none;border-top:1px solid #e0e7ef}
+h1,p{margin:0}h1{font-size:22px}small{color:#506079}.body{display:grid;gap:14px;padding:18px 22px}
+.quote{padding:12px 15px;border:1px solid #b59b68;border-radius:9px;background:#1a3029;color:#f7ebcf;font-size:17px}
+.roles{margin:0;padding:0 12px;border:1px solid #d6dfe8;border-radius:10px}
+.role{display:grid;grid-template-columns:minmax(78px,130px) minmax(0,1fr);gap:10px;align-items:center;padding:9px 0}
+.role+.role{border-top:1px solid #e8edf3}button,select{min-height:40px;padding:6px 10px;min-width:0;background:#fff;color:inherit;border:1px solid #c4d0de;border-radius:8px;font:inherit}
+.primary{background:#5947b8;color:#fff;border-color:#5947b8}
+@media(max-width:560px){body{padding:9px}.body,header,footer{padding-inline:12px}.role{grid-template-columns:1fr;gap:4px}}
+</style>
+<main>
+  <header><div><h1>盘问操作</h1><small>手写证词 · 封签核对</small></div><button>关闭</button></header>
+  <section class="body"><p class="quote">我沿着站台走了一圈，回来时封签还是完整的。</p>
+    <p>为各项操作选择现有分支选项。选项的去向、条件和道具命令继续生效。</p>
+    <fieldset class="roles"><legend>操作绑定</legend>
+      <label class="role">追问<select><option>核对这句话</option></select></label>
+      <label class="role">出示<select><option>递交复核资料</option></select></label>
+      <label class="role">上一句<select><option>无绑定</option></select></label>
+      <label class="role">下一句<select><option>核对封条颜色</option></select></label>
+      <label class="role">返回证词列表<select><option>返回复核记录</option></select></label>
+    </fieldset>
+    <small>玩家看到「盘问操作布局」中配置的位置、样式和快捷键。</small>
+  </section>
+  <footer><button>取消</button><button class="primary">采用绑定</button></footer>
+</main>
+</html>

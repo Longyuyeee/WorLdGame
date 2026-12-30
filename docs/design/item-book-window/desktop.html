@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夜班手记 · 道具册自由布局</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:26px;background:#e9eef2;color:#1d2c42;font:15px/1.45 "Microsoft YaHei UI",sans-serif}
+main{max-width:1120px;margin:auto;border:1px solid #c9d5df;border-radius:16px;background:#fff;overflow:hidden}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 22px;border-bottom:1px solid #dce4ec}
+footer{justify-content:end;border-bottom:0;border-top:1px solid #dce4ec} h1,h2,p{margin:0}h1{font-size:22px}label,small{color:#47576e}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:19px;padding:18px 22px}.bar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+button,input,select{padding:6px 10px;min-height:38px;border:1px solid #c6d2df;border-radius:7px;background:white;font:inherit;color:inherit}
+.chosen{background:#5947bb;border-color:#5947bb;color:#fff}.board{height:500px;position:relative;border-radius:9px;color:#f5e7c6;background:#182e27;background-image:linear-gradient(90deg,#d6eac51a 1px,transparent 1px),linear-gradient(#d6eac51a 1px,transparent 1px);background-size:10% 10%}
+.box{position:absolute;padding:9px 11px;border:1px solid #77988b;border-radius:7px;background:#294136;display:grid;align-content:center;gap:5px}.box span{font-size:13px;color:#dbcfae}
+.selected{outline:2px solid #eec873;outline-offset:-1px}.accent{background:#5b4529;color:#f7e4ac;border-color:#ac864d}
+.settings{min-width:0;border:1px solid #d3deea;border-radius:10px;display:grid;align-content:start;gap:12px;padding:13px}
+label{display:grid;gap:4px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pair input{width:100%}
+@media(max-width:760px){body{padding:10px}.work{grid-template-columns:1fr}}
+</style>
+<main>
+  <header><div><h1>道具册布局</h1><small>页面工作台 · 玩法页面</small></div><button>关闭布局</button></header>
+  <div class="work">
+    <section aria-label="道具册窗口预览">
+      <div class="bar"><button class="chosen">横屏</button><button>手机</button></div>
+      <div class="bar"><button>区域布局</button><button>单个按钮</button><button>道具格</button><button class="chosen">自由布局</button></div>
+      <div class="bar"><button>浏览道具</button><button class="chosen">出示或使用</button></div>
+      <div class="board">
+        <div class="box" style="left:3%;top:3%;width:57%;height:19%"><strong>夜班手记</strong><span>选出能核对交接时间的记录</span></div>
+        <div class="box" style="left:63%;top:3%;width:34%;height:12%"><strong>返回原句</strong></div>
+        <div class="box" style="left:3%;top:24%;width:94%;height:16%"><strong>使用对象</strong><span>沈岚　·　交接柜台</span></div>
+        <div class="box" style="left:3%;top:42%;width:38%;height:36%"><strong>持有道具</strong><span>维修记录　×1</span><span>值班钥匙　×1</span></div>
+        <div class="box selected" style="left:45%;top:42%;width:52%;height:36%"><strong>维修记录</strong><span>夹页里留着交接人的签字。</span></div>
+        <div class="box" style="left:3%;top:84%;width:63%;height:12%"><strong>道具使用提示</strong><span>确认后保留这件道具</span></div>
+        <div class="box accent" style="left:73%;top:84%;width:24%;height:12%"><strong>递交核验</strong></div>
+      </div>
+    </section>
+    <aside class="settings">
+      <label>窗口布局<select><option>自由摆放</option><option>跟随浏览道具</option><option>区域网格</option></select></label>
+      <label>画布高度（像素）<input type="number" value="550"></label>
+      <label>当前区域<select><option>道具详情</option></select></label>
+      <div class="pair">
+        <label>左边距 %<input type="number" value="45"></label><label>上边距 %<input type="number" value="42"></label>
+        <label>宽度 %<input type="number" value="52"></label><label>高度 %<input type="number" value="36"></label>
+      </div>
+      <button>移回网格或原位</button>
+      <small>浏览道具和出示或使用可以分别设置。</small>
+    </aside>
+  </div>
+  <footer><button>取消</button><button class="chosen">采用布局</button></footer>
+</main>
+</html>

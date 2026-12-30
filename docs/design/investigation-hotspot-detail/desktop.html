@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 现场线索</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; display:grid; place-items:center; min-height:100vh; padding:20px; background:#101c1b; color:#f6efdf; font:16px/1.6 "Microsoft YaHei",sans-serif }
+  main { width:min(980px,100%); border-radius:16px; border:1px solid #668276; background:#142822; padding:20px }
+  header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px }
+  h1,h2,p { margin:0 }
+  h1 { font-size:22px }
+  h2 { font-size:20px }
+  .workspace { display:grid; grid-template-columns:minmax(0,2.1fr) minmax(0,1fr); gap:14px }
+  figure { margin:0; position:relative; align-self:start; border:1px solid #668276; border-radius:12px; overflow:hidden }
+  img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover }
+  button { border:1px solid #779484; border-radius:7px; padding:7px 12px; background:#234239; color:#f6efdf; font:inherit; min-height:44px }
+  figure button { position:absolute; left:19%; top:57%; transform:translate(-25%,-50%); background:#22554a; outline:2px solid #e8c085; outline-offset:2px }
+  section { padding:16px; border-radius:10px; border:1px solid #668276; background:#1d352c; display:flex; flex-direction:column; gap:8px }
+  section p { flex:1 }
+  section button { background:#e8c085; color:#182720; border-color:#ead4a6; font-weight:700 }
+  @media(max-width:700px) { main { padding:12px } .workspace { grid-template-columns:1fr } }
+</style>
+<main>
+  <header><h1>站台 · 现场调查</h1><button>返回现场</button></header>
+  <div class="workspace">
+    <figure><img src="../../../assets/rain-story/station-night-v2.png" alt="夜间站台"><button>末班车进站记录</button></figure>
+    <section aria-label="线索详情">
+      <h2>末班车进站记录</h2>
+      <p>值勤记录注明：末班车于 20:51 进站。</p>
+      <button>收录进站记录</button>
+    </section>
+  </div>
+</main>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 取证按钮外观</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101c20;color:#f3eee4;font:15px/1.5 "Microsoft YaHei",sans-serif}main{max-width:1340px;margin:auto;padding:32px 24px}h1{font-size:24px;margin:0 0 20px}h2,p{margin:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.dialog{border:1px solid #887d66;border-radius:12px;overflow:hidden;background:#182d2e}.editor{background:#f8f8fb;color:#293449;border-color:#acb5c2}header,footer{padding:14px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center}header{border-bottom:1px solid #9dabb56e}header h2{font-size:19px}footer{border-top:1px solid #9dabb56e;justify-content:flex-end}.body{padding:16px;display:grid;gap:12px}.row{display:flex;flex-wrap:wrap;gap:7px}button,input,select{font:inherit;color:inherit;border:1px solid #a2aabd;border-radius:7px;min-height:38px;padding:5px 10px;background:transparent}.active{border-color:#6354cd;background:#ece8ff;color:#473a9c}.apply{background:#6554ce;border-color:#6554ce;color:#fff}.fields,.fields label{display:grid;gap:6px;min-width:0}.fields{gap:10px}.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px}.preview{background:#142a2a;padding:20px 16px;border-radius:8px;color:#ede6d4;display:grid;place-items:center}.look{min-height:48px;min-width:180px;background:repeating-linear-gradient(125deg,#213e56,#294c69 5px,#335975 8px);color:#eff5ee;border:1px solid #84a5b4;border-radius:10px;box-shadow:inset 0 0 0 2px #122738}.plate{height:300px;background:linear-gradient(150deg,#47362b,#251f22);display:grid;place-items:center;border:1px solid #9d6d48;border-radius:8px;color:#f0d3a4;font:700 36px monospace}.result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}.muted{font-size:13px;opacity:.8}@media(max-width:780px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>末班交接 · 取证按钮外观</h1>
+  <div class="grid">
+    <article class="dialog editor">
+      <header><div><h2>取证按钮外观</h2><small>维修记录 · 仪表指针</small></div><button>关闭</button></header>
+      <div class="body">
+        <div class="row"><button>擦拭</button><button class="active">定位痕迹</button><button>记录结果</button></div>
+        <div class="columns">
+          <div class="fields">
+            <label>当前按钮<select><option>确认位置</option></select></label>
+            <label>自定义文字<input value="核验刻印"></label>
+            <label>内置图标<select><option>✦</option></select></label>
+            <label>按钮圆角<select><option>12 px</option></select></label>
+          </div>
+          <div class="fields">
+            <p>贴图状态</p>
+            <div class="row"><button class="active">常态</button><button>悬停</button><button>按下</button><button>禁用</button></div>
+            <label>常态贴图<select><option>蓝钢铭牌</option></select></label>
+            <div class="preview"><button class="look">✦　核验刻印</button></div>
+          </div>
+        </div>
+      </div>
+      <footer><button>取消</button><button class="apply">采用外观</button></footer>
+    </article>
+    <article class="dialog">
+      <header><div><h2>擦拭检查</h2><small>仪表指针 · 校准片</small></div><button>返回选物</button></header>
+      <div class="body">
+        <div class="plate">NIGHT–07</div>
+        <div class="result"><div><p>指出批次编号末尾的 07。</p><p class="muted">已选第 4 行，第 8 列</p></div><button class="look">✦　核验刻印</button></div>
+      </div>
+    </article>
+  </div>
+</main>
+</body>
+</html>

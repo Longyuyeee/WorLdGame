@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 现场操作设计</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:32px;color:#f8edda;background:#101c1a;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+  main{max-width:1120px;margin:auto;display:grid;gap:20px}
+  h1,h2,h3,p{margin:0}
+  h2{font-size:21px}
+  .room{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+  .stage{min-height:265px;border:1px solid #6e7964;border-radius:10px;background:radial-gradient(ellipse at 30% 70%,#6f5942,#25413a 50%,#192724)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  button{font:inherit;min-height:44px;padding:8px 14px;border:1px solid #b49969;border-radius:8px;color:inherit;background:#213d35;text-align:left}
+  button:disabled{border-style:dashed;color:#c6cbbe;background:#24372e}
+  .panel{border:1px solid #766c55;border-radius:10px;padding:16px;background:#192e28}
+  .panel h2+p{margin-top:6px}
+  .sheet header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .sheet button.topic{display:flex;width:100%;justify-content:space-between;gap:12px;margin-top:8px}
+  .sheet button span{color:#bde4c9}
+  .preview{min-height:106px;border:1px solid #66745e;border-radius:8px;display:grid;place-items:center;background:#2b4036}
+  @media(max-width:730px){body{padding:14px}.room{grid-template-columns:1fr}}
+</style>
+<main>
+  <h1>末班交接 · 现场操作</h1>
+  <div class="room">
+    <section aria-label="调查现场">
+      <div class="tools"><button>查看现场</button><button>移动</button><button>与沈岚交谈</button><button>出示给沈岚</button><button>证物册</button></div>
+      <div class="stage"></div>
+    </section>
+    <section class="panel"><h2>站台</h2><p>向沈岚确认两份记录，再开始核对他的说法。</p></section>
+  </div>
+  <div class="room">
+    <section class="panel sheet"><header><h2>站台 · 现场调查</h2><button>返回现场</button></header>
+      <div class="preview"><button>末班车进站记录</button></div>
+    </section>
+    <section class="panel sheet"><header><h2>选择话题</h2><button>返回现场</button></header>
+      <button class="topic">末班车何时进站<span>✓ 已交谈</span></button>
+      <button class="topic">交接时谁在场</button>
+    </section>
+  </div>
+</main>
+</html>

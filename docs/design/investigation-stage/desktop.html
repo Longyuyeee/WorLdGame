@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 舞台式调查</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:#10201e; color:#f8efdd; font:15px/1.5 "Microsoft YaHei",sans-serif }
+  main { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); min-height:min(600px,88vh); width:min(1152px,100%); gap:18px; padding:24px;
+    border:1px solid #607970; border-radius:18px; background:linear-gradient(180deg,#10211a8c,transparent 28%,transparent 63%,#10211ad6),url("../../../assets/rain-story/station-night-v2.png") center/cover }
+  .stage { display:flex; flex-direction:column; justify-content:space-between; gap:24px }
+  header { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:8px }
+  .next,.info { border:1px solid #8c9a85; background:#142d27ef; border-radius:8px; min-width:0 }
+  .next { padding:8px 12px; border-inline-start:3px solid #edc487 }
+  .next span { display:block; color:#e5bf89; font-size:.82em }
+  nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
+  button { min-height:44px; padding:7px; color:inherit; background:#203c35; border:1px solid #98a58d; border-radius:7px; font:inherit }
+  button.current { outline:2px solid #edc487; outline-offset:1px }
+  .info { align-self:end; padding:12px 16px }
+  .info h1,.info p { margin:0 }
+  .info h1 { margin-bottom:4px; font-size:20px }
+  .info ul { list-style:none; margin:8px 0 0; padding:0 }
+  .info li { display:flex; justify-content:space-between; gap:7px; padding-top:7px; margin-top:7px; border-top:1px solid #63776b }
+  @media(max-width:680px) { main { grid-template-columns:1fr; padding:12px } .stage { min-height:245px } nav { grid-template-columns:1fr 1fr } }
+</style>
+<main>
+  <div class="stage">
+    <header><div class="next"><span>下一步</span>带着两份记录问沈岚「交接时怎么登记」。</div><button>证物册</button></header>
+    <nav aria-label="现场操作"><button>查看现场</button><button>移动</button><button class="current">与沈岚交谈</button><button>出示给沈岚</button></nav>
+  </div>
+  <section class="info">
+    <h1>站台</h1><p>沈岚在站台等你。到站时间另有站台记录。</p>
+    <ul><li>值班登记簿 <span>✓ 已收集</span></li><li>末班车进站记录 <span>✓ 已收集</span></li></ul>
+  </section>
+</main>
+</html>

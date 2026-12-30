@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 擦拭检查</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #101b20; color: #e8eeee; font: 16px/1.55 "Microsoft YaHei", sans-serif }
+main { max-width: 1320px; margin: auto; padding: 36px 28px }
+h1 { margin: 0 0 22px; font-size: 25px }
+h2, p { margin: 0 }
+.compare { display: grid; align-items: start; grid-template-columns: .88fr 1.12fr; gap: 24px }
+.panel { border: 1px solid #9e9277; border-radius: 15px; overflow: hidden; background: #172b2b }
+.author { background: #f7f7fa; color: #202b40; border-color: #c5c9d4 }
+header, footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #b3b8c653 }
+header h2 { font-size: 19px }
+header p { font-size: 14px; opacity: .85 }
+footer { border-bottom: 0; border-top: 1px solid #b3b8c653; justify-content: end }
+.content { padding: 20px; display: grid; gap: 14px }
+label { display: grid; gap: 5px; font-size: 14px }
+input, select, button, textarea { border-radius: 7px; border: 1px solid #b0b4c0; padding: 9px 12px; background: transparent; color: inherit; font: inherit }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.action { background: #e5bd81; border-color: #e5bd81; color: #172b2b }
+.action:disabled { opacity: .55 }
+.author .action { background: #6352ca; border-color: #6352ca; color: white }
+.surface { position: relative; display: grid; place-items: center; aspect-ratio: 2; overflow: hidden; background: repeating-linear-gradient(0deg,#403626,#442e22 4px,#826448 5px,#5e4f42 8px); border: 1px solid #a89473; border-radius: 10px; color: #f3d9ad }
+.surface::after { position: absolute; inset: 0; content: ""; background: #716454; opacity: .92; clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 66%,50% 66%,50% 38%,0 38%) }
+.mark { letter-spacing: .14em; font: 700 clamp(22px,5vw,48px) monospace; padding: 6px 16px; border: 1px solid #d5ba83 }
+.progress { display: grid; gap: 7px }
+progress { width: 100%; accent-color: #e5bd81 }
+@media (max-width:750px) { main { padding: 18px 12px } .compare { grid-template-columns: 1fr } .surface { aspect-ratio: 5/3 } }
+</style>
+</head>
+<body>
+<main>
+<h1>末班交接 · 擦拭检查</h1>
+<div class="compare">
+  <article class="panel author">
+    <header><div><h2>插画检查点</h2><p>维修记录 · 仪表指针</p></div><button>关闭</button></header>
+    <div class="content">
+      <label>所需道具<select><option>校准片</option></select></label>
+      <label>选对道具后<select><option>擦拭后记录</option></select></label>
+      <div class="row">
+        <label>要求擦净的面积<input value="65%"></label>
+        <label>遮盖颜色<input type="color" value="#716454"></label>
+      </div>
+      <label>擦拭后显露的标记<input value="NIGHT–07"></label>
+      <label>擦拭时的提示<textarea rows="2">刮去薄蜡，找到刻印。</textarea></label>
+    </div>
+    <footer><button>取消</button><button class="action">采用到道具草稿</button></footer>
+  </article>
+  <article class="panel">
+    <header><div><h2>擦拭检查</h2><p>仪表指针 · 校准片</p></div><button>返回选物</button></header>
+    <div class="content">
+      <p>刮去薄蜡，找到刻印。</p>
+      <div class="surface"><span class="mark">NIGHT–07</span></div>
+      <div class="progress"><p>已擦净 46% · 目标 65%</p><progress value="46" max="65"></progress></div>
+    </div>
+    <footer><button>擦拭下一块</button><button class="action" disabled>记录结果</button></footer>
+  </article>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>潮汐线索 · 路线标记</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10201e;color:#f2e7ce;font:16px/1.48 "Microsoft YaHei UI",sans-serif;padding:48px;min-height:100vh}
+h1{font-size:24px;margin:0 0 24px}h2,h3,p{margin:0}main{display:grid;grid-template-columns:minmax(340px,.87fr) minmax(420px,1.13fr);gap:24px;max-width:1300px}
+section{border-radius:14px;overflow:hidden;align-self:start}.editor{background:#fafafd;color:#25334b;border:1px solid #cfd1e2}.player{background:#182f2b;border:1px solid #887650}
+header,.panel,footer{padding:19px 22px}header{border-bottom:1px solid #abb1b75b;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h2{font-size:20px}h3{font-size:16px}.panel{display:grid;gap:16px}fieldset{border:1px solid #cfd1e2;border-radius:10px;min-width:0;display:grid;gap:12px;margin:0;padding:14px}legend{font-weight:bold}
+label{display:grid;gap:4px}.toggle{display:flex;align-items:center;gap:6px}.fields{display:grid;gap:10px;grid-template-columns:1.35fr 1fr}.full{grid-column:1 / -1}
+input:not([type=checkbox]),select,button{border:1px solid #8e9aa1;border-radius:8px;background:transparent;min-height:42px;color:inherit;padding:6px 11px;font:inherit}button{min-height:44px}.editor input:not([type=checkbox]),.editor select{width:100%;border-color:#bcc5dc;background:#fff}
+footer{display:flex;justify-content:end;gap:8px;border-top:1px solid #abb1b75b}.apply{color:white;background:#5145b9;border-color:#5145b9}
+.player .tabs,.actions,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar{justify-content:space-between}.accent,.tabs button:nth-child(2){border-color:#e7bf74;color:#ffe6b1}
+.marks,.node{display:grid;gap:12px;border:1px solid #7d8575;border-radius:10px;padding:14px;background:#233a34}.node{border-inline-start:3px solid #e7bf74}.muted{opacity:.85;font-size:14px}
+.mark{border-top:1px solid #71847b;padding-top:12px;display:grid;gap:8px}.node strong{font-size:17px}.mark button{font-size:14px}
+@media(max-width:800px){body{padding:14px}main{grid-template-columns:1fr}.fields{grid-template-columns:1fr}}
+</style>
+<h1>潮汐线索 · 玩家放置回跳标记</h1>
+<main>
+<section class="editor">
+<header><h2>剧情路线图</h2><button>关闭</button></header>
+<div class="panel">
+<label class="toggle"><input type="checkbox" checked>在剧情历史中显示路线图</label>
+<fieldset>
+<legend>玩家回跳标记</legend>
+<label class="toggle"><input type="checkbox" checked>允许玩家在当前位置放置标记</label>
+<div class="fields">
+<label>标记名称<input value="潮签"></label>
+<label>携带上限<input type="number" value="2"></label>
+<label>回跳后<select><option>释放标记</option></select></label>
+<label>路线图回跳入口<select><option>仅使用标记</option></select></label>
+</div>
+</fieldset>
+</div>
+<footer><button>取消</button><button class="apply">采用路线图</button></footer>
+</section>
+<section class="player">
+<header><h2>剧情历史</h2><button>关闭</button></header>
+<div class="panel">
+<nav class="tabs"><button>阅读记录</button><button>潮汐路线图</button></nav>
+<p>当前位置 <strong>下层栈桥</strong></p>
+<div class="marks">
+<div class="bar"><h3>潮签 1 / 2</h3><button class="accent">在此放置潮签</button></div>
+<p class="muted">返回后释放潮签，腾出一个名额。</p>
+<div class="mark"><strong>栈桥分岔</strong><p class="muted">沿着灯光前进，还是先查看潮汐？</p><div class="actions"><button class="accent">使用潮签返回</button><button>移除潮签</button></div></div>
+</div>
+<div class="node"><strong>下层栈桥</strong><p>海平面下露出一排旧系船桩。</p></div>
+</div>
+</section>
+</main>
+</html>

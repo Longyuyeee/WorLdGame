@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 取证窗口标题与返回</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:26px;background:#141d26;color:#233044;font:15px/1.45 system-ui,sans-serif}main{max-width:1300px;margin:auto}h1{margin:0 0 16px;color:#f4eee0}h2,p{margin:0}.columns,.editor{display:grid;gap:14px;align-items:start}.columns{grid-template-columns:1.2fr 1fr}.editor{grid-template-columns:1.1fr 1fr}.panel{background:#fafbfe;border:1px solid #a7b5c8;border-radius:12px;overflow:hidden}header,footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #d5deec}footer{justify-content:flex-end;border-top:1px solid #d5deec;border-bottom:0}.content,.fields{display:grid;gap:10px;padding:14px;min-width:0}.fields{padding:0}label{display:grid;gap:5px}button,select,input{border:1px solid #acb9cd;border-radius:7px;padding:6px 9px;background:transparent;color:inherit;min-height:34px;font:inherit}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.toggle{display:flex;gap:6px;align-items:center}.toggle input{min-height:0}.active,.cta{background:#6953cf;color:#fff}.board{position:relative;overflow:hidden;aspect-ratio:1.38;border-radius:8px;background:#142a2c;color:#fff2da;border:1px solid #8c7454}.asset{position:absolute;left:13%;top:16%;width:74%;height:60%;border:1px solid #c29965;border-radius:9px;background:linear-gradient(135deg,#e1ad76,#876242);display:grid;place-items:center;box-shadow:inset 0 0 0 7px #745038}.asset b{background:#382c29;color:#efcf9e;padding:7%;font:700 26px monospace}.heading,.back,.instruction,.progress,.confirm{position:absolute}.heading{left:5%;top:5%;font-weight:bold}.back{right:4%;top:4%;border-color:#b49968}.instruction{left:6%;top:79%}.progress{left:6%;bottom:6%;color:#e1d2aa}.confirm{right:4%;bottom:4%;color:#18302c;background:#e4b77e}.editor .board{border-color:#789394}.editor .board .heading,.editor .board .back{outline:1px dashed #b5a2ff;padding:4px;background:#60529955}.preview{padding:12px;background:#1d2f31}.muted{font-size:13px;color:#4e617a}@media(max-width:860px){body{padding:14px}.columns,.editor{grid-template-columns:1fr}}
+</style>
+<main><h1>末班交接 · 取证窗口布局</h1><div class="columns">
+<article class="panel"><header><div><h2>取证窗口布局</h2><small>维修记录 · 仪表指针</small></div><button>关闭</button></header>
+<div class="content"><div class="row"><button>施加介质</button><button>清除覆盖层</button><button class="active">定位痕迹</button><button>记录结果</button></div>
+<div class="row"><button class="active">宽屏画布</button><button>窄屏画布</button></div>
+<div class="editor"><div class="board"><div class="asset"><b>NIGHT–07</b></div><span class="heading">窗口标题</span><button class="back">返回按钮</button><span class="instruction">操作说明</span><span class="progress">进度与反馈</span><button class="confirm">主操作</button></div>
+<div class="fields"><label>阶段标题<input value="核对维修批次"></label><label class="toggle"><input type="checkbox" checked>显示检查点与道具名称</label><label>当前区域<select><option>返回按钮</option></select></label><button>移回网格或原位</button><p class="muted">标题和返回按钮可以独立摆放。移出画布后回到窗头。</p></div></div></div>
+<footer><button>取消</button><button class="cta">采用布局</button></footer></article>
+<article class="panel preview"><div class="board"><div class="asset"><b>NIGHT–07</b></div><h2 class="heading">核对维修批次</h2><button class="back">返回选物</button><p class="instruction">核对批号末尾和维修专用章，依次确认。</p><p class="progress">已确认 1 / 2</p><button class="confirm">核验刻印</button></div></article>
+</div></main>
+</html>

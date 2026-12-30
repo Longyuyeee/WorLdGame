@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>原句与行动 · 横屏交互设计</title>
+<style>
+*{box-sizing:border-box}body{background:#101b2b;color:#f4f6f9;font:16px/1.5 system-ui;margin:0 auto;width:1440px;padding:30px 44px}
+h1{font-size:26px;margin:0 0 24px}main{display:grid;grid-template-columns:1fr 1fr;gap:32px}article{overflow:hidden}
+section{display:flex;flex-direction:column;margin:9px 0 11px;background:#091522;aspect-ratio:1.78}
+header,footer,nav{display:flex;align-items:center;gap:12px;padding:10px 18px;font-size:14px}
+header{background:#152b30}header b{margin-right:auto}footer{background:#152b30;height:82px}button{border:0;padding:8px 14px;font:inherit;color:#14283d;background:#ffdf9c;font-weight:600;cursor:pointer}button:disabled{background:#d4dadb;color:#58626a}
+p{margin:0;color:#bad0db;font-size:15px}em{font-style:normal;color:#ffdf9c}
+.map{flex:1;background:url(../../../evidence/web-first-play/横屏-次日地图.png) center/100% auto}.route{flex:1;border-left:3px solid #ffe59b;padding-left:12px}
+.case{background:#f7f6f2;color:#1c3550}.case header{background:#174765;color:white}
+.case header span{flex:1}.detail{flex:1;display:grid;place-content:center;gap:8px}.detail b{font-size:22px}.case nav{background:#195276}
+.case nav span{background:#113552;color:white;border:1px solid #7793aa;padding:9px 20px}.case nav .active{border:2px solid #ffcf58;color:#ffcf58}
+.case footer{color:#1a405b;height:65px;background:#e9f0f5}.case footer b{margin-left:auto}
+</style><h1>选哪份记录 · 什么时候交件　<em> /　横屏设计　174</em></h1><main><article><b>01　进入出示</b><section class="case">
+<header><b>证物</b><span>末班车到站后，我才在值班登记簿上签字。</span></header>
+<div class="detail">选择一份记录，核对这句证词。</div>
+<nav><span class="">值班登记簿</span><span>末班车进站记录</span></nav>
+<footer>人物档案　返回证词<b>尚未选择</b><button disabled>确认出示　X</button></footer></section><p>打开不代选。选中前禁用确认，不显示空槽。</p></article><article><b>02　已选记录</b><section class="case">
+<header><b>证物</b><span>末班车到站后，我才在值班登记簿上签字。</span>并排对照</header>
+<div class="detail"><b>值班登记簿</b>沈岚在 20:47 签字。</div>
+<nav><span class="active">值班登记簿</span><span>末班车进站记录</span></nav>
+<footer>人物档案　返回证词<b>值班登记簿</b><button >确认出示　X</button></footer></section><p>保留原句和当前选择。可查阅附件、切换物件、取消或确认。</p></article><article><b>03　等待开班</b><section>
+<header><b>海岬站周边</b>05/01　08:00　余额 10 元　手机　委托手记　菜单</header><div class="map"></div>
+<footer><div class="route"><em>每日补给　切换目标 ▾</em><br>站务员 12 点在站台收件窗收一卷票纸。</div><button>等到 12:00</button>收起地名</footer></section><p>把时间操作放在说明旁边。打开或切换目标不推进时间。</p></article><article><b>04　可以交件</b><section>
+<header><b>海岬站周边</b>05/01　12:00　余额 10 元　手机　委托手记　菜单</header><div class="map"></div>
+<footer><div class="route"><em>每日补给　切换目标 ▾</em><br>站务员在站台收件窗。交一卷票纸，领 12 元。</div><button>前往收件窗 ›</button>收起地名</footer></section><p>只在玩家主动查看其他地点时显示对应说明。前往后再确认交付。</p></article></main></html>

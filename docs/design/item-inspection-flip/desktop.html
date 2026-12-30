@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 双面物件</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:44px;background:#142523;color:#f3ecd9;font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+h1{margin:0 0 18px;font-size:25px}h2{font-size:19px}h2,h3,p{margin:0}main{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;max-width:1350px;align-items:start}
+section{border:1px solid #9d9c8a75;border-radius:14px;overflow:hidden}.author{background:#fafafc;color:#25334b}.player{background:#1a302e}
+header,footer{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #9d9c8a75}footer{justify-content:end;border-top:1px solid #9d9c8a75;border-bottom:0}
+.content{display:grid;gap:14px;padding:18px 20px}nav,.row{display:flex;gap:8px;flex-wrap:wrap}nav{margin-bottom:4px}.row>*{flex:1}
+label{display:grid;gap:5px}.author select{width:100%;background:white}
+button,select{font:inherit;color:inherit;min-height:42px;padding:7px 11px;border:1px solid #9d9c8a99;background:transparent;border-radius:8px}.active,.apply{color:white;background:#584cc1;border-color:#584cc1}
+.preview{border:1px dashed #b0b4c3;border-radius:8px;display:grid;grid-template-columns:1fr 1fr;padding:12px;gap:12px;background:#eeeff7}.preview p{font-size:13px}
+.note{font-size:13px;opacity:.86}
+.board{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+.stage{position:relative;min-height:305px;border-radius:10px;display:grid;place-items:center;perspective:750px;background:radial-gradient(ellipse at center,#41584b,#172c29)}
+.paper{position:relative;width:178px;height:204px;padding:23px 17px;border:1px solid #e9cea0;border-radius:3px;color:#553d24;background:repeating-linear-gradient(0deg,#0000 0 23px,#77512f55 24px),linear-gradient(135deg,#f8dba1,#ad7747);box-shadow:8px 14px 26px #111b17;transform:rotateX(-12deg) rotateY(-28deg)}
+.paper strong{display:block;font-size:17px}.stamp{display:grid;place-items:center;position:absolute;right:28px;bottom:43px;width:37px;height:37px;color:#ffe6b4;background:#162e2c;border:2px solid #e1ba73;border-radius:50%}
+.controls{position:absolute;bottom:9px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:6px}.controls button{background:#1a302e}.caption{text-align:center;font-size:13px}
+.details{display:grid;gap:9px}.details>*{border:1px solid #9f8b60;border-radius:8px;padding:10px}.details .record{background:#d2ae71;color:#332515}
+@media(max-width:850px){body{padding:12px}main{grid-template-columns:1fr}.board{grid-template-columns:1fr}}
+</style>
+<h1>末班交接 · 双面物件翻转</h1>
+<main>
+<section class="author">
+<header><h2>插画检查点</h2><button>关闭</button></header>
+<div class="content">
+<nav><button class="active">插画与检查点</button><button>窗口布局</button><button>自由画布</button></nav>
+<div class="row"><label>玩家观察方式<select><option>双面连续翻转</option></select></label><label>检查视图<select><option>背面批注</option></select></label></div>
+<label>翻转背面<select><option>背面批注</option></select></label>
+<p class="note">原插画是正面。指定背面后，两面都能随拖动翻转。其他视图仍可用换面按钮打开。</p>
+<div class="preview"><div><h3>正面 · 维修单</h3><p>登记栏</p></div><div><h3>背面 · 背面批注</h3><p>复核补签</p></div></div>
+<div class="row"><label>检查点<select><option>1 · 复核补签</option></select></label><label>插画放大上限<select><option>3 倍</option></select></label></div>
+</div>
+<footer><button>取消</button><button class="apply">采用到道具草稿</button></footer>
+</section>
+<section class="player">
+<header><h2>维修记录 · 查看细节</h2><button>回到道具册</button></header>
+<div class="content">
+<div class="board">
+<div class="stage"><div class="paper"><strong>维修记录</strong>夜班复核<div class="stamp">1</div></div>
+<div class="controls"><button>前一面</button><span class="caption">2 / 3 · 背面批注</span><button>后一面</button></div></div>
+<div class="details"><strong>1 · 复核补签</strong><p>补签时间早于封袋，先记下这条线索。</p><button class="record">盖章入档</button></div>
+</div>
+<p class="caption">上下左右拖动翻转 · 方向键旋转 · Home 摆正当前面</p>
+</div>
+</section>
+</main>
+</html>

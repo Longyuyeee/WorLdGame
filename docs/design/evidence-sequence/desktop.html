@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>按阶段编排出示 · 封签复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#253039;padding:24px;color:#202831;font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+main{width:min(1050px,100%);overflow:hidden;border-radius:17px;background:#fbfaf4}header,footer{padding:15px 22px;border-bottom:1px solid #cdcec7;display:flex;gap:10px;align-items:center;justify-content:space-between}
+footer{border-bottom:0;border-top:1px solid #cdcec7;justify-content:end}h1,h2,p{margin:0}h1{font-size:25px}h2{font-size:16px}small{color:#52646a}
+.body{padding:22px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+section,article{display:grid;gap:11px;align-content:start}article{border:1px solid #c7d0c7;background:#f5f3ea;padding:12px;border-radius:9px}.line{display:flex;gap:9px;align-items:center;justify-content:space-between}
+label{display:grid;gap:4px}input,select,button{font:inherit;border:1px solid #b8c3bb;border-radius:7px;color:inherit;background:#fff;padding:7px 10px;min-height:36px}
+.summary{background:#e8f0ea;border:1px solid #aebdad;padding:14px;border-radius:9px}.primary{background:#22594e;color:#fff;border-color:#22594e}
+@media(max-width:650px){body{padding:8px}.body{grid-template-columns:1fr;padding:12px}}
+</style>
+<main>
+<header><div><h1>按阶段编排出示</h1><small>封签复核 · 递交复核资料</small></div><button>关闭</button></header>
+<div class="body">
+<section>
+<article><div class="line"><h2>第 1 阶段</h2><button>下移</button></div><label>正确出示<select><option>原始值班档案</option></select></label><label>命中反馈<input value="值班签名核对完成。现在核对交接时间。"></label></article>
+<article><div class="line"><h2>第 2 阶段</h2><button>上移</button></div><label>正确出示<select><option>离站时刻表</option></select></label><label>命中反馈<input value="时间与签名均已核对。"></label></article>
+<button>添加阶段</button>
+</section>
+<section class="summary">
+<label>阶段变量<select><option>新建数值变量</option></select></label>
+<label>完成后前往<select><option>签署核验结果</option></select></label>
+<label>错误出示反馈<input value="这份资料无法核对当前问题。"></label>
+<label>错误扣减<select><option>复核余量</option></select></label>
+<p>答对进入下一阶段。答错留在当前阶段。采用后可继续编辑生成的道具规则。</p>
+</section>
+</div>
+<footer><button>取消</button><button class="primary">采用阶段规则</button></footer>
+</main></html>

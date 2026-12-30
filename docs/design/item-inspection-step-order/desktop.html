@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 取证步骤顺序</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px;background:#141d25;color:#263144;font:15px/1.5 system-ui,sans-serif}main{max-width:1200px;margin:auto}h1{margin:0 0 17px;color:#f4eee3}h2,p{margin:0}.grid{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}article{overflow:hidden;border:1px solid #a9b4c7;border-radius:13px;background:#fafbfe}header,footer{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #d4dfec}footer{justify-content:flex-end;border-bottom:0;border-top:1px solid #d4dfec}.body{display:grid;gap:12px;padding:16px}.steps,.options{display:flex;flex-wrap:wrap;gap:7px}.steps span{padding:5px 9px;border-radius:6px;background:#eae5ff;color:#503db9}.options label{display:flex;align-items:center;gap:6px;border:1px solid #bdc8d9;border-radius:7px;padding:6px 10px}.options label[aria-current=true]{border-color:#705ad2;background:#eeeaff}label{display:grid;gap:4px}button,select{font:inherit;color:inherit;min-height:35px;padding:6px 10px;background:transparent;border:1px solid #b3c0d2;border-radius:7px}.cta{background:#6954cc;border-color:#6954cc;color:#fff}.hint{font-size:13px;color:#50627b}.player{background:#19302e;border-color:#997e55;color:#f7e9d0}.player header,.player footer{border-color:#997e55}.player button{border-color:#997e55}.player .cta{background:#e4b77f;color:#193633}.panel{position:relative;min-height:252px;display:grid;place-items:center;border:1px solid #c6a16d;border-radius:10px;background:linear-gradient(130deg,#d4a373,#906647);box-shadow:inset 0 0 0 8px #654333}.panel span{background:#362d28;padding:12% 25%;color:#9a876e}.pin{position:absolute;top:9%;left:8%;width:27px;height:27px;border-radius:50%;background:#173b38;border:2px solid #9cdbc8;display:grid;place-items:center}.check{font-weight:700}@media(max-width:790px){body{padding:14px}.grid{grid-template-columns:1fr}}
+</style>
+<main><h1>末班交接 · 取证步骤顺序</h1><div class="grid">
+<article><header><div><h2>表面操作流程</h2><small>维修记录 · 仪表指针</small></div><button>关闭</button></header><div class="body">
+<div class="steps"><span>定位痕迹</span><span>施加介质</span><span>清除覆盖层</span><span>记录结果</span></div>
+<strong>定位时机</strong><div class="options"><label aria-current="true"><input type="radio" checked>先定位，再处理表面</label><label><input type="radio">处理表面后再定位</label></div>
+<p class="hint">先定位时，玩家会在处理前底图上寻找目标。</p><label>处理前底图<select><option>维修仪空白批号牌</option></select></label>
+<label>清除方式<select><option>按按钮清除</option></select></label>
+</div><footer><button>取消</button><button class="cta">采用流程</button></footer></article>
+<article class="player"><header><div><h2>核查维修仪外壳</h2><p>仪表指针 · 校准片</p></div><button>返回选物</button></header><div class="body">
+<div class="panel"><span>待显影</span><b class="pin">1</b></div><p>先核对外壳的两个固定点。</p><p class="check">已确认 1 / 2 · 下一处：右下固定点</p></div><footer><button class="cta">核验位置</button></footer></article>
+</div></main>
+</html>

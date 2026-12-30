@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人物档案 · 夜班行囊</title>
+<style>
+*{box-sizing:border-box}body{min-height:100vh;margin:0;padding:36px;background:#eceef4;color:#283149;font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+main{margin:auto;max-width:1050px;background:white;border:1px solid #cbd3e1;border-radius:16px;overflow:hidden}
+header,footer{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid #e2e6ee}
+footer{justify-content:end;gap:8px;border-top:1px solid #e2e6ee;border-bottom:0}h1,h2,h3,p{margin:0}h1{font-size:22px}small{color:#586174}
+.work{display:grid;grid-template-columns:258px minmax(0,1fr);gap:20px;padding:22px}.edit,.book{border-radius:12px;padding:18px}.edit{border:1px solid #d8dfea;display:grid;gap:12px;align-content:start}
+label{display:grid;gap:5px}input:not([type=checkbox]),textarea,button{max-width:100%;padding:8px 10px;color:inherit;background:transparent;border:1px solid #c6d2e1;border-radius:7px;font:inherit}textarea{resize:none}button{min-height:40px}.check{display:flex}
+.book{color:#f8ebcf;background:#19342d;border:1px solid #8d7a52}.row,.tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row{justify-content:space-between}.tabs{margin:14px 0 18px}.book button{border-color:#967f52}.book .active{background:#624925;border-color:#e7c27b}.body{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr);gap:15px}.person{display:grid;gap:8px;align-content:start}.person button{text-align:start}
+.card{min-width:0;display:grid;grid-template-columns:minmax(90px,38%) minmax(0,1fr);gap:14px;padding:13px;border:1px solid #719080;border-radius:10px}.card img{width:100%;max-height:240px;object-fit:contain}.card small{color:#dfd0aa}.card p{margin:.6em 0}.end{border-top:1px solid #6b7964;margin-top:17px;padding-top:13px}.primary{background:#5847b8;color:white}
+@media(max-width:720px){body{padding:12px}.work{grid-template-columns:1fr}.body{grid-template-columns:1fr}.card img{max-height:150px}}
+</style>
+<main><header><div><h1>共享道具与人物档案</h1><small>作品资料</small></div><button>关闭</button></header>
+<div class="work">
+  <section class="edit"><h3>编辑人物档案</h3><label>人物姓名<input value="沈岚"></label>
+  <label>身份或关系<input value="钟楼邮局值班员"></label>
+  <label>人物简介<textarea rows="3">当晚负责封存登记簿，熟悉报时钟检修流程。</textarea></label>
+  <label class="check"><input type="checkbox" checked>开局可见</label><label>档案肖像<input value="值班员沈岚"></label></section>
+  <section class="book"><div class="row"><h2>夜班行囊</h2><button>返回原处</button></div>
+  <div class="tabs"><button>持有道具</button><button class="active">人物档案</button></div>
+  <div class="body"><div class="person"><button class="active">沈岚</button></div>
+  <article class="card"><img src="../../../assets/mail-showcase/postmaster.png" alt=""><div><small>钟楼邮局值班员</small><h3>沈岚</h3><p>当晚负责封存登记簿，熟悉报时钟检修流程。</p></div></article></div>
+  <div class="row end"><span>确认后保留这份人物资料</span><button class="active">递交核验</button></div></section>
+</div><footer><button>取消</button><button class="primary">采用配置</button></footer>
+</main></html>

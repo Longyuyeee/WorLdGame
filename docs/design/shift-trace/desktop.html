@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>回到证词 · 找到当班人</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b22;color:#f4f5f4;font-family:system-ui,"Microsoft Yahei",sans-serif;padding:38px 42px}
+h1{margin:0 0 32px;font-size:27px;letter-spacing:.04em}h1 small{float:right;color:#85c4bd;font-size:15px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:26px}h2{font-size:18px;font-weight:500;margin:0 0 13px}em{font-style:normal;color:#ffd584;margin-right:15px}section{position:relative;aspect-ratio:16/9;overflow:hidden;box-shadow:0 10px 18px #0004}
+p{color:#c1d6d8;line-height:1.8;font-size:16px;margin:20px 0 0}button{font:inherit;border:1px solid #b5c9d9;color:white;background:#205985;cursor:pointer;padding:5px 13px}button:is(:focus,:hover){outline:2px solid #fbd483;outline-offset:2px}
+.court{display:grid;place-items:center;background:linear-gradient(#06142c99,#06142c99),url(../../../assets/mail-showcase/postmaster.png) center 20% / 53% auto no-repeat,url(../../../assets/rain-story/hearing-room.png) center / cover}
+aside{background:#10172b;width:73%;font-size:14px;border-top:3px solid #f5c363;padding:17px}aside strong,b{color:#ffd584}aside small{float:right}article{margin:10px 0;padding:9px 13px;line-height:1.55;background:#21293d;border-left:2px solid #accada}article button{float:right}article.active{background:#234764;border-color:#ffdb84}footer{display:flex;gap:8px}footer button:first-child{margin-right:auto;background:#ffdb84;color:#102236}
+header,.bar{display:flex;align-items:center;gap:19px;background:#142a2f;padding:8px 17px;height:10%;font-size:13px}header button{background:none;padding:2px 6px}
+.map{background:#142a2f}.town{height:78%;position:relative;background:url(../daily-location-map/cape.jpg) center / 100% 100%}i{position:absolute;transform:translate(-50%,-50%);background:#10262e;color:white;border-radius:3px;text-align:center;padding:5px 8px;font:600 11px system-ui;white-space:nowrap;box-shadow:0 2px 7px #02162388}i small{font-weight:500}i.active{background:#ffdc91;color:#0e2734}i button{position:absolute;left:50%;bottom:106%;translate:-50%;background:#142a2f;color:white;border:1px solid #ffdb84;border-radius:30px;padding:2px 7px 2px 2px;font-size:10px}i button:before{content:"";display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:middle;background:#efdabc url(../../../assets/mail-showcase/postmaster.png) center top / 175%;margin-right:4px}
+i.low button{bottom:auto;top:106%}.bar{height:12%;font-size:12px;color:#ffdb84}.bar span{color:white}
+dialog{width:355px;position:absolute;background:#142a2f;color:white;border:1px solid #ffdb84;font-size:14px}dialog::backdrop{background:#06142c99}
+</style>
+<h1><small>WEB　/　桌面横屏　·　交互草图　172</small>回到证词　·　找到当班人</h1>
+<main><div><h2><em>01</em>末班交接　/　听完一轮后</h2>
+<section class="court"><aside><small>已听 2 / 2 句</small><strong>签字顺序　/　沈岚</strong>
+<article><button onclick="showLine()">回到第 1 句 ‹</button>第 1 句<br>末班车在 20:51 进站。</article>
+<article class="active"><b>第 2 句　当前　已修订</b><br>末班车到站后，我才在值班登记簿上签字。<br><span style="color:#bde5ff;font-size:12px">原话　我在末班车到站后才签了交接单。<br>追问所得　沈岚说落笔时车已经停稳。</span></article>
+<footer><button>返回本句</button><button>重新听取</button><button>追问第 2 句</button><button>对第 2 句出示</button></footer></aside>
+<dialog id="line">沈岚　/　第 1 句<p>末班车在 20:51 进站。</p><button onclick="this.parentNode.close()">回顾证词</button></dialog></section>
+<p><b>作者开启「按句操作」</b><br>上一句能返回时，在对应的已听记录旁显示入口。追问与出示标明作用的句子，修订后保留原话。只按原有剧情连线翻页。</p></div>
+<div><h2><em>02</em>海岬夜班　/　当班人的位置</h2>
+<section class="map"><header>海岬站周边　　05/01 周五　<time>12:00</time><button onclick="swap()">等到下一时段</button>余额 10 元　　手机　　委托手记　　菜单</header>
+<div class="town"><i style="top:39%;left:51%">站台核票处</i><i style="top:59%;left:19%">值班室</i><i class="active" id="a" style="top:50%;left:64%"><button id="who" onclick="document.querySelector('#brief').showModal()">站务员 ›</button>站台收件窗<br><small>16:00 结束</small></i><i class="low" id="z" style="top:12%;left:94%">灯塔邮亭<br><small>16:00 开始</small></i><i style="top:60%;left:80%">站台商店<br><small>20:00 结束</small></i><i style="top:72%;left:43%">邮务窗口</i></div>
+<div class="bar"><strong>每日补给</strong>交一卷票纸，领 12 元。　<span>点人像查看委托，点地名前往。</span></div>
+<dialog id="brief">站务员　·　递交一卷票纸<p>站台收件窗　12:00–16:00<br>灯塔邮亭　　16:00–20:00</p><button onclick="this.parentNode.close()">‹ 返回地图</button></dialog></section>
+<p><b>作者开启「地图上的当班人」</b><br>按排班移动头像。点击人像可查时间、材料与补给地点，点击建筑保留原操作。交班、收班和办完后，过期入口随之消失。</p></div></main>
+<script>function showLine(){document.querySelector('#line').showModal()}function swap(){let after=who.parentNode===a;(after?z:a).prepend(who);a.classList.toggle("active",!after);z.classList.toggle("active",after);document.querySelector('time').innerText=after?'16:00':'12:00';a.querySelector('small').innerText=after?'已打烊':'16:00 结束';z.querySelector('small').innerText=after?'20:00 结束':'16:00 开始'}</script></html>

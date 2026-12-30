@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>盘问操作布局 · 末班交接</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:32px;background:#e9eef3;color:#253249;font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+main{max-width:1100px;margin:auto;border:1px solid #c8d4e0;border-radius:16px;overflow:hidden;background:white}
+header,footer{padding:15px 21px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dce4ec}footer{justify-content:end;gap:8px;border-bottom:0;border-top:1px solid #dce4ec}
+h1,p{margin:0}h1{font-size:22px}small{color:#5b6780}.work{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:18px;padding:20px 21px}
+button,input,select{min-height:38px;padding:6px 10px;border:1px solid #cad4e1;border-radius:7px;background:#fff;color:inherit;font:inherit}
+.chosen{background:#5b48b9;color:white;border-color:#5b48b9}.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.scene{min-height:250px;padding:21px;display:grid;align-content:end;background:linear-gradient(#0a1c1750,#142b23dc),url(../../../assets/mail-showcase/duty-office.png) center 54%/cover;border:1px solid #779388;border-radius:10px 10px 0 0}
+.quote{padding:13px 14px;border:1px solid #c3a76c;border-radius:8px;background:#152b23ee;color:#f7eacc;font-size:20px}
+.board{height:194px;position:relative;border-radius:0 0 10px 10px;color:#f4ebd2;background:#192d26;background-image:linear-gradient(90deg,#cfd59d1a 1px,transparent 1px),linear-gradient(#cfd59d1a 1px,transparent 1px);background-size:10% 10%}
+.box{position:absolute;border:1px solid #8aa494;border-radius:7px;background:#294239;padding:9px;display:grid;align-content:center;gap:2px}.box small{color:#ebd7a9}
+.selected{background:#62482a;border-color:#e9c16d}.setup{display:grid;align-content:start;gap:11px;padding:14px;border:1px solid #d4ddea;border-radius:10px}
+label{display:grid;gap:4px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pair input{width:100%}
+@media(max-width:760px){body{padding:12px}.work{grid-template-columns:1fr}}
+</style>
+<main><header><div><h1>盘问操作布局</h1><small>页面工作台 · 玩法页面</small></div><button>关闭布局</button></header>
+<div class="work"><section><div class="tools"><button class="chosen">横屏</button><button>手机</button><button>区域布局</button><button>单个按钮</button><button class="chosen">自由布局</button></div>
+<div class="scene"><p class="quote">墙上的钟敲了九下。</p></div>
+<div class="board">
+  <div class="box" style="left:2%;top:2%;width:46%;height:35%"><strong>追问报时</strong><small>追问 Q</small></div>
+  <div class="box selected" style="left:52%;top:2%;width:46%;height:35%"><strong>递交资料</strong><small>出示 E</small></div>
+  <div class="box" style="left:2%;top:47%;width:56%;height:33%"><strong>证词翻阅</strong><small>← 上一句　·　下一句 →</small></div>
+  <div class="box" style="left:62%;top:47%;width:36%;height:33%"><strong>返回陈述列表</strong></div>
+</div></section>
+<aside class="setup"><label>窗口布局<select><option>自由摆放</option></select></label><label>画布高度（像素）<input type="number" value="194"></label><label>当前区域<select><option>出示</option></select></label>
+<div class="pair"><label>左边距 %<input value="52"></label><label>上边距 %<input value="2"></label><label>宽度 %<input value="46"></label><label>高度 %<input value="35"></label></div>
+<small>按钮位置按横屏和手机分别保存。快捷键在「单个按钮」设置。</small></aside></div>
+<footer><button>取消</button><button class="chosen">采用布局</button></footer></main></html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>周历试排与证词翻阅 · 横屏布局</title>
+<style>
+*{box-sizing:border-box} body{background:#19222b;margin:24px auto;width:1180px;color:#f9f8ea;font:16px "Microsoft YaHei",sans-serif}
+header,section,footer,article{display:flex;align-items:center;gap:12px}header{justify-content:space-between}
+main{background:#ebd8b5;color:#352b20;padding:18px}
+h2,h3,p{margin:0}h2{font-size:24px}h3{font-size:17px}
+button{font:inherit;padding:6px 12px;border-radius:5px;background:#fff8ed;border:1px solid #927452;color:#42321e}
+nav{margin:14px 0;display:grid;grid-template-columns:85px repeat(7,1fr);gap:5px}
+nav span{border-radius:4px;background:#fff2da;text-align:center;padding:10px 1px}
+nav .period{background:#44616a;color:white}nav .day{background:#f6cb74}
+nav [data-act]{background:#365850;color:white;border-left:6px solid #72b19e}nav [data-act=job]{border-color:#ebac46;outline:3px solid #fff8ec;outline-offset:-4px}
+section{align-items:stretch}aside,article{background:#284940;color:#fff9e6;border-radius:7px;padding:14px}
+article{flex:1;display:block} aside{width:36%;background:#184752}
+.grid{display:grid;grid-template-columns:1fr 2fr;margin:12px 0;gap:12px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.active{background:#f6cb74;font-weight:bold}footer{justify-content:space-between}
+table{width:100%;margin-top:12px;text-align:right;border-collapse:collapse;line-height:2}td{border-top:1px solid #ffffff30}
+td:first-child{text-align:left}td:last-child{color:#ffe39f}
+.court{background:linear-gradient(100deg,#422619,#876047,#462810);padding-top:44px;margin-top:20px}
+.name{margin-left:80px;padding:5px 22px;background:#24597a;display:inline-block}
+.line{background:#101729ed;color:#afea97;padding:26px 60px;font-size:28px}
+.line small{font-size:14px;color:#ffdc96;text-align:center} .cmd{background:#e2e9ee;color:#1a3241;text-align:right;padding:7px 30px}
+</style>
+<main><header><h2>每周行程</h2><button>执行本周</button><button>撤销</button><b>余额 0　 精力 8　 站务熟练度 0</b><span>04/27 – 05/03　 下周 ›　 返回地图</span></header>
+<nav id="week"></nav>
+<section><article><header><h3>04/30 周四 · 上午</h3><span>当前安排与其他活动</span></header>
+<div class="grid"><button>当前安排<br><b>核票领薪</b></button><div class="choices"><button>采购补给</button><button>封发急件</button><button class="active">整理档案</button><button disabled>回宿舍休息</button></div></div>
+<footer>整理 4 小时，精力 −1。<div><button>保留原安排</button> <button class="active">改为整理档案</button></div></footer></article>
+<aside><h3>预计变化</h3><table><tr><td>属性</td><td>现有</td><td>核票领薪</td><td>整理档案</td></tr>
+<tr><td>余额</td><td>0</td><td>+18</td><td>—</td></tr><tr><td>站务熟练度</td><td>0</td><td>—</td><td>+2</td></tr><tr><td>精力</td><td>8</td><td>—</td><td>−1</td></tr></table></aside></section></main>
+<div class="court"><span class="name">沈岚　 2 / 2</span><header class="line"><small>«<br>上一句</small>我在末班车到站后才签了交接单。<small>»<br>回顾证词</small></header>
+<div class="cmd">Esc　菜单　　 Q　追问　　 Tab　出示</div></div>
+<script>
+const cell=(text,cls,act)=>{const el=document.createElement("span");el.className=cls;el.textContent=text;if(act)el.dataset.act=act;week.append(el)};
+["","周一","周二","周三","周四","周五","周六","周日"].forEach(v=>cell(v,"day"));
+["上午","午后","晚间"].forEach((period,i)=>{cell(period,"period");for(let x=0;x<7;x++)cell(x<3?"—":i===2?"回宿舍休息":x===3?["核票领薪","采购补给"][i]:"整理档案","",x<3?"":x===3&&!i?"job":"active")})
+</script></html>

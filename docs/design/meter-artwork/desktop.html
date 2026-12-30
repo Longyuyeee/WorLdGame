@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>进度条贴图 · 封签复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:26px;background:#1a2530;color:#263039;font:16px/1.55 "Microsoft YaHei UI",sans-serif}
+main{width:min(1050px,100%);border-radius:16px;overflow:hidden;background:#f6f3eb}header{padding:19px 24px;border-bottom:1px solid #c8c8bd}
+h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:17px;font-weight:650}.workspace{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:20px;padding:22px}
+section{display:grid;gap:12px;align-content:start}.controls{padding:16px;background:#eeebdf;border:1px solid #d1cbb9;border-radius:11px}label{display:grid;gap:4px;font-size:14px}
+select{width:100%;min-height:42px;border:1px solid #b8b5a9;border-radius:7px;background:#fff;padding:9px;color:inherit;font:inherit}
+.stage{padding:17px 20px;display:grid;gap:20px;align-content:center;background:#263a43;color:#f4e8c8;border-radius:12px}.row{padding:11px 15px;background:#18292f;border-radius:10px;border:1px solid #6d7c75}
+small{color:#59646a}.cells{display:flex;gap:8px;margin-top:8px}.cells i{height:24px;flex:1;background:url("track.png") center/100% 100% no-repeat;border-radius:3px}
+.full i{background-image:url("fill.png")}.low i:first-child{background-image:url("low.png")}.empty i{background-image:url("track.png")}
+@media(max-width:650px){body{padding:9px}.workspace{grid-template-columns:1fr;padding:12px}}
+</style>
+<main><header><h1>阅读页 · 进度条贴图</h1></header><div class="workspace">
+<section class="controls" aria-label="进度条贴图">
+<h2>轨道与填充贴图</h2>
+<label>轨道贴图<select><option>复核台磨砂轨道</option></select></label>
+<label>常态填充贴图<select><option>银蓝核验牌</option></select></label>
+<label>低值填充贴图<select><option>红铜警示牌</option></select></label>
+<label>贴合方式<select><option>贴合容器</option></select></label>
+<small>分格时每一格使用同一套贴图。数值变化时逐格裁切，纹样保持原尺寸。</small>
+</section>
+<section class="stage" aria-label="游戏画面">
+<div class="row">复核余量 3 / 3<div class="cells full"><i></i><i></i><i></i></div></div>
+<div class="row">复核余量 1 / 3<div class="cells low"><i></i><i></i><i></i></div></div>
+<div class="row">复核余量 0 / 3<div class="cells empty"><i></i><i></i><i></i></div></div>
+</section>
+</div></main></html>

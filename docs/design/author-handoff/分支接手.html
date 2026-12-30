@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>从分支到画面 · 横屏原型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9edf5;color:#24334c;font:15px/1.6 "Microsoft YaHei",system-ui;padding:36px}
+h1{margin:5px 0 22px;font-size:29px}main{display:grid;grid-template-columns:1.03fr 1fr 1.13fr;gap:20px}
+article{background:white;padding:21px;border-radius:16px;box-shadow:0 3px 12px #17285110}h2{font-size:18px;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid #e2e7f0}
+b{color:#6554d8}nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+i,span{padding:7px;border-radius:7px;border:1px solid #d3dcea;font:13px system-ui}
+i{background:#eef7f4;color:#116854;border-color:#80b4a7}span:first-child{flex:1}
+p{color:#53627b;margin:10px 0;font-size:14px}aside{background:#f4f6fb;border-radius:10px;padding:8px 12px;margin-top:12px}section{height:194px;overflow:hidden;position:relative;background:#14272c}img{width:100%;height:100%;object-fit:cover}footer{padding:18px 4px;color:#52617a;font-size:14px}
+</style><small>WORLD STUDIO　/　C5.1　/　1366 × 768　 横屏设计稿　·　三个操作状态</small>
+<h1>在九个选项中找到背包，摆好位置，验证它何时可用</h1>
+<main>
+<article><h2><b>01</b>　编辑分支</h2>玩家在这里作出选择　·　9 个选项
+<nav><span>盘问操作</span><span>调查画面</span><i>日程与货架 · 已启用</i></nav>
+<p>选择提示</p><aside>交班手记<br>{shift_note}</aside>
+<nav><span>5. 查看背包　　　⌄</span><span>定位编辑</span><i>条件与试看</i></nav>
+<p>选项 5　·　查看背包</p>
+<aside>进入场景　　工作背包</aside>
+<p>选择要处理的选项，定位后聚焦文字。直接试看则不移动原列表。Esc 回原入口。</p>
+</article>
+<article><h2><b>02</b>　日程与货架　/　场景行动</h2>
+<nav><span>查看背包　⌄</span><span>日班值班室　⌄</span><span>移回列表</span></nav>
+<section><img src="../../../evidence/web-author-handoff/原行动.png" style="position:absolute;max-width:none;width:258%;height:auto;left:-79%;top:-76%"></section>
+<nav><span>与　打开站区地图　　　⌄</span><i>互换位置</i></nav>
+<p>交换两个热区的位置和大小，保留行动各自的条件与说明。再次交换可还原。取消放弃本轮调整。</p>
+</article>
+<article><h2><b>03</b>　分支条件　/　舞台</h2>
+<nav><span>比较两组变量</span><i>日程手记 · 临时变量</i></nav>
+<p>固定规则区，右侧查看当前选项及临时值。使用项目中的实际画面。</p>
+<section><img src="../../../evidence/web-author-handoff/手记实机.png"></section>
+<p>初始聚焦选项。取消恢复原条件，应用后写入分支。未提交时不改游戏进度。</p>
+</article></main><footer>参照本机 Web 编辑器与离线游戏实测。原界面的玩法按钮纵向占满首屏，条件页显示通用列表，场景行动只支持手动逐个移动。示意图沿用调整前的实机底图。</footer></html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>横向观察 · 调查全景</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:32px;background:#e9edf4;color:#24324a;font:16px/1.5 "Microsoft YaHei UI",sans-serif}main{max-width:1220px;margin:auto}h1{font-size:28px;margin:0 0 18px}.panels{display:grid;grid-template-columns:1fr 1.15fr;gap:18px}article{border-radius:15px;border:1px solid #cbd5e1;background:#fff;overflow:hidden}article header,article footer{padding:14px 18px;border-bottom:1px solid #dde3ec}article footer{border-bottom:0;border-top:1px solid #dde3ec;text-align:right}h2{font-size:21px;margin:0}small{color:#52617b}.body{padding:16px 18px}.fields,.controls{display:flex;align-items:center;gap:10px;margin:12px 0}.fields label{display:grid;gap:4px;flex:1}button,input{font:inherit;border-radius:8px;border:1px solid #bdc9dc;padding:8px 12px;background:#fbfcff;color:inherit;min-width:0}input[type=number]{width:100%}.board{margin:12px 0 4px;aspect-ratio:2.8;position:relative;border-radius:9px;background:linear-gradient(135deg,#524331,#40534a 45%,#282d27);display:grid;align-items:center;text-align:center;color:#fff2d5}.view-box{position:absolute;inset:6px auto 6px 6px;width:62%;border:2px solid #f6d988;border-radius:6px}.hotspot{position:absolute;inset:54% auto auto 76%;border:2px solid #f6d988;border-radius:999px;width:34px;height:34px;display:grid;place-items:center;background:#352a28}.primary{background:#6153dc;border-color:#6153dc;color:#fff}.dark{background:#182e28;color:#fff0d4;border-color:#937e5a}.dark header{border-color:#937e5a}.dark .board{aspect-ratio:16/9}.dark button{background:#243d34;border-color:#a98e5f}.dark small{color:#d5c3a4}.controls input{accent-color:#d7ac63;flex:1;padding:0}.dark .hotspot{left:70%}@media(max-width:760px){body{padding:14px}.panels{grid-template-columns:1fr}}
+</style>
+<body><main><h1>在同一张图里左右移动视野</h1><div class="panels">
+<article><header><h2>布置现场调查点</h2><small>值班室 · 主视角</small></header><div class="body">
+<label><input type="checkbox" checked> 允许横向观察</label>
+<div class="fields"><label>全景宽度（%）<input type="number" value="160"></label><label>起始视野（%）<input type="number" value="0"></label></div>
+<div class="board">全景布点<span class="view-box"></span><span class="hotspot">1</span></div><small>黄色框是初次打开时的可见范围。热点坐标按整张全景计算。</small></div><footer><button class="primary">采用调查点</button></footer></article>
+<article class="dark"><header><h2>值班室 · 现场调查</h2><small>主视角</small></header><div class="body">
+<div class="board">值班室右侧<span class="hotspot">1</span></div><div class="controls"><button>向左观察</button><input type="range" value="100"><button>向右观察</button></div><small>也可用鼠标拖动或触屏横滑。调查结果仍由原热点判定。</small></div></article>
+</div></main></body></html>

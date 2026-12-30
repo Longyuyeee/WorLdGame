@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 证物对照设计</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px;background:#102021;color:#fff1da;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+  main{max-width:930px;margin:auto;padding:22px;border:1px solid #8f866b;border-radius:14px;background:#1a3330}
+  h1,h2,p{margin:0}
+  header,footer{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  h1{font-size:24px} h2{font-size:20px}
+  button{min-height:44px;padding:7px 12px;border:1px solid #8d866c;border-radius:8px;background:#25443d;color:inherit;font:inherit}
+  .quote{margin-block:10px 14px;border-inline-start:2px solid #e5b675;background:#264139;padding:8px 11px}
+  .tabs{display:flex;gap:8px;margin-block:12px}
+  .review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:12px}
+  .gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-content:start}
+  .tile{display:grid;gap:7px;text-align:start}
+  .thumbnail{min-height:50px;display:grid;place-items:center;border-radius:5px;background:#6c5d42;color:#f8e6bd}
+  .tile[aria-pressed=true]{border-color:#f1c680;background:#494b37}
+  .detail{padding:12px;border-radius:9px;border:1px solid #697568}
+  .detail p{margin-block:5px 11px}
+  footer{align-items:center;border-top:1px solid #746e5d;margin-top:15px;padding-top:12px}
+  footer small{display:block}
+  .primary{background:#e5b675;color:#1a2e26;font-weight:700}
+  @media(max-width:620px){body{padding:10px}.review{grid-template-columns:1fr}main{padding:13px}}
+</style>
+<main>
+  <header><h1>对照当前证词</h1><button>返回证词</button></header>
+  <section class="quote"><small>沈岚 · 第 2 / 2 句 · 已修订</small><p>末班车到站后，我才在值班登记簿上签字。</p></section>
+  <nav class="tabs" aria-label="资料类型"><button>证物</button><button>人物档案</button></nav>
+  <div class="review">
+    <div class="gallery">
+      <button class="tile" aria-pressed="true"><span class="thumbnail">签字簿</span>值班登记簿</button>
+      <button class="tile"><span class="thumbnail">进站单</span>末班车进站记录</button>
+    </div>
+    <section class="detail"><h2>值班登记簿</h2><p>沈岚在 20:47 签字。</p><button>查看细节</button></section>
+  </div>
+  <footer><div><small>待出示</small><strong>值班登记簿</strong></div><button class="primary">确认出示</button></footer>
+</main>
+</html>

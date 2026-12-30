@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>做选择之前 · 横屏布局</title>
+<style>
+*{box-sizing:border-box}body{background:#e9edf1;color:#172638;font:17px/1.5 "Microsoft YaHei",sans-serif;margin:42px 48px}h1{font-size:30px;margin:0}h2{font-size:17px;margin:24px 0 10px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #a4b1bc;padding-bottom:18px}small{font-size:15px;color:#496076}main{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+article{aspect-ratio:16/9;position:relative;overflow:hidden;background:repeating-linear-gradient(90deg,#41343130 0 6%,#0001 6% 6.5%),linear-gradient(45deg,#192437,#aa7350);color:white}
+article+small{margin-top:9px;display:block}article:before{content:"";position:absolute;inset:25% 51% -20% 7%;border-radius:50% 50% 20% 20%;background:#192d42}article:after{content:"";position:absolute;inset:5% 62% 58% 18%;border-radius:50%;background:#312c33}
+aside{position:absolute;right:6%;top:32%;transform:translateY(-50%);width:40%;display:grid;gap:5px;z-index:1;font-size:14px}
+section{background:#101a2fef;border-left:3px solid #ffdc89;padding:7px 11px;display:flex;gap:10px;align-items:center}i{width:38px;height:38px;background:repeating-linear-gradient(#ffe6b9 0 6px,#caba9d 6px 7px);display:inline-block}strong{color:#ffdf95}em{float:right;color:#fff;font-style:normal;font-size:13px}
+label{background:#22668f;border:1px solid #adcfe5;padding:4px 7px;text-align:center}label.active{outline:1px solid #ffcf75;outline-offset:1px;margin-top:4px}
+footer{position:absolute;bottom:4%;background:#101931ed;width:100%;padding:22px 10%;border-block:1px solid #9ab1c5;z-index:1}footer b{position:absolute;bottom:100%;left:8%;padding:1px 16px;background:#28658f;font-size:12px}
+article.b{background:linear-gradient(125deg,#6a4b35,#384751)}article.b:before{background:#363229}article.a:before{left:12%;right:46%}article.a:after{left:23%;right:57%}
+nav{background:#152b30;color:white;display:flex;align-items:center;padding:20px 30px;gap:24px}nav div{flex:1}nav div+div{padding-left:25px;border-left:1px solid #819491;font-size:16px}nav span{color:#a0bdc2}nav b{background:#ffe09c;color:#152b30;padding:9px 16px}nav u{text-decoration:none;border:1px solid;padding:5px 10px}
+form{background:white;border:1px solid #c8d5df;padding:18px 26px}form p{display:flex;align-items:center;gap:14px;margin:0 0 12px}form span{color:#5a647d;border:1px solid #c0cddb;border-radius:6px;padding:8px 14px;min-width:20%}form b{color:#244870}
+</style>
+<header><h1>做选择之前　/　横屏设计</h1><small>01　地图指路　　 02　作答依据　　 03　日常交付</small></header>
+<h2>01　地图底栏 · 建议行动固定，浏览其他地点不改变目的地</h2>
+<nav><div><strong>当前目标　站台收件窗</strong><br>交一卷票纸，领 12 元。</div><b>前往收件窗　›</b><div><span>正在查看　站台商店</span><br>票纸 8 元，热茶 5 元。</div><u>收起地名</u></nav>
+<main><div><h2>02　核对记录 · 原始信息在上，玩家判断在下</h2><article class="a"><aside><section><i></i><div><strong>值班登记簿</strong><br>沈岚在 20:47 签字。</div></section><section><i></i><div><strong>末班车进站记录</strong><br>末班车于 20:51 进站。</div></section><label class="active">签字早于列车进站</label><label>站台的钟快了四分钟</label></aside><footer><b>复核员</b>两份记录放在一起，能确定什么？</footer></article><small>资料只读，保留原有的查阅指令。失去道具后不显示对应证物。</small></div>
+<div><h2>03　收件窗 · 与选项一起切换的随身物品</h2><article class="b"><aside><section><i></i><div style="flex:1"><em>持有 1</em><strong>票纸</strong><br>交付 1 卷，报酬 12 元。</div></section><label class="active">交付一卷票纸</label><label>返回地图</label></aside><footer><b>站务员</b>今天的补给带来了吗？</footer></article><small>可按物品数量标明是否备齐。交付仍由剧情分支结算。</small></div></main>
+<h2>04　作者 · 在分支画面里直接选择道具，按需跟随指定选项</h2>
+<form><p><b>随题资料　1 / 2</b>　　 <small>来自共享道具，显示资料不会扣除道具</small></p><p>道具 <span>票纸　⌄</span>显示时机 <span>跟随「交付一卷票纸」　⌄</span>数量 <span>需要 1 件</span></p><p>补充说明 <span style="flex:1">交付 1 卷，报酬 {reward} 元。</span>　插入变量 ▾</p></form></html>

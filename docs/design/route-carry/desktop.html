@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>潮汐线索 · 道具的路线规则</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#142428;color:#18332e;font:16px/1.55 "Microsoft YaHei UI",sans-serif}
+main{width:min(860px,100%);background:#fdfbf2;border:1px solid #9eafa5;border-radius:18px;overflow:hidden}h1,h2,p{margin:0}h1{font-size:24px}h2{font-size:17px}
+header,footer{padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #c0cbc4}footer{justify-content:end;border-bottom:0;border-top:1px solid #c0cbc4}
+.board{display:grid;grid-template-columns:1fr 2.3fr;align-items:start;gap:24px;padding:24px}aside{display:grid;gap:8px}section{display:grid;gap:16px}
+button,input[type=text]{font:inherit;color:inherit;border:1px solid #9eafa5;border-radius:8px;padding:9px 12px;background:#fff;text-align:left}button[aria-current],.primary{border-color:#246755;background:#e5f0e8;color:#18483f}.field{display:grid;gap:6px}.carry-control{padding:14px;border-radius:9px;border:1px solid #91ab9c;background:#edf5ed}
+small{font-size:14px;color:#405d54}label{display:block}.carry-control input{accent-color:#246755}.carry-control small{display:block;margin-inline-start:25px}
+@media(max-width:600px){body{padding:8px}.board{grid-template-columns:1fr;padding:14px}header,footer{padding:14px}}
+</style>
+<main>
+  <header><h1>共享道具</h1><button>关闭</button></header>
+  <div class="board">
+    <aside><h2>道具</h2><button aria-current="true">潮位钥匙</button><button>临时灯油</button></aside>
+    <section>
+      <label class="field">道具名称<input type="text" value="潮位钥匙"></label>
+      <div class="carry-control">
+        <label><input type="checkbox" checked> 从路线图回跳时保留道具状态</label>
+        <small>保留当前数量、耐久和领取记录。普通剧情回退照常恢复历史状态。</small>
+      </div>
+      <div><h2>获取来源</h2><p>下层栈桥 · 进入场景时 · 仅可领取一次</p></div>
+    </section>
+  </div>
+  <footer><button>取消</button><button class="primary">应用共享道具</button></footer>
+</main>
+</html>

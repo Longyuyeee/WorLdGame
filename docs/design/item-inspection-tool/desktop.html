@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 检查点使用工具</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:38px;background:#112322;color:#f5e9d2;font:15px/1.55 "Microsoft YaHei UI",sans-serif}h1,h2,h3,p{margin:0}h1{font-size:24px;margin-bottom:18px}h2{font-size:20px}main{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;align-items:start}
+article{border:1px solid #998b74;border-radius:14px;overflow:hidden}article.editor{background:#faf9fc;color:#293348;border-color:#c7c9db}.player{background:#182e2b}header,footer{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #8e8e865a}footer{justify-content:end;border-top:1px solid #8e8e865a;border-bottom:0}
+.content{padding:16px 18px;display:grid;gap:12px}fieldset{border:1px solid #dbd7e8;border-radius:9px;padding:12px;min-width:0;margin:0;display:grid;gap:10px}label{display:grid;gap:4px}.inline{display:flex;align-items:center;gap:8px}.hint{font-size:13px;color:#535b71}.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button,select,input:not([type=checkbox]){font:inherit;color:inherit;border:1px solid #9a9eae;background:transparent;border-radius:8px;padding:7px 11px;min-height:42px}.editor input,.editor select{width:100%}.editor input[type=checkbox]{width:auto}.primary{background:#5648be;color:white;border-color:#5648be}
+.underlay{padding:14px 18px;background:#203833;display:flex;align-items:center;justify-content:space-between;gap:12px}.circle{display:grid;place-items:center;width:100px;height:100px;border-radius:50%;color:#fbe4ae;background:#313d35;border:6px double #b88d52}.tool{margin:16px 20px;border:1px solid #a88b61;border-radius:12px;background:#142927;box-shadow:0 12px 30px #080f0f77}.options{display:grid;gap:8px}.options button{display:flex;justify-content:space-between;align-items:center;text-align:start}.options button[aria-pressed=true]{border-color:#e6bd77;background:#735b3338}.failure{padding:8px 10px;background:#742e372b;color:#f8c4ae;border-radius:6px}.gold{color:#2b2219;background:#e0bc80;border-color:#e0bc80}
+@media(max-width:820px){body{padding:12px}main,.row{grid-template-columns:1fr}.tool{margin:10px}}
+</style>
+<h1>末班交接 · 在检查点使用工具</h1>
+<main>
+<article class="editor"><header><h2>插画检查点</h2><button>关闭</button></header>
+<div class="content"><div class="row"><label>检查点<select><option>仪表指针</option></select></label><label>记录后开启的本局开关<select><option>已核对维修补签</option></select></label></div>
+<fieldset><legend>工具检查</legend>
+<label>所需道具<select><option>校准片</option></select></label>
+<label class="inline"><input type="checkbox" checked>检查成功时消耗 1 件</label>
+<label>使用工具前的说明<input value="指针锁住了，需要先校准。"></label>
+<label>用错道具时的提示<input value="这件道具无法校准仪表。"></label>
+</fieldset><label>检查成功后的细节<input value="指针的位置与末班前的校准值一致。"></label></div>
+<footer><button>取消</button><button class="primary">采用到道具草稿</button></footer></article>
+<article class="player"><header><h2>维修记录 · 查看细节</h2><button>回到道具册</button></header>
+<div class="underlay"><div class="circle">1</div><div><h3>仪表指针</h3><p>指针锁住了，需要先校准。</p></div><button>使用道具</button></div>
+<article class="tool"><header><div><h3>选择道具</h3><p>仪表指针</p></div><button>取消</button></header>
+<div class="content"><div class="options"><button aria-pressed="false"><strong>维修记录 · 留存件</strong><span>×1</span></button><button aria-pressed="true"><strong>校准片</strong><span>×1</span></button></div><p class="failure">这件道具无法校准仪表。</p></div>
+<footer><button class="gold">确认使用</button></footer></article></article>
+</main></html>

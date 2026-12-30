@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>末班交接 · 物证检查窗口布局</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px "Microsoft YaHei",sans-serif;background:#0d201d;color:#f3ead7}
+main{max-width:1440px;margin:auto;padding:32px}
+h1{margin:0 0 28px;font-size:27px}
+h2{margin:0 0 12px;font-size:16px}
+h3,p{margin:0}
+.screens{display:grid;grid-template-columns:1fr 1.35fr .75fr;gap:20px;align-items:start}
+.panel{padding:18px;border:1px solid #8e7951;border-radius:14px;background:#172e2a}
+.author{background:#fbfcff;color:#27364b;border-color:#d3dce9}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #867858}
+.author header{border-color:#d6deea}
+label{display:grid;gap:6px;margin-bottom:14px}
+select,button{font:inherit;min-height:36px;border-radius:6px;padding:5px 9px;border:1px solid #9f885f;color:inherit;background:#233b33}
+.author select{background:white;border-color:#bfc9d7}
+button{white-space:nowrap}
+.previews{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0}
+figcaption{font-size:12px;margin-bottom:6px}
+.sample,.canvas{display:grid;gap:8px}
+.sample{padding:8px;border:1px solid #c8d3e3;border-radius:7px;font-size:12px;text-align:center}
+.side{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.sample span{padding:9px 2px;background:#edeaf9;border-radius:4px}
+.sample span.art{background:#e1edfb}
+.sample small{grid-column:1/-1;color:#565171}
+.layout{display:grid;gap:14px}
+.large{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.note{padding:10px;border:1px solid #887655;border-radius:7px;line-height:1.6}
+.note p{margin:4px 0 8px;font-size:13px}
+.artwork{position:relative;height:210px;background:linear-gradient(140deg,#936743,#583b2f);border-radius:8px;overflow:hidden}
+.artwork:before{content:"交接记录";color:#62401f;display:grid;place-items:center;position:absolute;inset:18% 16%;transform:rotate(-7deg);background:repeating-linear-gradient(#dec18b 0 19px,#ba905c 20px);border:1px solid #b08b5d}
+.hotspot{position:absolute;right:27%;bottom:35%;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;border:2px solid #ffd18a;background:#173a34}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.narrow .artwork{height:180px}
+@media(max-width:900px){.screens{grid-template-columns:1fr}}
+</style>
+<main>
+<h1>末班交接 · 检查窗口布局</h1>
+<div class="screens">
+<section><h2>作者设置</h2><div class="panel author">
+<header><h3>检查窗口布局</h3><span>维修记录</span></header>
+<label>宽屏排布<select><option>说明在左，插画在右</option></select></label>
+<label>窄屏排布<select><option>说明在上，插画在下</option></select></label>
+<label>缩放工具位置<select><option>插画下方</option></select></label>
+<div class="previews"><figure><figcaption>宽屏</figcaption><div class="sample side"><span>说明</span><span class="art">插画</span><small>缩放在插画下方</small></div></figure>
+<figure><figcaption>窄屏</figcaption><div class="sample"><span>说明</span><span class="art">插画</span><small>缩放在插画下方</small></div></figure></div>
+</div></section>
+<section><h2>玩家横屏</h2><div class="panel">
+<header><h3>维修记录 · 查看细节</h3><button>返回道具</button></header>
+<div class="layout large"><div class="note"><strong>交接签章</strong><p>登记簿上的签收时间和维修记录相符。</p><button>记录线索</button></div>
+<div class="canvas"><div class="artwork"><span class="hotspot">1</span></div><div class="controls"><button>−</button><span>100%</span><button>＋</button><button>适合窗口</button></div><div class="controls"><button>‹</button><small>登记簿对照</small><button>›</button></div></div></div>
+</div></section>
+<section><h2>玩家窄屏</h2><div class="panel narrow">
+<header><h3>查看细节</h3><button>返回</button></header>
+<div class="layout"><div class="note"><strong>交接签章</strong><p>签收时间与原件相符。</p><button>记录线索</button></div>
+<div class="canvas"><div class="artwork"><span class="hotspot">1</span></div><div class="controls"><button>−</button><span>100%</span><button>＋</button></div><div class="controls"><button>‹</button><small>登记簿对照</small><button>›</button></div></div></div>
+</div></section>
+</div>
+</main>
+</html>

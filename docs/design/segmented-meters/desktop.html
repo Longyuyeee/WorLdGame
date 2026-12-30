@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封签复核 · 剩余机会</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#1d2731;color:#222331;font:16px/1.55 "Microsoft YaHei UI",sans-serif}
+main{width:min(1040px,100%);border-radius:16px;background:#fcfbf5;overflow:hidden}header{padding:18px 24px;border-bottom:1px solid #d3d2c5}
+h1,h2,p{margin:0}h1{font-size:25px}h2{font-size:18px}.workspace{display:grid;grid-template-columns:minmax(260px,320px) 1fr;gap:20px;padding:20px}
+.settings,.samples{display:grid;align-content:start;gap:15px}.settings{background:#f4f2e9;border:1px solid #d3d2c5;border-radius:12px;padding:16px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:grid;gap:4px}label.check{display:flex;align-items:center;gap:7px}input:not([type=checkbox]),select{width:100%;min-height:38px;border:1px solid #b8b8aa;border-radius:6px;background:#fff;padding:5px 9px;font:inherit;color:inherit}
+.stage{background:#233841;color:#f7ebca;min-height:310px;border-radius:12px;display:grid;align-content:space-between;gap:15px;padding:20px}.hud{background:#192a32;border:1px solid #697a76;border-radius:10px;padding:12px;font-size:14px}
+.hud strong{display:block;margin-bottom:8px}.stage>.hud{width:min(230px,100%);justify-self:end}.track{display:flex;gap:7px}.track i{display:block;flex:1;height:10px;border-radius:2px;background:#405154}.track i.on{background:#7dc1af}.hud.low i.on{background:#e78c83}
+.scene{padding:16px;border-inline-start:3px solid #cbb886;background:#192a32;border-radius:8px}
+@media(max-width:700px){.workspace{grid-template-columns:1fr;padding:12px}.stage{min-height:220px}}
+</style>
+<main>
+<header><h1>阅读页 · 进度条</h1><p>封签复核</p></header>
+<div class="workspace">
+<section class="settings">
+<h2>分格与低值提醒</h2>
+<label class="check"><input type="checkbox" checked>在分支选择时继续显示</label>
+<label>填充方式<select><option>分格填充</option></select></label>
+<div class="row"><label>格数<input type="number" value="3"></label><label>间距（像素）<input type="number" value="6"></label></div>
+<label class="check"><input type="checkbox" checked>低值时改变填充色</label>
+<div class="row"><label>低值上限<input type="number" value="1"></label><label>低值填充色<input type="color" value="#e78c83"></label></div>
+<p>数值小于或等于上限时使用提醒色。</p>
+</section>
+<section class="samples">
+<div class="stage">
+<div class="hud low"><strong>复核余量 1 / 3</strong><div class="track"><i class="on"></i><i></i><i></i></div></div>
+<div class="scene">这份封签复印件少了一道核对印。</div>
+</div>
+</section>
+</div>
+</main>
+</html>

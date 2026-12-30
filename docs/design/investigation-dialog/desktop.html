@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>末班交接 · 现场检查</title>
+<style>
+:root{color-scheme:dark;font-family:"Microsoft YaHei",sans-serif;color:#f2eada;background:#0e1a19}*{box-sizing:border-box}body{max-width:1360px;margin:28px auto;padding:0 34px}h1{font-size:26px;margin:0 0 14px}h2{font-size:18px;margin:0 0 16px}h3,p{margin:0}.views{display:grid;grid-template-columns:1fr 1fr;gap:26px}.view{min-width:0}.frame{background:#152b29;border:1px solid #526559;border-radius:17px;padding:18px}.stage{position:relative;aspect-ratio:16/9;border:1px solid #6d705c;border-radius:12px;overflow:hidden;background:linear-gradient(152deg,#1d2d39,#22241f 54%,#594d38)}.stage:before{content:"";position:absolute;inset:9% 11% 26%;background:repeating-linear-gradient(90deg,transparent 0 21%,#555747 22% 24%),linear-gradient(170deg,#24394d,#161f22 62%,#9a7951);border:6px solid #514537;border-radius:10px}.stage:after{content:"";position:absolute;width:61%;height:17%;bottom:18%;left:25%;border-radius:5px;background:#896441;box-shadow:0 15px 0 -4px #403015}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:14px}.top span{font-size:13px;color:#c9cfbd}.controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:11px}.button{min-height:40px;padding:8px 14px;border:1px solid #7e8067;border-radius:7px;color:#f7eccf;background:#1c3732;font:inherit}.primary{border-color:#dbaa6d;background:#2a3d34}.foot{padding-top:12px;line-height:1.65;font-size:15px}.dialog{border-color:#b1905f;box-shadow:0 14px 40px #0006}.title{font-size:20px}.marker{position:absolute;left:66%;top:69%;z-index:1;border:2px dashed #dbaa6d;border-radius:7px;color:#f8ddad;padding:7px 15px;background:#162521b0}.help{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px;margin-top:12px;color:#d3d6c6}.editor{margin-top:22px;padding:20px 22px;border-radius:12px;background:#f5f6f9;color:#233048;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}.editor h2{margin:0}.editor label{display:grid;gap:6px;font-size:13px}.editor input{min-height:33px;border:1px solid #bbc5d6;border-radius:6px;padding:4px 9px;background:white;color:#233048}.editor small{flex-basis:100%;color:#52617a}@media(max-width:750px){.views{grid-template-columns:1fr}body{padding:0 14px}}
+</style>
+<h1>末班交接　·　现场检查</h1>
+<div class="views">
+<section class="view">
+<h2>地点画面</h2>
+<div class="frame">
+<div class="top"><h3>营业厅</h3><button class="button">值班手记</button></div>
+<div class="stage" aria-label="营业厅画面"></div>
+<p class="foot">椅上放着一本维修手册。窗外的报时灯已经亮了。</p>
+<div class="controls"><button class="button primary">查看营业厅</button><button class="button">返回地点选择</button></div>
+</div>
+</section>
+<section class="view">
+<h2>打开现场检查</h2>
+<div class="frame dialog">
+<div class="top"><h3 class="title">营业厅 · 现场调查</h3><button class="button">返回现场</button></div>
+<div class="stage" aria-label="营业厅调查图"><span class="marker">1</span></div>
+<div class="help"><span>移动指针找线索。触屏点一次定位，再点一次调查。</span><button class="button">显示全部热点</button></div>
+</div>
+</section>
+</div>
+<section class="editor">
+<h2>玩法外观与提示</h2>
+<label>调查入口展示<input value="弹窗调查" readonly></label>
+<label>调查按钮文字<input value="查看营业厅" readonly></label>
+<small>点击按钮在弹窗中查看现场。关闭后回到原来的地点选择；地图加载失败时显示文字调查选项。</small>
+</section>
+</html>

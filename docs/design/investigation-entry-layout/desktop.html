@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>调查入口 · 设计图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf0f4;color:#161d2d;font:16px "Microsoft Yahei",sans-serif}main{padding:55px 64px}h1{margin:0 0 32px;font-size:36px}main>div{display:grid;grid-template-columns:330px 1fr;gap:28px}.author,.game{border-radius:20px;padding:26px}.author{background:white;border:1px solid #d5dce7}.author h2,.game h2{font-size:19px;margin:0 0 23px}.author label{display:block;margin:16px 0;font-weight:600}.author select{width:100%;padding:10px;border:1px solid #a5aebd;border-radius:8px;font:inherit;background:#f9fafc}.author p{line-height:1.75;color:#4d5869;font-size:14px}.game{background:#1b2434;color:#f5f7fb;padding-bottom:36px}.game>div{display:grid;grid-template-columns:1.65fr 1fr;gap:22px;align-items:center}.scene{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid #b5c1d2;background:linear-gradient(#222f4a 55%,#493839 55%)}.window{position:absolute;width:22%;height:49%;left:30%;top:10%;border:5px solid #8a95ac;background:linear-gradient(#2e486b,#947280)}.counter{position:absolute;width:78%;height:36%;bottom:8%;left:13%;background:#704d46;border-top:14px solid #ae7b6a;border-radius:3px}.scene button{position:absolute;left:64%;top:68%;color:#f4dfba;background:#1c2d42;border:3px solid #f4dfba;border-radius:50%;width:42px;height:42px;font:700 18px inherit}.side{display:grid;gap:12px}.side strong,.side p,.side button{margin:0;background:#22334a;border-radius:8px;padding:13px 15px;text-align:left}.side strong{border-inline-start:4px solid #f4dfba}.side p{line-height:1.55}.side button{color:inherit;border:1px solid #697d95;font:inherit}
+</style>
+<main><h1>调查入口</h1><div>
+<section class="author"><h2>编辑器 · 玩法外观与提示</h2><label for="entry">调查入口展示</label><select id="entry"><option>地图与列表</option><option selected>舞台调查优先</option><option>文字列表</option></select><p>有坐标的调查动作只显示在舞台上。离开地点等其他操作仍在列表中，地图不可用时自动显示全部选项。</p></section>
+<section class="game"><h2>横屏试玩 · 营业厅</h2><div><div class="scene" role="img" aria-label="调查场景示意"><span class="window"></span><span class="counter"></span><button type="button" aria-label="取下值班钥匙">1</button></div><div class="side"><strong>末班交接</strong><p>营业厅的灯还亮着，钥匙挂在柜台边。</p><button type="button">返回地点选择</button></div></div></section>
+</div></main>
+</html>

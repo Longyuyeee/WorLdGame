@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>潮汐线索 · 路线图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px;background:#101c1b;color:#eae4cf;font:16px/1.5 "Microsoft YaHei UI",sans-serif}
+main{width:min(960px,100%);background:#1b2e2b;border:1px solid #65746a;border-radius:16px;overflow:hidden}
+header,.bar,.board,footer{padding:17px 24px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #526762}footer{justify-content:end;border-bottom:none;border-top:1px solid #526762}
+h1,h2,p{margin:0}h1{font-size:25px}.sub{color:#becbc0;font-size:14px}.bar{display:flex;gap:8px;padding-bottom:0}
+button{min-height:40px;padding:7px 12px;background:#233b35;color:inherit;border:1px solid #748c82;border-radius:8px;font:inherit}
+.primary,.active{border-color:#e5bd72;color:#ffe4a9}.board{display:grid;gap:18px}.node,.archive{border-radius:10px;border:1px solid #6c8378;padding:13px 15px;background:#203530}.node h2,.archive h2{font-size:17px}
+.current{border-color:#efc679}.fork{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-top:19px;position:relative}.fork::before{content:"";position:absolute;left:25%;right:25%;top:4px;height:15px;border:1px solid #7f9a8b;border-bottom:0}.archive{border-style:dashed;color:#c6cec3}.location{margin-top:4px}
+@media(max-width:610px){body{padding:9px}header,.bar,.board,footer{padding-inline:12px}.fork{grid-template-columns:1fr}.fork::before{left:12px;right:auto;border-right:0}}
+</style>
+<main>
+  <header><div><h1>剧情历史</h1><p class="sub location">当前位置 · 观察灯塔</p></div><button>关闭</button></header>
+  <div class="bar"><button>阅读记录</button><button class="active">潮汐路线图</button></div>
+  <section class="board" aria-label="潮汐路线图">
+    <article class="node"><h2>栈桥分岔</h2><p class="sub">沿着灯光前进，还是先查看潮汐？</p><button>回到栈桥分岔</button></article>
+    <div class="fork">
+      <article class="node current"><h2>观察灯塔</h2><p class="sub">当前路线 · 当前位置</p></article>
+      <article class="archive"><h2>潮汐记录</h2><p class="sub">曾走过的分支</p><p>海平面下露出一排旧系船桩。</p></article>
+    </div>
+  </section>
+  <footer><button>继续阅读</button></footer>
+</main>
+</html>

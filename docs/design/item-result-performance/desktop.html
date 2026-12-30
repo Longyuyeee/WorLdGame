@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>道具结算 · 舞台动作</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;background:#283345;color:#223043;font:15px/1.55 system-ui,sans-serif}main{width:min(1090px,100%);background:#f5f7fb;border:1px solid #cad3e0;border-radius:18px;overflow:hidden;box-shadow:0 22px 70px #09132288}header,footer{padding:20px 28px;background:white}h1,h2,p{margin:0}h1{font-size:24px}p,small{color:#506177}nav{display:flex;gap:8px;align-items:center}.tabs{padding:12px 28px;border-block:1px solid #dce3ed}.tabs button[aria-current]{background:#ece8ff;color:#422a87;border-color:#bdafe7}button,select,input{font:inherit;color:inherit;background:white;border:1px solid #cbd5e3;border-radius:8px;padding:8px 12px}select,input{width:100%}label{display:grid;gap:4px}.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;padding:18px 28px}.panel{min-width:0;background:white;border:1px solid #dce3ed;border-radius:12px;padding:16px;display:grid;gap:12px;align-content:start}.panel h2{font-size:17px}.list{display:grid;gap:5px}.list button{text-align:left;display:flex;gap:12px;justify-content:space-between}.list button[aria-current]{border-color:#846cca;background:#f1edff}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.preview{min-height:220px;display:grid;place-items:center;border-radius:10px;background:radial-gradient(ellipse at 40% 40%,#466380,#151f32);color:#fff;padding:14px}.notice{background:#172638;border:1px solid #ffd38d;border-radius:12px;padding:10px 16px;color:#ffdc9c}.preview small{color:#eff4ff}.tag{background:#ffe9b9;border-radius:20px;padding:2px 8px;color:#6b4d1b}footer{display:flex;gap:10px;align-items:center;justify-content:end;border-top:1px solid #dce3ed}footer small{margin-right:auto}.primary{background:#5941a0;color:white;border-color:#5941a0}@media(max-width:740px){body{padding:8px}.layout{grid-template-columns:1fr;padding:12px}.tabs,header,footer{padding:12px}footer{flex-wrap:wrap}}
+</style>
+<main>
+  <header><h1>结果反馈演出</h1><p>补给饮品 · 成功使用</p></header>
+  <nav class="tabs"><button>提示样式</button><button aria-current="page">舞台动作 · 3</button></nav>
+  <div class="layout">
+    <section class="panel">
+      <h2>结算后播放的动作</h2>
+      <label>取用已保存的演出<select><option>轻快确认 · 取用所选动作</option></select></label>
+      <nav><button>添加镜头</button><button>添加人物</button><button>添加提示音</button></nav>
+      <div class="list"><button aria-current="true"><span>镜头 · 轻推</span><small>0 ms</small></button><button><span>人物 · 值班员点头</span><small>160 ms</small></button><button><span>提示音 · 确认</span><small>320 ms</small></button></div>
+      <div class="fields"><label>开始时间（ms）<input value="0"></label><label>镜头缩放<input value="1.12"></label></div>
+    </section>
+    <section class="panel">
+      <h2>玩家预览</h2><nav><button>横屏</button><button>手机</button><button class="primary">静音重播舞台</button></nav>
+      <div class="preview"><div class="notice">✓　补给已使用</div><small>当前回应场景</small></div>
+      <small><span class="tag">静音</span> 游戏会使用玩家的音效音量。继续剧情时结束这次演出。</small>
+    </section>
+  </div>
+  <footer><small>每条结果独立编辑，采用后可继续调整。</small><button>取消</button><button class="primary">采用到结果草稿</button></footer>
+</main>
+</html>

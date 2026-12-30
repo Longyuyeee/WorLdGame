@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 分阶段取证布局</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; color:#f2eee1; background:#101b20; font:15px/1.5 "Microsoft YaHei",sans-serif }
+main { max-width:1400px; margin:auto; padding:27px 24px }
+h1 { margin:0 0 16px; font-size:24px }
+h2,p { margin:0 }
+.comparison { display:grid; grid-template-columns:1.06fr 1fr; gap:18px; align-items:start }
+.dialog { border:1px solid #8caaab; border-radius:13px; overflow:hidden; background:#182d2d }
+.editor { color:#222c40; background:#f8f8fc; border-color:#c4c9d5 }
+header,footer { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:13px 15px }
+header { border-bottom:1px solid #afbbc267 }
+header h2 { font-size:18px }
+header small { display:block; opacity:.8 }
+footer { border-top:1px solid #afbbc267; justify-content:flex-end }
+button,select,input { color:inherit; font:inherit; border:1px solid #a3aab2; border-radius:6px; background:transparent; min-height:36px; padding:5px 10px }
+.primary { background:#ecc181; border-color:#ecc181; color:#172526 }
+.editor .primary { color:#fff; background:#6654ce; border-color:#6654ce }
+.body { padding:14px 15px }
+.row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px }
+.row .active { color:#3d3394; border-color:#7d69d9; background:#ebe7ff }
+.workspace { display:grid; grid-template-columns:minmax(0,1.38fr) minmax(0,1fr); gap:12px }
+.board { position:relative; height:310px; border:1px dashed #a6aeb9; border-radius:7px; background:#eef0f5 }
+.place { position:absolute; border:1px solid #8d99ad; border-radius:5px; background:#e0e7f7; display:grid; place-items:center; text-align:center; font-size:12px; padding:2px }
+.place.picture { left:12%; top:3%; width:76%; height:66%; border:2px solid #6d55ce; background:#d9d6ef }
+.place.instruction { left:4%; top:72%; width:56%; height:11% }
+.place.feedback { left:4%; top:85%; width:56%; height:13% }
+.place.action { left:66%; top:79%; width:29%; height:13% }
+.fields,.fields label { display:grid; gap:5px; min-width:0 }
+.fields { gap:9px; align-content:start }
+.fields input { width:100%; min-width:0 }
+.numbers { display:grid; grid-template-columns:1fr 1fr; gap:7px }
+.play { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px }
+.plate { grid-column:1/-1; display:grid; place-items:center; border-radius:7px; background:#1b2e37; width:76%; margin:auto }
+.face { width:90%; margin:14px 0; aspect-ratio:4/3; border:4px solid #764b34; border-radius:12px; background:linear-gradient(145deg,#e2b88a,#9d6540); display:grid; align-content:center; justify-items:center; gap:7px; color:#39281d }
+.core { position:relative; width:87%; aspect-ratio:2.4; display:grid; place-items:center; border-radius:7px; background:repeating-linear-gradient(0deg,#52352c,#694934 5px,#815b42 6px); color:#f5d29a; font:700 clamp(17px,2.5vw,30px) monospace }
+.core::after { content:""; position:absolute; width:19px; height:19px; border:2px solid #f9cc84; border-radius:50%; left:66%; top:39% }
+.hint { color:#e4dbc5; font-size:13px }
+@media(max-width:870px) { .comparison,.workspace { grid-template-columns:1fr } }
+</style>
+</head>
+<body>
+<main>
+  <h1>末班交接 · 分阶段取证布局</h1>
+  <div class="comparison">
+    <article class="dialog editor">
+      <header><div><h2>取证窗口布局</h2><small>维修记录 · 仪表指针</small></div><button>关闭</button></header>
+      <div class="body">
+        <div class="row"><button>擦拭</button><button class="active">定位痕迹</button><button>记录结果</button></div>
+        <div class="row"><button class="active">宽屏画布</button><button>窄屏画布</button></div>
+        <div class="workspace">
+          <div class="board"><div class="place picture">物证画面</div><div class="place instruction">操作说明</div>
+            <div class="place feedback">进度与反馈</div><div class="place action">主操作</div></div>
+          <div class="fields">
+            <label>窗口布局<select><option>自由摆放</option><option>沿用擦拭布局</option></select></label>
+            <label>画布高度（像素）<input value="420"></label>
+            <label>当前区域<select><option>物证画面</option></select></label>
+            <div class="numbers"><label>左边距<input value="12"></label><label>上边距<input value="3"></label>
+              <label>宽度<input value="76"></label><label>高度<input value="66"></label></div>
+          </div>
+        </div>
+      </div>
+      <footer><button>取消</button><button class="primary">采用布局</button></footer>
+    </article>
+    <article class="dialog">
+      <header><div><h2>擦拭检查</h2><small>仪表指针 · 校准片</small></div><button>返回选物</button></header>
+      <div class="body play">
+        <div class="plate"><div class="face"><strong>夜班维修仪</strong><div class="core">NIGHT-07</div><small>钟楼站 · 维修组</small></div></div>
+        <div><p>指出批次编号末尾的 07。</p><p class="hint">已选第 4 行，第 8 列</p></div>
+        <button class="primary">确认位置</button>
+      </div>
+    </article>
+  </div>
+</main>
+</body>
+</html>

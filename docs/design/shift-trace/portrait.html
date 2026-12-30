@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>
+body{background:#ebeff7;color:#202f4c;font:15px system-ui;padding:28px}section{border-radius:13px;background:#fff;padding:22px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+button{border:1px solid #c0c9dd;background:white;padding:5px 12px;color:inherit;border-radius:6px;cursor:pointer}main{display:grid;align-items:center;gap:8px 24px;grid-template-columns:102px 1fr}label{display:grid;grid-template-columns:auto 1fr 50px;gap:12px}span{overflow:hidden;border-radius:50%;aspect-ratio:1;background:#ccdedb;grid-row:span 3}img{width:100%;height:100%;object-fit:cover}input{accent-color:#675cdc}
+</style><section><header><strong>头像取景</strong><button onclick="z.value=1;x.value=50;y.value=0;paint()">重置取景</button></header>
+<main><span><img src="../../../assets/mail-showcase/postmaster.png"></span>
+<label>放大倍率<input id=z type=range min=1 value=2 max=3 step=.1><output id=oz></output></label>
+<label>水平取景<input id=x type=range value=50><output id=ox></output></label>
+<label>垂直取景<input id=y type=range value=0><output id=oy></output></label></main>
+</section><script>function paint(){let s=document.querySelector('img').style;s.scale=z.value;s.transformOrigin=s.objectPosition=x.value+'% '+y.value+'%';oz.value=z.value+'×';ox.value=x.value+'%';oy.value=y.value+'%'}oninput=paint;paint()</script>

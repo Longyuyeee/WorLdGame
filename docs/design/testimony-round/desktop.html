@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 证词核对设计</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:32px;background:#0f2020;color:#fff0da;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+  main{max-width:1080px;margin:auto;display:grid;gap:16px}
+  h1,h2,p{margin:0}
+  h1{font-size:24px} h2{font-size:19px}
+  .stage{min-height:158px;display:grid;place-items:end start;padding:18px;color:#f2d8ad;border-radius:12px;background:radial-gradient(at 22% 47%,#655b44,#233b3f 57%,#172d2c);border:1px solid #827454}
+  .row{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px}
+  .card{padding:17px;border:1px solid #aaa183;border-radius:12px;background:#1b332d}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px}
+  .revision{background:#355850;color:#d9f3db;padding:1px 8px;border-radius:5px}
+  .statement{font-size:22px;margin-top:12px}
+  .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+  button{min-height:44px;padding:6px 10px;font:inherit;border:1px solid #ad9c74;border-radius:7px;background:#284740;color:inherit}
+  .strong{background:#e5b975;color:#192e26}
+  meter{width:70px;height:12px;margin-inline-start:5px}
+  .quote{margin-top:6px;padding:8px 10px;border-inline-start:2px solid #e5b975}
+  @media(max-width:680px){body{padding:12px}.row{grid-template-columns:1fr}}
+</style>
+<main>
+  <h1>末班交接 · 证词核对</h1>
+  <div class="stage">站台 · 沈岚</div>
+  <div class="row">
+    <section class="card" aria-label="当前证词">
+      <header><div class="meta"><strong>沈岚</strong><span>第 2 / 2 句</span><small class="revision">已修订</small></div><span>核对机会 2 / 3 <meter min="0" max="3" value="2"></meter></span></header>
+      <p class="statement">末班车到站后，我才在值班登记簿上签字。</p>
+    </section>
+    <section class="card"><h2>本句操作</h2><div class="actions"><button>追问</button><button class="strong">出示证物</button><button>← 上一句</button><button>查看证物</button></div></section>
+  </div>
+  <section class="card" aria-label="出示证物时的证词摘要">
+    <header><h2>选一件证物</h2><button>返回证词</button></header>
+    <div class="quote"><small>沈岚 · 第 2 / 2 句 · 已修订</small><p>末班车到站后，我才在值班登记簿上签字。</p></div>
+  </section>
+</main>
+</html>

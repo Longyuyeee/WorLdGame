@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>现场菜单 · 选项样式设计</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:34px;background:#eef1f6;color:#24324a;font:16px/1.5 "Microsoft YaHei UI",sans-serif}main{max-width:1100px;margin:auto}h1{margin:0 0 16px;font-size:29px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:20px}.panel{padding:20px;border-radius:16px;background:white;border:1px solid #d1d9e7}h2{margin:0;font-size:21px}small{color:#596880}form{display:grid;gap:14px;margin:16px 0}label{display:grid;gap:5px}input,button{font:inherit;padding:8px 12px;border:1px solid #c6ccdf;border-radius:8px;color:inherit;background:#fff}label.check{display:flex;gap:8px;align-items:center}.sample{background:#162c27;color:#fff3dc;border-color:#8f7752}.sample hr{border:0;border-top:1px solid #8f7752;margin:14px 0}.panel small,.card small{display:block}.sample small{color:#d6cfba}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.card{padding:13px;min-width:0;min-height:72px;border:1px solid #867b5f;border-radius:8px}.accent{border-color:#e7bc71;background:#363b2a}.full{grid-column:1/-1}.inactive{border-style:dashed}footer{display:flex;justify-content:space-between;gap:8px}.primary{background:#6552d7;border-color:#6552d7;color:white}.sample button{border-color:#867b5f;background:transparent}.tip{display:block;margin:12px 0 15px}@media(max-width:740px){body{padding:14px}.columns,.grid{grid-template-columns:1fr}}
+</style>
+<body><main><h1>编辑移动目的地和交谈话题的卡片</h1>
+<div class="columns">
+<section class="panel"><h2>目的地卡片</h2><small>值班室</small>
+<form><label>选项说明<input value="钥匙就挂在营业厅的椅背后。"></label><label class="check"><input type="checkbox" checked>使用独立强调色 <input type="color" value="#e7bc71"></label><label class="check"><input type="checkbox" checked>宽屏双栏时独占一行</label></form>
+<small class="tip">选项锁定时显示解锁原因。解锁后显示选项说明。</small>
+<footer><button>恢复默认</button><div><button>取消</button> <button class="primary">采用卡片设置</button></div></footer></section>
+<section class="panel sample"><h2>邮局通行图</h2><hr><small>当前位置 · 营业厅</small>
+<div class="grid"><div class="card accent full"><strong>值班室</strong><small>核对来访登记，取走维修记录。</small></div></div><button>返回地点选择</button></section>
+</div></main></body></html>

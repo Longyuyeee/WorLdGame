@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>现场菜单外观 · 设计</title>
+<style>
+*{box-sizing:border-box}body{background:#e9ecf2;color:#20304a;font:16px/1.5 "Microsoft YaHei UI",sans-serif;margin:0;padding:36px}main{max-width:980px;margin:auto;background:white;border:1px solid #cdd5e4;border-radius:18px;overflow:hidden}header,footer,nav{padding:16px 24px;border-bottom:1px solid #e0e4ed}h1{font-size:25px;margin:0 0 3px}small{font-size:13px;color:#53667b}nav{display:flex;gap:8px}.selected{background:#f0edff;border-color:#7161e5;color:#4737b6}button{font:inherit;border:1px solid #c8d0df;border-radius:8px;background:#fff;color:#21314d;padding:8px 14px}.body{display:grid;grid-template-columns:1fr 1.15fr;gap:24px;padding:24px}label{display:grid;gap:6px;margin-bottom:14px;font-weight:600}label:last-child{display:flex;align-items:center;margin-bottom:4px}input,select{border:1px solid #c8d0df;border-radius:8px;padding:8px;font:inherit;color:inherit;background:#fafbff}.preview{border-radius:13px;background:#162c28;color:#fff0d3;padding:18px;border:1px solid #b39565}h2{font-size:20px;margin:0}p{margin:8px 0}.preview-header{display:flex;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid #9c835c;padding-bottom:13px}.preview button{background:#223b33;border-color:#9c835c;color:#fff0d3}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.cards div{min-height:72px;padding:10px;border:1px solid #aa9468;border-radius:8px}.cards small{display:block;color:#dfcfab}.locked{border-style:dashed!important}footer{border-top:1px solid #e0e4ed;border-bottom:0;display:flex;justify-content:space-between;gap:8px}footer .primary{background:#5f50da;color:#fff;border-color:#5f50da}@media(max-width:660px){body{padding:12px}.body{grid-template-columns:1fr;padding:16px;gap:16px}.cards{grid-template-columns:1fr}}
+</style><body><main>
+<header><h1>现场菜单外观</h1><small>调查与推理玩法</small></header>
+<nav><button class="selected">移动菜单</button><button>交谈菜单</button></nav>
+<div class="body">
+<div><label>选项排布<select><option>双栏卡片（窄屏单列）</option></select></label><label>弹窗标题<input value="邮局通行图"></label><label>关闭按钮文字<input value="留在原地"></label><label><input type="checkbox" checked>显示当前位置</label><small>移动和交谈可分别设置。留空时沿用原文案。</small></div>
+<div><div class="preview"><div class="preview-header"><h2>邮局通行图</h2><button>留在原地</button></div><p>当前位置 · 值班室</p><div class="cards"><div>营业厅</div><div class="locked">封存室<small>需要登记簿 · 未解锁</small></div></div><button>返回地点选择</button></div></div>
+</div>
+<footer><button>恢复当前菜单默认</button><div><button>取消</button> <button class="primary">采用菜单外观</button></div></footer>
+</main></body></html>

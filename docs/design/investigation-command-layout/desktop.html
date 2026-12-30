@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 现场命令排布</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:36px;background:#10201f;color:#f5e7d1;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+  h1,h2,p{margin:0}
+  main{max-width:1120px;margin:auto;display:grid;gap:16px}
+  .wide,.narrow{display:grid;align-items:start;gap:16px}
+  .wide{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+  .operation{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;margin-block:9px}
+  .photo{min-height:190px;border-radius:12px;background:radial-gradient(at 26% 30%,#826341,#253d3a 65%,#1a2d2b);border:1px solid #797b62}
+  button{min-height:44px;padding:6px 8px;border:1px solid #a89773;border-radius:8px;background:#243e36;color:inherit;font:inherit}
+  .primary{background:#ebc68c;color:#192f27}
+  .archive{border-color:#86b7ae;background:#285553}
+  .present:disabled{border-style:dashed;background:#253831;color:#c7d6c7}
+  .max{grid-column:span 3}
+  .panel{border:1px solid #726f56;background:#1c332d;border-radius:12px;padding:16px}
+  .panel p{margin-top:6px;color:#dfd7c1}
+  .narrow{max-width:388px}
+  .narrow .photo{min-height:105px}
+  .narrow .max{grid-column:span 4}
+  @media(max-width:700px){body{padding:14px}.wide{grid-template-columns:1fr}}
+</style>
+<main>
+  <h1>末班交接 · 现场命令排布</h1>
+  <div class="wide">
+    <div aria-label="横屏现场">
+      <div class="operation"><button class="archive" style="grid-column:9 / span 4">证物册</button></div>
+      <div class="photo"></div>
+      <div class="operation">
+        <button class="max primary">查看现场</button><button class="max">移动</button>
+        <button class="max">与沈岚交谈</button><button class="max present" disabled>出示给沈岚</button>
+      </div>
+    </div>
+    <aside class="panel"><h2>站台</h2><p>查看长椅旁的记录，再问沈岚交接流程。</p></aside>
+  </div>
+  <section class="narrow" aria-label="窄屏现场">
+    <div class="operation"><button style="grid-column:1 / span 5">移动</button><button class="archive" style="grid-column:7 / span 6">证物册</button></div>
+    <div class="photo"></div>
+    <div class="operation">
+      <button class="max primary">查看现场</button><button class="max">与沈岚交谈</button><button class="max present" disabled>出示给沈岚</button>
+    </div>
+  </section>
+</main>
+</html>

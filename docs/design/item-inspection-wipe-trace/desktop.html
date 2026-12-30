@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 核对痕迹</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; font:16px/1.5 "Microsoft YaHei",sans-serif; background:#111c20; color:#edf0ee }
+main { max-width:1360px; margin:auto; padding:32px 25px }
+h1 { margin:0 0 20px; font-size:24px }
+h2,p { margin:0 }
+.layout { display:grid; grid-template-columns:1.35fr 1fr; gap:24px; align-items:start }
+.surface { overflow:hidden; border:1px solid #a69471; border-radius:15px; background:#162c2c }
+.editor { color:#253145; background:#f7f7fb; border-color:#abb1c0 }
+header,footer { padding:15px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px }
+header { border-bottom:1px solid #b3b7c461 }
+footer { border-top:1px solid #b3b7c461; justify-content:flex-end }
+header h2 { font-size:19px }
+header p,.form p { font-size:14px }
+button, input, textarea { padding:7px 10px; border-radius:7px; border:1px solid #a1a8b8; color:inherit; background:transparent; font:inherit }
+.primary { background:#eabc82; border-color:#eabc82; color:#152526 }
+.editor .primary { background:#6553cf; border-color:#6553cf; color:#fff }
+.body { padding:18px; display:grid; gap:13px }
+.workspace { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:14px; align-items:start }
+.frame { position:relative; display:grid; place-items:center; aspect-ratio:4/3; overflow:hidden; border-radius:8px; background:#1b2e37 }
+.plate { width:89%; height:86%; border:5px solid #6f442c; border-radius:18px; background:linear-gradient(160deg,#e3b57e,#9f6a3d 70%,#bd8c55); color:#3b2219; display:grid; justify-items:center; align-content:center; gap:9px }
+.core { width:84%; aspect-ratio:2.3; display:grid; place-items:center; border:3px solid #57392a; border-radius:9px; background:repeating-linear-gradient(0deg,#4e3429,#6e4d38 5px,#805a42 6px); color:#f4cd92; font:700 clamp(14px,2vw,25px) monospace }
+.pin { position:absolute; left:44%; top:48%; width:28px; height:28px; transform:translate(-50%,-50%); border:2px solid #ffc284; border-radius:50%; box-shadow:0 0 0 2px #321b1c }
+.gridlines { position:absolute; inset:0; background:linear-gradient(90deg,#fff4 1px,transparent 1px),linear-gradient(#fff4 1px,transparent 1px); background-size:8.333333% 16.666667% }
+.area { position:absolute; left:58.3333%; top:33.3333%; width:16.6667%; height:33.3333%; box-shadow:0 0 0 999px #10171582; border:2px solid #ffe79a; border-radius:2px }
+.form { display:grid; gap:10px }
+label { display:grid; gap:5px; min-width:0; font-size:14px }
+.form input,.form textarea { width:100%; min-width:0 }
+.half { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.hint { padding:8px 10px; border-radius:6px; background:#d5e4cc23; font-size:14px }
+progress { width:100%; accent-color:#eabc82 }
+@media(max-width:790px) { .layout,.workspace { grid-template-columns:1fr } main { padding:18px 12px } }
+</style>
+</head>
+<body>
+<main>
+  <h1>末班交接 · 核对痕迹</h1>
+  <div class="layout">
+    <article class="surface editor">
+      <header><div><h2>定位正确痕迹</h2><p>维修记录 · 仪表指针</p></div><button>关闭</button></header>
+      <div class="body workspace">
+        <div>
+          <div class="frame"><div class="plate"><strong>夜班维修仪</strong><div class="core">NIGHT–07</div><small>钟楼站 · 维修组</small></div><div class="gridlines"></div><div class="area"></div></div>
+          <p>在显露底图上圈出可确认的痕迹。</p>
+        </div>
+        <div class="form">
+          <div class="half">
+            <label>起始列<input value="8"></label><label>起始行<input value="3"></label>
+            <label>横跨格数<input value="2"></label><label>纵跨格数<input value="2"></label>
+          </div>
+          <label><span><input type="checkbox" style="width:auto"> 玩家可见区域边框</span></label>
+          <label>选错痕迹时的提示<textarea rows="3">要确认的是编号末尾的 07。</textarea></label>
+        </div>
+      </div>
+      <footer><button>取消</button><button class="primary">采用痕迹</button></footer>
+    </article>
+    <article class="surface player">
+      <header><div><h2>擦拭检查</h2><p>仪表指针 · 校准片</p></div><button>返回选物</button></header>
+      <div class="body">
+        <p>指出批次编号末尾的 07。</p>
+        <div class="frame"><div class="plate"><strong>夜班维修仪</strong><div class="core">NIGHT–07</div><span class="pin"></span><small>钟楼站 · 维修组</small></div></div>
+        <p>擦拭完成 · 请选择痕迹</p>
+
+        <p class="hint">要确认的是编号末尾的 07。</p>
+      </div>
+      <footer><button class="primary">确认位置</button></footer>
+    </article>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>末班交接 · 核对结果</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; color:#f5eddf; font:16px/1.5 "Microsoft YaHei",sans-serif; background:linear-gradient(#091615a8,#081512bd),url("../../../assets/rain-story/station-night-v2.png") center/cover }
+  main { width:min(510px,100%); padding:clamp(18px,4vw,28px); border:1px solid #c68b73; border-radius:15px; background:#26352e; box-shadow:0 20px 68px #070d0cb0 }
+  header { display:flex; align-items:center; gap:10px }
+  header span { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#4c3932; color:#ffbb9c; font-weight:bold }
+  h1 { margin:0; font-size:clamp(19px,3.8vw,25px) }
+  p { margin:15px 0; max-width:42ch }
+  dl { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:0 0 18px; padding:10px 12px; border-radius:7px; background:#1e2d28 }
+  dd { margin:0; font-weight:700; color:#ffbb9c; font-variant-numeric:tabular-nums }
+  footer { display:flex; justify-content:flex-end }
+  button { min-height:44px; padding:7px 14px; border:1px solid #efc88b; border-radius:7px; color:#192622; background:#efc88b; font:600 1em/1.3 "Microsoft YaHei",sans-serif }
+</style>
+<main>
+  <header><span aria-hidden="true">!</span><h1>记录与本句不符</h1></header>
+  <p>进站记录只能证明列车到站的时间。要核对这句话，需要一份写着签字时间的记录。</p>
+  <dl><dt>核对机会</dt><dd>3 → 2</dd></dl>
+  <footer><button>回到本句</button></footer>
+</main>
+</html>

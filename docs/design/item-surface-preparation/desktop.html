@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末班交接 · 表面操作</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:32px;background:#151c25;color:#1d2b3d;font:15px/1.5 system-ui,sans-serif}main{max-width:1190px;margin:auto}h1{margin:0 0 18px;color:#f3efe4}h2,h3,p{margin:0}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:18px}article{border:1px solid #a7b5c8;border-radius:14px;background:#f9fafc;overflow:hidden}header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #d4dde9}footer{border:0;border-top:1px solid #d4dde9;justify-content:flex-end}.body{display:grid;gap:14px;padding:18px}label{display:grid;gap:6px}button,select,textarea,input{border:1px solid #bac6d6;border-radius:7px;padding:8px 10px;color:inherit;background:transparent;font:inherit;min-height:38px}.toggle{display:flex;align-items:center;gap:8px}.toggle input{min-height:0}.steps{display:flex;flex-wrap:wrap;gap:7px}.steps span{padding:5px 9px;border-radius:6px;background:#eae6ff;color:#503bbb}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.action{background:#6951ca;color:#fff;border-color:#6951ca}.player{background:#18302f;color:#fff1d8;border-color:#9b7f58}.player header,.player footer{border-color:#806447}.player button{border-color:#98754d}.plate{height:225px;display:grid;place-items:center;border-radius:10px;border:1px solid #bea475;background:linear-gradient(147deg,#78583a,#b68a5e 33%,#6c462d 84%);box-shadow:inset 0 0 0 11px #543622}.panel{position:relative;width:71%;height:52%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(120deg,#3f3630,#2b2524);font-size:22px;color:#b7a381;letter-spacing:.12em}.patch{position:absolute;inset:16% 8% 42% 10%;background:repeating-linear-gradient(155deg,#9b805e,#b59c73 3px,#ab946b 5px);clip-path:polygon(0 18%,85% 0,100% 35%,82% 80%,45% 100%,0 84%)}progress{width:100%;accent-color:#ebbc7e}.player .action{background:#e7b679;color:#1f342f}.help{color:#52647a;font-size:13px}@media(max-width:820px){body{padding:16px}.grid,.row{grid-template-columns:1fr}}
+</style>
+<main><h1>末班交接 · 表面操作</h1><div class="grid">
+<article><header><div><h2>表面操作流程</h2><p>维修记录 · 仪表指针</p></div><button>关闭</button></header><div class="body">
+<div class="steps"><span>施加介质</span><span>清除覆盖层</span><span>定位痕迹</span><span>记录结果</span></div>
+<label class="toggle"><input type="checkbox" checked>先施加介质</label>
+<div class="row"><label>施加达标比例（%）<input value="75"></label><label>处理前底图<select><option>空白批号牌</option></select></label></div>
+<label>施加操作说明<textarea>在批号牌中央铺上显影片。</textarea></label>
+<p class="help">施加和清除共用检查点的目标区域。已施加的部分才可清除。</p>
+<div class="row"><label>清除方式<select><option>按按钮清除</option></select></label><label>每次清除格数<input value="3"></label></div>
+</div><footer><button>取消</button><button class="action">采用流程</button></footer></article>
+<article class="player"><header><div><h2>施加介质</h2><p>仪表指针 · 校准片</p></div><button>返回选物</button></header><div class="body"><p>在批号牌中央铺上显影片。</p><div class="plate"><div class="panel">待显影<span class="patch"></span></div></div><p>已覆盖 50% · 需要 75%</p><progress max="75" value="50"></progress></div><footer><button class="action">铺展显影片</button></footer></article>
+</div></main>
+</html>
